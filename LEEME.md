@@ -10,11 +10,19 @@ La dirección es del estilo `https://uvalimpiadas.TU-CUENTA.workers.dev`. Ábrel
 
 Para publicar a mano desde el Terminal (Node 22 o posterior): `npm install`, `npx wrangler login` y `npm run publicar`.
 
-## Probar en casa sin publicar
+## Hacer pruebas
 
-`npm run probar` y abre http://localhost:8787 en el ordenador. Los móviles necesitan la versión publicada.
+En la sala, el botón **Pruebas** de la tele permite:
 
-Con el servidor en marcha, `node test/swarm.mjs CODIGO 12` mete 12 invitados simulados en la sala. Para probar la publicada, añade al final `wss://uvalimpiadas.TU-CUENTA.workers.dev`.
+- Abrir móviles de prueba en el mismo ordenador. Se manejan con el ratón o con las flechas y el espacio.
+- Lanzar una carrera rápida de 1 vuelta con 7 bots.
+- Mostrar en cada móvil los fotogramas por segundo, la resolución y el retardo.
+
+Sin publicar: `npm run probar` y abre http://localhost:8787 en el ordenador. Con `node test/swarm.mjs CODIGO 12` entran 12 invitados simulados.
+
+## Controles del móvil
+
+Se juega en vertical y con un dedo. Desliza a los lados para girar, llévalo al tope y aguanta para derrapar, y suelta para el miniturbo. Un toque en cualquier parte usa el objeto.
 
 ## Mandos de la tele
 
@@ -31,6 +39,7 @@ Durante la carrera la barra de botones se esconde: mueve el ratón para verla. E
 
 - La primera persona se lleva 100 puntos, la última 10, y el resto se reparte en medio. En la gran final cuentan doble. Los bots no puntúan.
 - La parrilla sale al revés de la clasificación, y quien va detrás recibe mejores objetos y algo más de velocidad.
+- Durante la carrera no se ven puestos ni puntos: el resultado sale al acabar.
 - La meta se cierra 40 segundos después de la primera llegada.
 - Quien entra tarde empieza con los puntos de quien va último.
 - La sala, los puntos y las fotos se borran solos 24 horas después de la última carrera.

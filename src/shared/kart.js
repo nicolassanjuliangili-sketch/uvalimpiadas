@@ -15,19 +15,19 @@ export function stepKart(k, input, dt, T, now, mult = 1, ev = () => {}) {
   const kp = kap(T, k.s), auto = k.rocket > 0 || k.fin;
   if (k.spin > 0) input = 0;
   if (auto) input = 0;
-  k.st += (input - k.st) * Math.min(1, dt * 10);
+  k.st += (input - k.st) * Math.min(1, dt * 15);
 
-  // Derrape automático: mantén el giro y suelta para el miniturbo
-  const dir = Math.abs(input) > 0.5 ? Math.sign(input) : 0;
+  // Derrape: lleva el giro al tope y aguanta. Mientras dura, el dedo abre o cierra la curva; al soltar, miniturbo.
+  const dir = Math.abs(input) > 0.8 ? Math.sign(input) : 0;
   if (dir && dir === k.holdDir) k.hold += dt; else { k.hold = 0; k.holdDir = dir; }
-  if (!k.drift && k.hold > 0.32 && k.v > 17 && !k.spin && !k.off) { k.drift = dir; k.charge = 0; ev('drift'); }
+  if (!k.drift && k.hold > 0.2 && k.v > 16 && !k.spin && !k.off) { k.drift = dir; k.charge = 0; ev('drift'); }
   if (k.drift) {
-    const before = k.charge; k.charge += dt; k.stats.drift += dt;
-    if (before < 0.75 && k.charge >= 0.75) ev('spark1');
-    if (before < 1.7 && k.charge >= 1.7) ev('spark2');
-    if (dir !== k.drift || k.spin || k.off) {
-      if (k.charge > 0.75 && !k.spin && !k.off) { boost(k, k.charge > 1.7 ? 1.25 : 0.65); ev('mini'); }
-      k.drift = 0; k.charge = 0;
+    const before = k.charge; k.charge += dt * (0.7 + 0.45 * Math.abs(input)); k.stats.drift += dt;
+    if (before < 0.7 && k.charge >= 0.7) ev('spark1');
+    if (before < 1.6 && k.charge >= 1.6) ev('spark2');
+    if (input * k.drift < 0.16 || k.spin || k.off) {
+      if (k.charge > 0.7 && !k.spin && !k.off) { boost(k, k.charge > 1.6 ? 1.3 : 0.7); ev('mini'); }
+      k.drift = 0; k.charge = 0; k.hold = 0;
     }
   }
 
@@ -48,8 +48,9 @@ export function stepKart(k, input, dt, T, now, mult = 1, ev = () => {}) {
   if (auto) { k.h += (-k.d * 0.05 - k.h) * Math.min(1, dt * 5); }
   else {
     const grip = Math.min(1, k.v / 12);
-    k.h += k.st * (k.drift ? 1.72 : 1.5) * grip * dt - kp * ds * 0.52;
-    k.h -= k.h * dt * (Math.abs(input) < 0.1 ? 2.6 : 0.35);
+    const turn = k.drift ? k.drift * (0.55 + 1.25 * Math.max(0, Math.min(1, k.st * k.drift))) : k.st * 1.45;
+    k.h += turn * grip * dt - kp * ds * 0.5;
+    k.h -= k.h * dt * (k.drift ? 0.15 : 2.8 - 2.4 * Math.min(1, Math.abs(input) * 2.5));
   }
   k.h = Math.max(-0.95, Math.min(0.95, k.h));
   k.d += k.v * Math.sin(k.h) * dt;

@@ -130,6 +130,7 @@ export class Room extends DurableObject {
         const s = m.set || {};
         if ([0, 2, 3, 4].includes(s.teams)) { S.set.teams = s.teams; this.teams(true); }
         if (s.bots >= 0 && s.bots <= 12 && S.phase !== 'race') { S.set.bots = s.bots | 0; this.bots(S.set.bots); }
+        if (typeof s.fps === 'boolean') S.set.fps = s.fps;
         if ([1, 2, 3, 4, 5].includes(s.laps)) S.set.laps = s.laps;
         if (s.circuit === 'azar' || CIRCUITS.some(c => c.id === s.circuit)) S.set.circuit = s.circuit;
         break;

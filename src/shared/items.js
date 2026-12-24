@@ -1,11 +1,12 @@
+// kind: ayuda (verde), ataque (rojo) o trampa (naranja). verb: la palabra que se ve en el móvil.
 export const ITEMS = {
-  cava:     { name: 'Descorche', hint: '¡Turbo!' },
-  uva:      { name: 'Uva teledirigida', hint: 'Va a por quien tengas delante' },
-  turron:   { name: 'Turrón blando', hint: 'Déjalo en la pista' },
-  confeti:  { name: 'Confeti', hint: 'Ciega a quien vaya delante' },
-  burbuja:  { name: 'Burbuja', hint: 'Te protege de un golpe' },
-  campana:  { name: 'Campanada', hint: 'Frena a quien vaya delante' },
-  cohete:   { name: 'Cohete', hint: 'Agárrate' },
+  cava:     { verb: 'Turbo',   kind: 'ayuda',  hint: 'Sales disparado' },
+  uva:      { verb: 'Disparo', kind: 'ataque', hint: 'Va solo a por quien tengas delante' },
+  turron:   { verb: 'Trampa',  kind: 'trampa', hint: 'Deja turrón pegajoso detrás de ti' },
+  confeti:  { verb: 'Cegar',   kind: 'ataque', hint: 'Tapa la pantalla a los de delante' },
+  burbuja:  { verb: 'Escudo',  kind: 'ayuda',  hint: 'Para el próximo golpe' },
+  campana:  { verb: 'Frenar',  kind: 'ataque', hint: 'Los de delante van a paso de caracol' },
+  cohete:   { verb: 'Cohete',  kind: 'ayuda',  hint: 'Conduce solo y a toda velocidad' },
 };
 // Cuanto más atrás vas, mejores objetos te tocan (f: 0 = primero, 1 = último)
 const W = {

@@ -18,47 +18,63 @@ export function drawMap(cv, T, dots, me) {
   for (const [id, s, d, c] of dots) { at(T, s, d, o); const q = cv.f(o.x, o.z), r = w * (id === me ? .05 : .034); x.beginPath(); x.arc(...q, r + 2, 0, 7); x.fillStyle = id === me ? '#fff' : '#10291f'; x.fill(); x.beginPath(); x.arc(...q, r, 0, 7); x.fillStyle = c; x.fill(); }
 }
 
+const mapKey = r => r.circuit + (r.mirror ? '-' : '+');
+let ready = null;
+// Construye el circuito durante la presentación para que la carrera arranque sin tirones
+export function preload(race, code, big = false) {
+  if (ready && ready.key === mapKey(race)) return; dropReady(); const cv = document.createElement('canvas'); cv.className = 'gl'; cv.style.cssText = 'position:fixed;left:0;top:0;width:100%;height:100%;visibility:hidden;z-index:-2'; document.body.append(cv);
+  try { ready = { key: mapKey(race), cv, w: new World(cv, buildTrack(race.circuit, race.mirror), { code, big, dpr: big ? 1.75 : 2 }) }; } catch (e) { cv.remove(); ready = null; }
+}
+export function takeReady(race, code, big) { preload(race, code, big); const r = ready; ready = null; return r; }
+export function dropReady() { if (ready) { ready.w.dispose(); ready.cv.remove(); ready = null; } }
+
 export class RaceView {
-  constructor(root, { race, players, me, now, send, code, onEnd, hud = true }) {
+  constructor(root, { race, players, me, now, send, code, onEnd, debug }) {
     Object.assign(this, { race, me, now, send, code, onEnd }); this.P = new Map(players.map(p => [p.id, p]));
     const T = this.T = buildTrack(race.circuit, race.mirror); this.goal = T.L * race.laps; this.ghosts = new Ghosts(); this.traps = new Map(); this.fins = [...(race.order || [])]; this.t = 0; this.acc = 0; this.inc = []; this.ranks = new Map();
-    this.root = el(`<div class="race"><canvas class="gl"></canvas><canvas class="cf"></canvas>
-      <div class="hud"><div class="pos"><b>–</b><sup>º</sup><span></span></div><div class="lap"></div><canvas class="map" width="260" height="260"></canvas></div>
-      <div class="warn" hidden>¡Uva a la vista!</div><div class="toast"></div><div class="big"></div>
-      <div class="pads"><i class="l"><svg viewBox="0 0 40 40"><path d="M26 6L10 20l16 14"/></svg></i><i class="r"><svg viewBox="0 0 40 40"><path d="M14 6l16 14-16 14"/></svg></i></div>
-      <button class="item" aria-label="Usar objeto"><span></span><em></em></button><div class="done" hidden></div></div>`);
-    root.append(this.root); this.q = s => this.root.querySelector(s);
-    this.w = new World(this.q('.gl'), T, { code, dpr: 2 });
-    for (const id of race.ids) if (this.P.has(id)) this.w.addKart(this.P.get(id));
-    const slot = Math.max(0, race.ids.indexOf(me)), g = gridSlot(slot); this.k = newKart(g.s, g.d); race.ids.forEach((id, i) => { const q = gridSlot(i); this.ghosts.push({ T: now(), k: [[id, q.s, q.d, 0, 0, 0]] }); });
-    this.spect = !race.ids.includes(me); if (this.spect) { this.root.classList.add('spect'); this.w.karts.forEach(k => {}); }
-    const mine = this.w.karts.get(me); if (mine) mine.lab.visible = false;
+    const pre = takeReady(race, code);
+    this.root = el(`<div class="race"><canvas class="cf"></canvas>
+      <div class="hud"><div class="lap"><b></b><i><u></u></i></div><div class="slot"><span></span><em></em></div></div>
+      <div class="warn" hidden>¡Te disparan!</div><div class="toast"></div><div class="big"></div>
+      <div class="stick"><i></i></div>
+      <div class="hint"><div><svg viewBox="0 0 120 60"><path d="M28 18L10 32l18 14M92 18l18 14-18 14M12 32h96"/><circle cx="60" cy="32" r="13"/></svg><b>Desliza para girar</b><span>Llévalo al tope para derrapar</span></div><div><svg viewBox="0 0 120 60"><circle cx="60" cy="32" r="11"/><circle cx="60" cy="32" r="23" class="o"/></svg><b>Toca para usar</b><span>En cualquier parte de la pantalla</span></div></div>
+      <div class="done" hidden></div><div class="fps" hidden></div><div class="rot"><svg viewBox="0 0 80 80"><rect x="26" y="10" width="28" height="60" rx="6"/><path d="M8 30a34 34 0 0 1 14-18M72 50a34 34 0 0 1-14 18"/></svg><b>Gira el móvil</b><span>Se juega en vertical</span></div></div>`);
+    root.append(this.root); this.q = s => this.root.querySelector(s); pre.cv.style.cssText = ''; this.root.prepend(pre.cv); this.w = pre.w; this.w.resize();
+    this.w.people(race.ids.map(id => this.P.get(id)).filter(Boolean), me); this.n = this.w.karts.size;
+    const slot = Math.max(0, race.ids.indexOf(me)), g = gridSlot(slot); this.k = newKart(g.s, g.d); this.pv = { s: g.s, d: g.d, h: 0 }; race.ids.forEach((id, i) => { const q = gridSlot(i); this.ghosts.push({ T: now(), k: [[id, q.s, q.d, 0, 0, 0]] }); });
+    this.spect = !race.ids.includes(me); if (this.spect) this.root.classList.add('spect');
     for (const tr of race.traps || []) this.fx({ f: 'trap', ...tr, at: now() });
     if (this.fins.includes(me)) { this.k.fin = true; this.finished = true; }
+    if (now() > race.startAt - 400) this.q('.hint').remove(); if (debug) this.debug();
     this.controls(); this.count = 9; this.lapT = race.startAt; this.lap = 0; this.best = 0; this.lastSend = 0;
     this.onR = () => this.w.resize(); addEventListener('resize', this.onR); this.last = performance.now(); this.w.r.setAnimationLoop(() => this.frame());
   }
+  debug() { this.dbg = !this.dbg; this.q('.fps').hidden = !this.dbg; }
+  // Un dedo: el punto donde apoyas es el centro y el giro es proporcional a lo que deslizas. Toque corto o segundo dedo: usar objeto.
   controls() {
-    this.in = new Map(); this.key = 0; const R = this.root, upd = () => { const v = [...this.in.values()]; this.steer = v.length ? v[v.length - 1] : this.key; this.q('.l').classList.toggle('on', this.steer < 0); this.q('.r').classList.toggle('on', this.steer > 0); };
-    this.steer = 0; const it = this.q('.item');
-    const dn = e => { if (e.target.closest('.item,.done button')) return; e.preventDefault(); const t = this.now() - this.race.startAt; if (t > -220 && t < 380 && !this.jump && !this.in.size) this.jump = true; this.in.set(e.pointerId, e.clientX < innerWidth / 2 ? -1 : 1); upd(); }, mv = e => { if (this.in.has(e.pointerId)) { this.in.set(e.pointerId, e.clientX < innerWidth / 2 ? -1 : 1); upd(); } }, up = e => { this.in.delete(e.pointerId); upd(); };
-    R.addEventListener('pointerdown', dn); R.addEventListener('pointermove', mv); addEventListener('pointerup', up); addEventListener('pointercancel', up); it.addEventListener('pointerdown', e => { e.preventDefault(); this.useItem(); });
-    const kd = e => { const v = { ArrowLeft: -1, a: -1, ArrowRight: 1, d: 1 }[e.key]; if (v) { this.key = e.type === 'keydown' ? v : (this.key === v ? 0 : this.key); upd(); e.preventDefault(); } if (e.type === 'keydown' && !e.repeat && (e.key === ' ' || e.key === 'ArrowUp')) { e.preventDefault(); this.useItem(); const t = this.now() - this.race.startAt; if (t > -220 && t < 380) this.jump = true; } };
-    addEventListener('keydown', kd); addEventListener('keyup', kd); this.off = () => { removeEventListener('pointerup', up); removeEventListener('pointercancel', up); removeEventListener('keydown', kd); removeEventListener('keyup', kd); removeEventListener('resize', this.onR); };
-    for (const n of ['touchstart', 'touchmove']) R.addEventListener(n, e => { if (!e.target.closest('.done button')) e.preventDefault(); }, { passive: false });
+    const R = this.root, st = this.q('.stick'), kn = st.firstChild; this.steer = 0; this.key = 0; let id = null, x0 = 0, y0 = 0, x = 0, t0 = 0, far = 0;
+    const reach = () => Math.max(58, Math.min(96, R.clientWidth * .2)), turbo = () => { const t = this.now() - this.race.startAt; if (t > -220 && t < 380) this.jump = true; };
+    const upd = () => { if (id == null) { this.steer = this.key; return; } const r = reach(); let v = (x - x0) / r; if (v > 1) { x0 = x - r; v = 1; } else if (v < -1) { x0 = x + r; v = -1; } const a = Math.abs(v), dead = .05; this.steer = a < dead ? 0 : Math.sign(v) * Math.pow((a - dead) / (1 - dead), 1.2); kn.style.transform = `translateX(${v * 46}px)`; st.classList.toggle('full', a > .84); st.style.transform = `translate(${x0 - this.left}px,${y0 - this.topp}px)`; };
+    const dn = e => { if (e.target.closest('.done button,.quit')) return; e.preventDefault(); turbo(); if (id != null) { this.useItem(); return; } const b = R.getBoundingClientRect(); this.left = b.left; this.topp = b.top; id = e.pointerId; x0 = x = e.clientX; y0 = Math.min(b.bottom - 60, e.clientY); t0 = performance.now(); far = 0; st.classList.add('on'); try { R.setPointerCapture(id); } catch {} upd(); };
+    const mv = e => { if (e.pointerId !== id) return; const L = e.getCoalescedEvents?.() || [e]; x = (L[L.length - 1] || e).clientX; far = Math.max(far, Math.abs(e.clientX - x0), Math.abs(e.clientY - y0) * .5); upd(); };
+    const up = e => { if (e.pointerId !== id) return; const tap = performance.now() - t0 < 240 && far < 14 && e.type === 'pointerup'; id = null; st.classList.remove('on', 'full'); upd(); if (tap) this.useItem(); };
+    R.addEventListener('pointerdown', dn); R.addEventListener('pointermove', mv); R.addEventListener('pointerup', up); R.addEventListener('pointercancel', up);
+    const keys = new Set(), kd = e => { const v = { ArrowLeft: -1, a: -1, ArrowRight: 1, d: 1 }[e.key]; if (v) { e.type === 'keydown' ? keys.add(v) : keys.delete(v); this.key = keys.has(-1) === keys.has(1) ? 0 : keys.has(1) ? 1 : -1; upd(); e.preventDefault(); } if (e.type === 'keydown' && !e.repeat && (e.key === ' ' || e.key === 'ArrowUp')) { e.preventDefault(); turbo(); this.useItem(); } };
+    addEventListener('keydown', kd); addEventListener('keyup', kd); this.off = () => { removeEventListener('keydown', kd); removeEventListener('keyup', kd); removeEventListener('resize', this.onR); };
+    for (const n of ['touchstart', 'touchmove']) R.addEventListener(n, e => { if (!e.target.closest('.done button,.quit')) e.preventDefault(); }, { passive: false }); R.addEventListener('contextmenu', e => e.preventDefault());
   }
   destroy() { this.dead = true; this.off(); this.w.dispose(); this.root.remove(); }
-  toast(h, c = '') { const t = this.q('.toast'), n = el(`<div class="${c}">${h}</div>`); t.prepend(n); while (t.children.length > 2) t.lastChild.remove(); setTimeout(() => n.remove(), 1900); }
-  big(h, c = '') { const b = this.q('.big'); b.innerHTML = `<div class="${c}">${h}</div>`; }
+  toast(h, c = '') { const t = this.q('.toast'), n = el(`<div class="${c}">${h}</div>`); t.prepend(n); while (t.children.length > 1) t.lastChild.remove(); setTimeout(() => n.remove(), 1700); }
+  big(h, c = '') { this.q('.big').innerHTML = h ? `<div class="${c}">${h}</div>` : ''; }
   useItem() {
     const k = this.k; if (!k.item || k.fin || k.spin > 0 || this.now() < this.race.startAt) return; const i = k.item; k.item = null; applySelf(k, i); this.send({ t: 'use', i }); this.showItem(); buzz(20);
     sfx({ cava: 'cava', burbuja: 'got', cohete: 'cohete', uva: 'uva', turron: 'trap', confeti: 'confeti', campana: 'campana' }[i]);
   }
-  showItem(roll) { const b = this.q('.item'), i = roll || this.k.item, k = i ? (roll ? 'r:' : '') + i : ''; if (this.si === k) return; this.si = k; b.classList.toggle('has', !!this.k.item); b.classList.toggle('rolling', !!roll); b.firstChild.innerHTML = i ? itemSVG(i) : ''; b.lastChild.textContent = this.k.item ? ITEMS[i].hint : ''; }
+  showItem(roll) { const b = this.q('.slot'), i = roll || this.k.item, key = i ? (roll ? 'r:' : '') + i : ''; if (this.si === key) return; this.si = key; b.className = 'slot' + (i ? ' ' + ITEMS[i].kind : '') + (this.k.item ? ' has' : '') + (roll ? ' rolling' : ''); b.firstChild.innerHTML = i ? itemSVG(i) : ''; b.lastChild.textContent = this.k.item ? ITEMS[i].verb : ''; }
   name(id) { return esc(this.P.get(id)?.name || '?'); }
   msg(m) { if (m.t === 's') this.snap(m); else if (m.t === 'fx') this.fx(m); }
   snap(m) {
-    if (!this.synced && !this.spect && this.now() > this.race.startAt + 1500) { const e = m.k.find(q => q[0] === this.me); if (e && e[1] > this.k.s + 20) { this.k.s = e[1]; this.k.d = e[2]; this.k.v = 15; this.lap = Math.max(0, Math.floor(e[1] / this.T.L)); this.lapT = 0; } } this.synced = true;
+    if (!this.synced && !this.spect && this.now() > this.race.startAt + 1500) { const e = m.k.find(q => q[0] === this.me); if (e && e[1] > this.k.s + 20) { this.k.s = this.pv.s = e[1]; this.k.d = this.pv.d = e[2]; this.k.v = 15; this.lap = Math.max(0, Math.floor(e[1] / this.T.L)); this.lapT = 0; } } this.synced = true;
     this.ghosts.push(m);
   }
   fx(m) {
@@ -66,53 +82,53 @@ export class RaceView {
     if (m.f === 'trap') { this.traps.set(m.id, m); w.trap(m); } else if (m.f === 'trapgone') { this.traps.delete(m.id); w.untrap(m.id); }
     else if (m.f === 'uva') { w.shot(m); if (m.to === me) { this.inc.push(m); sfx('warn'); buzz([60, 60, 60]); } }
     else if (m.f === 'confeti') { const o = w.karts.get(m.by); if (o) w.puff(o.x, o.y + 2, o.z, '#f277a8', 20, 16, 12, 1); if (m.to.includes(me) && !k.fin) { if (k.shield) { k.shield = 0; sfx('block'); } else { this.confetti(); sfx('confeti'); this.toast(`Confeti de ${this.name(m.by)}`); } } }
-    else if (m.f === 'campana') { if (m.by !== me) sfx('campana'); if (m.to.includes(me) && !k.fin && !k.rocket) { if (k.shield) { k.shield = 0; sfx('block'); } else { k.slow = 2.2; k.boost = 0; buzz(200); this.toast(`${this.name(m.by)} te da la campanada`, 'bad'); } } }
+    else if (m.f === 'campana') { if (m.by !== me) sfx('campana'); if (m.to.includes(me) && !k.fin && !k.rocket) { if (k.shield) { k.shield = 0; sfx('block'); } else { k.slow = 2.2; k.boost = 0; buzz(200); this.toast(`${this.name(m.by)} te ha frenado`, 'bad'); } } }
     else if (m.f === 'hit') { const o = w.karts.get(m.to); if (o) w.puff(o.x, o.y + 1.5, o.z, m.w === 'uva' ? '#c4e05a' : '#a9693d', 16, 10, 9); if (m.by === me && m.to !== me) this.toast(`¡Le has dado a ${this.name(m.to)}!`, 'good'); else if (m.to === me && m.by !== me) this.toast(`${this.name(m.by)} te ha dado`, 'bad'); }
     else if (m.f === 'fin') { if (!this.fins.includes(m.id)) this.fins.push(m.id); if (m.id === me) this.endCard(m.pos, m.ms); }
     else if (m.f === 'closing' && !k.fin && !this.spect) this.closing = m.until;
   }
-  endCard(pos, ms) { this.q('.item').hidden = true; const d = this.q('.done'); d.hidden = false; d.innerHTML = `<b>${pos}<sup>º</sup></b><p>${fmt(ms)}</p>${this.onEnd ? '<button class="btn" data-a="again">Otra vez</button><button class="btn alt" data-a="exit">Salir</button>' : '<small>Mira la tele: aún queda carrera</small>'}`; if (this.onEnd) d.onclick = e => { const a = e.target.dataset?.a; if (a) this.onEnd(a); }; sfx('fin'); buzz([80, 60, 80, 60, 200]); }
-  confetti() { this.cfT = 3.2; this.cf = Array.from({ length: 130 }, () => ({ x: Math.random(), y: Math.random() * -.9, r: Math.random() * 6, v: .32 + Math.random() * .4, s: 16 + Math.random() * 26, c: ['#e4412f', '#f2b632', '#3fa7d6', '#7fc241', '#f277a8', '#fff4dc'][Math.random() * 6 | 0] })); }
-  drawCf(dt) { const c = this.q('.cf'); if (!(this.cfT > 0)) { if (c.width > 1) c.width = 1; return; } this.cfT -= dt; if (c.width !== innerWidth) { c.width = innerWidth; c.height = innerHeight; } const x = c.getContext('2d'); x.clearRect(0, 0, c.width, c.height); x.globalAlpha = Math.min(1, this.cfT * 1.4); for (const p of this.cf) { p.y += p.v * dt; p.r += dt * 5; if (p.y > 1.1 && this.cfT > 1) p.y = -.1; x.save(); x.translate((p.x + Math.sin(p.r) * .03) * c.width, p.y * c.height); x.rotate(p.r); x.fillStyle = p.c; x.fillRect(-p.s / 2, -p.s / 3 * Math.abs(Math.cos(p.r * 1.3)), p.s, p.s * .66 * Math.abs(Math.cos(p.r * 1.3)) + 2); x.restore(); } }
-  ev = n => { if (['box', 'pad', 'mini', 'wall', 'spark1', 'spark2'].includes(n)) sfx(n); if (n === 'wall') { buzz(40); this.shake = .35; } if (n === 'pad' || n === 'mini') buzz(15); const o = this.w.karts.get(this.me); if (n === 'box' && o) this.w.puff(o.x, o.y + 1.8, o.z, '#ffd45e', 12, 10, 8); };
+  // En la fiesta el puesto se descubre al acabar la carrera; en la práctica, al llegar
+  endCard(pos, ms) { this.q('.slot').hidden = true; const d = this.q('.done'); d.hidden = false; d.innerHTML = this.onEnd ? `<b>${pos}<sup>º</sup></b><p>${fmt(ms)}</p><button class="btn" data-a="again">Otra vez</button><button class="btn alt" data-a="exit">Salir</button>` : '<b class="mt">¡Meta!</b><p>Mira la tele</p><small>El resultado sale cuando llegue todo el mundo</small>'; if (this.onEnd) d.onclick = e => { const a = e.target.dataset?.a; if (a) this.onEnd(a); }; sfx('fin'); buzz([80, 60, 80, 60, 200]); }
+  confetti() { this.cfT = 3.2; this.cf = Array.from({ length: 95 }, () => ({ x: Math.random(), y: Math.random() * -.9, r: Math.random() * 6, v: .32 + Math.random() * .4, s: 20 + Math.random() * 30, c: ['#e4412f', '#f2b632', '#3fa7d6', '#7fc241', '#f277a8', '#fff4dc'][Math.random() * 6 | 0] })); }
+  drawCf(dt) { const c = this.q('.cf'); if (!(this.cfT > 0)) { if (c.width > 1) c.width = c.height = 1; return; } this.cfT -= dt; const W = this.root.clientWidth, H = this.root.clientHeight; if (c.width !== W) { c.width = W; c.height = H; } const x = c.getContext('2d'); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, W, H); x.globalAlpha = Math.min(1, this.cfT * 1.4); for (const p of this.cf) { p.y += p.v * dt; p.r += dt * 5; if (p.y > 1.1 && this.cfT > 1) p.y = -.1; const h = Math.abs(Math.cos(p.r * 1.3)) * p.s * .66 + 2, a = Math.cos(p.r), b = Math.sin(p.r); x.setTransform(a, b, -b, a, (p.x + Math.sin(p.r) * .03) * W, p.y * H); x.fillStyle = p.c; x.fillRect(-p.s / 2, -h / 2, p.s, h); } }
+  ev = n => { if (['box', 'pad', 'mini', 'wall', 'spark1', 'spark2'].includes(n)) sfx(n); if (n === 'wall') { buzz(40); this.shake = .35; } if (n === 'pad' || n === 'mini' || n === 'spark1' || n === 'spark2') buzz(12); const o = this.w.karts.get(this.me); if (n === 'box' && o) this.w.puff(o.x, o.y + 1.8, o.z, '#ffd45e', 12, 10, 8); };
   frame() {
-    if (this.dead) return; const p = performance.now(), dt = Math.min(.1, (p - this.last) / 1000); this.last = p; this.t += dt; const now = this.now(), k = this.k, R = this.race; this.w.resize();
-    // Cuenta atrás
-    const left = Math.ceil((R.startAt - now) / 1000); if (left !== this.count) { if (left <= 3 && left > 0) { this.big(left); sfx('beep'); } if (left <= 0 && this.count > 0) { this.big('¡YA!', 'go'); sfx('go'); setTimeout(() => this.big(''), 800); } this.count = Math.max(0, left); }
+    if (this.dead) return; const p = performance.now(), raw = (p - this.last) / 1000, dt = Math.min(.1, raw); this.last = p; this.t += dt; const now = this.now(), k = this.k, R = this.race; this.raw = raw;
+    const left = Math.ceil((R.startAt - now) / 1000); if (left !== this.count) { if (left <= 3 && left > 0) { this.big(left); sfx('beep'); } if (left <= 0 && this.count > 0) { this.big('¡YA!', 'go'); sfx('go'); this.q('.hint')?.classList.add('bye'); setTimeout(() => { this.big(''); this.q('.hint')?.remove(); }, 800); } this.count = Math.max(0, left); }
     const live = now >= R.startAt;
     if (live && !this.spect) {
-      if (this.jump) { this.jump = null; this.jumped = true; if (now - R.startAt < 900) { boost(k, 1); this.toast('¡Salida turbo!', 'good'); sfx('mini'); } } this.jump = false;
-      this.acc = Math.min(.12, this.acc + dt); const lead = Math.max(k.s, ...[...this.ghosts.m.values()].map(g => g.s)), r = this.ranks.get(this.me) || 1;
-      while (this.acc >= 1 / 60) { this.acc -= 1 / 60; stepKart(k, this.steer, 1 / 60, this.T, now, rubber(lead - k.s, r === 1), this.ev);
-        const tr = !k.fin && touchTrap(k, this.traps, this.me, now, this.T); if (tr) { this.traps.delete(tr.id); this.w.untrap(tr.id); const h = hurt(k); this.send({ t: 'trap', id: tr.id, ok: h === 'ok' }); this.hurtFx(h); } }
+      if (this.jump) { this.jump = false; if (now - R.startAt < 900) { boost(k, 1); this.toast('¡Salida turbo!', 'good'); sfx('mini'); } }
+      this.acc = Math.min(.12, this.acc + dt); let lead = k.s; for (const g of this.ghosts.m.values()) if (g.s > lead) lead = g.s; const r = this.ranks.get(this.me) || 1;
+      while (this.acc >= 1 / 60) { this.acc -= 1 / 60; const v = this.pv; v.s = k.s; v.d = k.d; v.h = k.h; stepKart(k, this.steer, 1 / 60, this.T, now, rubber(lead - k.s, r === 1), this.ev);
+        const tr = !k.fin && this.traps.size && touchTrap(k, this.traps, this.me, now, this.T); if (tr) { this.traps.delete(tr.id); this.w.untrap(tr.id); const h = hurt(k); this.send({ t: 'trap', id: tr.id, ok: h === 'ok' }); this.hurtFx(h); } }
       for (let i = this.inc.length - 1; i >= 0; i--) if (now >= this.inc[i].hit) { const m = this.inc.splice(i, 1)[0], h = hurt(k); this.send({ t: 'hit', by: m.by, ok: h === 'ok' }); this.hurtFx(h); }
       if (k.roll) { if (now > k.roll) { k.roll = 0; const n = this.ranks.size; k.item = rollItem(n > 1 ? (r - 1) / (n - 1) : .5); sfx('got'); buzz(25); this.showItem(); } else this.showItem(KEYS[Math.floor(now / 90) % KEYS.length]); }
       const lap = Math.floor(k.s / this.T.L); if (lap > this.lap && !k.fin) { if (this.lapT) { const t = now - this.lapT; if (!this.best || t < this.best) this.best = t; } this.lapT = now; this.lap = lap; if (lap < R.laps) { sfx('lap'); this.toast(lap === R.laps - 1 ? 'Última vuelta' : `Vuelta ${lap + 1}`); } }
       if (!k.fin && k.s >= this.goal) { k.fin = true; k.item = null; this.showItem(); this.finMsg = { t: 'fin', ms: Math.round(now - R.startAt - (k.s - this.goal) / Math.max(5, k.v) * 1000), best: Math.round(this.best), st: k.stats }; this.send(this.finMsg); }
     }
     if (!this.spect && !this.finished && now - this.lastSend > 95) { this.lastSend = now; this.send({ t: 'p', k: [+k.s.toFixed(2), +k.d.toFixed(2), +k.h.toFixed(2), +k.v.toFixed(1), flags(k), Math.round(now)] }); if (live && !k.fin && (this.stT = (this.stT || 0) + 1) % 40 === 0) this.send({ t: 'st', st: k.stats, best: Math.round(this.best) }); }
-    // Clasificación
-    this.ghosts.step(dt, now); const arr = [...this.w.karts.keys()].map(id => [id, id === this.me && !this.spect ? k.s : this.ghosts.get(id)?.s || 0]); const fi = id => { const i = this.fins.indexOf(id); return i < 0 ? 999 : i; }; arr.sort((a, b) => fi(a[0]) - fi(b[0]) || b[1] - a[1]); this.ranks = new Map(arr.map((a, i) => [a[0], i + 1]));
-    this.hud(now, arr.length); this.draw(dt, now, live);
+    this.ghosts.step(dt, now); if (now - (this.rkT || 0) > 150) { this.rkT = now; this.rank(); this.hud(now); }
+    this.draw(dt, now, live);
   }
-  hurtFx(h) { if (h === 'ok') { sfx('hurt'); buzz(180); this.shake = .6; } else if (h === 'shield') { sfx('block'); this.toast('¡Burbuja al rescate!', 'good'); } }
-  hud(now, n) {
-    if (now - (this.hudT || 0) < 120) return; this.hudT = now; const r = this.ranks.get(this.me);
-    if (!this.spect && !this.k.fin) { const b = this.q('.pos b'); if (b.textContent !== String(r)) { const up = parseInt(b.textContent) > r; b.textContent = r; b.className = up ? 'up' : 'dn'; } this.q('.pos span').textContent = 'de ' + n; this.q('.lap').textContent = this.closing ? `Cierra en ${Math.max(0, Math.ceil((this.closing - now) / 1000))}` : `Vuelta ${Math.min(this.race.laps, Math.max(1, this.lap + 1))} de ${this.race.laps}`; this.q('.lap').classList.toggle('hot', !!this.closing); }
-    this.q('.warn').hidden = !this.inc.length; drawMap(this.q('.map'), this.T, [...this.w.karts.values()].filter(k => k.p.id !== this.me).concat(this.w.karts.get(this.me) || []).map(k => [k.p.id, k.s || 0, 0, k.c]), this.me);
+  // El orden solo se usa por dentro: reparte objetos y ayudas, y elige a quién etiquetar
+  rank() { const arr = [...this.w.karts.keys()].map(id => [id, id === this.me && !this.spect ? this.k.s : this.ghosts.get(id)?.s || 0]), fi = id => { const i = this.fins.indexOf(id); return i < 0 ? 999 : i; }; arr.sort((a, b) => fi(a[0]) - fi(b[0]) || b[1] - a[1]); this.ranks = new Map(arr.map((a, i) => [a[0], i + 1])); const i = arr.findIndex(a => a[0] === this.me), nx = i > 0 ? arr[i - 1] : null; this.next = nx && nx[1] - this.k.s < 48 ? nx[0] : null; }
+  hurtFx(h) { if (h === 'ok') { sfx('hurt'); buzz(180); this.shake = .6; } else if (h === 'shield') { sfx('block'); this.toast('¡El escudo te salva!', 'good'); } }
+  hud(now) {
+    const L = this.race.laps, lt = this.closing ? `Cierra en ${Math.max(0, Math.ceil((this.closing - now) / 1000))}` : `Vuelta ${Math.min(L, Math.max(1, this.lap + 1))} de ${L}`; if (this.lt !== lt) { this.lt = lt; this.q('.lap b').textContent = lt; this.q('.lap').classList.toggle('hot', !!this.closing); }
+    this.q('.lap u').style.transform = `scaleX(${Math.max(0, Math.min(1, this.k.s / this.goal))})`; this.q('.warn').hidden = !this.inc.length; if (this.dbg) this.q('.fps').textContent = `${Math.round(1000 / (this.w.ft || 16))} fps · x${this.w.pr.toFixed(2)} · ${this.w.r.info.render.calls} pasos${this.ping ? ' · ' + Math.round(this.ping()) + ' ms' : ''}`;
   }
   draw(dt, now, live) {
-    const w = this.w, k = this.k, T = this.T, t = this.t, me = this.me, port = w.cam.aspect < 1;
-    for (const [id, o] of w.karts) { const st = id === me && !this.spect ? { s: k.s, d: k.d, h: k.h, v: k.v, fl: flags(k), hot: k.drift ? (k.charge > 1.7 ? 2 : k.charge > .75 ? 1 : 0) : 0 } : this.ghosts.get(id); if (!st) continue; w.setKart(id, st, dt, t);
-      if (id !== me) { const df = st.s - k.s; o.g.visible = this.spect || k.fin || !live || df > -4 ; o.lab.visible = !this.spect && df > 3 && df < 60; } }
-    T.boxes.forEach((b, i) => w.boxVisible(i, !(k.boxT[i] > now)));
-    w.tick(dt, t, now, id => id === me ? k : this.ghosts.get(id));
-    const c = this.c ||= { d: k.d, f: 70, x: 0 }, fast = k.boost > 0 || k.rocket > 0, A = {}, B = {}; const src = this.spect ? this.ghosts.get(this.spId ||= [...w.karts.keys()][0]) || k : k;
-    c.d += (src.d - c.d) * Math.min(1, dt * 7); c.f += ((port ? 78 : 60) + (fast ? 11 : 0) - c.f) * Math.min(1, dt * 5); this.shake = Math.max(0, (this.shake || 0) - dt); const sh = this.shake ? Math.sin(t * 90) * this.shake * .6 : 0;
-    const pre = Math.min(1, Math.max(0, (this.race.startAt - now - 1700) / 2600)), back = (port ? 9.4 : 8) + (fast ? .7 : 0), hi = port ? 5.2 : 4.1;
-    if (k.fin && !this.spect) { const a = t * .5; at(T, k.s, k.d, A); w.camAt(A.x + Math.cos(a) * 10, A.y + 5, A.z + Math.sin(a) * 10, A.x, A.y + 1.6, A.z, port ? 78 : 60); }
-    else { at(T, src.s - back, c.d * .9, A); at(T, src.s + 9, c.d * .74, B); const m = pre * pre * (3 - 2 * pre), h = at(T, src.s + 15, c.d - 5, {}), y0 = at(T, src.s, c.d, {}); const L = (a, b) => a + (b - a) * m; w.camAt(L(A.x, h.x) + sh, L(Math.max(A.y, y0.y - .6) + hi, h.y + 3.4), L(A.z, h.z), L(B.x, y0.x), L(B.y + 1.2, y0.y + 1.4), L(B.z, y0.z), c.f); }
-    this.drawCf(dt); w.pace(dt); w.render();
+    const w = this.w, k = this.k, T = this.T, t = this.t, me = this.me, e = r => 1 - Math.exp(-dt * r), u = live ? Math.min(1, this.acc * 60) : 1, v = this.pv;
+    const K = this.K ||= {}; K.s = v.s + (k.s - v.s) * u; K.d = v.d + (k.d - v.d) * u; K.h = v.h + (k.h - v.h) * u; K.v = k.v; K.st = k.st; K.fl = flags(k); K.hot = k.drift ? (k.charge > 1.6 ? 2 : k.charge > .7 ? 1 : 0) : 0;
+    for (const [id, o] of w.karts) { const own = id === me && !this.spect, st = own ? K : this.ghosts.get(id); if (!st) continue; const df = st.s - K.s; w.setKart(id, st, dt, t, !own && !this.spect && !k.fin && now > this.race.startAt - 1800 && (df < -3.4 || df > 210)); if (o.lab) o.lab.visible = false; }
+    if (this.next && live && !k.fin && !this.spect) { const o = w.karts.get(this.next); if (o) { o.ly = 4.8; if (!o.lab) w.label(o); o.lab.visible = !o.hide; o.lab.position.set(o.x, o.y + 4.8, o.z); o.lab.material.opacity = .85; } }
+    T.boxes.forEach((b, i) => w.boxVisible(i, !(k.boxT[i] > now))); w.tick(dt, t, now, id => id === me ? K : this.ghosts.get(id));
+    const c = this.c ||= { d: k.d, f: 70, h: 0, r: 0 }, fast = k.boost > 0 || k.rocket > 0, A = this.A ||= {}, B = this.B ||= {}, src = this.spect ? this.ghosts.get(this.spId ||= [...w.karts.keys()][0]) || K : K;
+    c.d += (src.d - c.d) * e(11); c.h += ((src.h || 0) + (k.drift || 0) * .22 - c.h) * e(5); c.r += (-(k.st || 0) * .022 - k.drift * .02 - c.r) * e(6); c.f += (71 + (fast ? 12 : 0) + Math.min(4, k.v * .14) - c.f) * e(fast ? 7 : 3.5); this.shake = Math.max(0, (this.shake || 0) - dt); const sh = this.shake ? Math.sin(t * 90) * this.shake * .5 : 0;
+    const pre = Math.min(1, Math.max(0, (this.race.startAt - now - 1700) / 2600)), back = 9.3 + (fast ? 1 : 0), hi = 5.6;
+    if (k.fin && !this.spect) { const a = t * .5; at(T, K.s, K.d, A); w.camAt(A.x + Math.cos(a) * 9, A.y + 4.4, A.z + Math.sin(a) * 9, A.x, A.y + .6, A.z, 66); }
+    else { at(T, src.s - back, c.d * .96 - c.h * 1.3, A); at(T, src.s + 11, c.d * .84 + c.h * 3.6, B); const m = pre * pre * (3 - 2 * pre), h = at(T, src.s + 13, c.d - 4.5, this.H ||= {}), y0 = at(T, src.s, c.d, this.Y ||= {}), L = (a, b) => a + (b - a) * m; w.camAt(L(A.x, h.x) + sh, L(Math.max(A.y, y0.y - .6) + hi, h.y + 3), L(A.z, h.z), L(B.x, y0.x), L(B.y + 1.1, y0.y + 1.3), L(B.z, y0.z), c.f, m ? 0 : c.r); }
+    w.near(src.s); w.streaks(fast && !k.fin, dt); this.drawCf(dt); w.pace(this.raw); w.render();
   }
 }
 
@@ -124,5 +140,5 @@ export function practice(root, me, { circuit, laps = 2, n = 7, onExit, mirror = 
   const stop = () => { clearInterval(iv); view.destroy(); };
   view = new RaceView(root, { race: { circuit, mirror, laps, startAt, ids }, players, me: 'me', now, send: m => core.handle('me', m), onEnd: a => { stop(); if (a === 'again') practice.cur = practice(root, me, { circuit, laps, n, onExit, mirror }); else onExit(); } });
   let last = Date.now(), c = 0; iv = setInterval(() => { const t = Date.now(); let dt = Math.min(.3, (t - last) / 1000); last = t; const o = core.order(), rk = new Map(o.map((e, i) => [e.id, i + 1])); while (dt > 0) { const h = Math.min(dt, 1 / 40); bd.step(h, rk, o[0].s); dt -= h; } bd.pack().forEach(([id, ...m]) => core.pos(id, m)); if (++c % 3 === 0) view.snap(core.snap()); }, 33);
-  const x = el('<button class="quit" aria-label="Salir">×</button>'); x.onclick = () => { stop(); onExit(); }; view.root.append(x); return { stop, view };
+  const x = el('<button class="quit" aria-label="Salir">×</button>'); x.onclick = () => { stop(); onExit(); }; view.root.append(x); view.ping = null; return { stop, view };
 }

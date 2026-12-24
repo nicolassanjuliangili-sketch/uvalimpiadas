@@ -1,9 +1,14 @@
 import './base.css'; import './race.css'; import './player.css';
-import { Net, store } from './net.js'; import { RaceView, practice } from './race.js';
+import { Net, store as disk } from './net.js'; import { RaceView, practice, preload, dropReady } from './race.js';
 import { CHARS, charSVG, uri, faceURL, colorOf, el, esc, fmt, BUNCH, TEAMS } from './art.js'; import { CIRCUITS } from '../shared/track.js'; import { audioOn, sfx } from './audio.js';
 
+const flags = location.search.slice(1).toUpperCase().split('&').slice(1), test = flags.includes('PRUEBA'), mem = {};
+// Los móviles de prueba abiertos en el PC no comparten identidad entre ventanas
+const store = test ? { get: k => { try { return JSON.parse(sessionStorage.getItem('uva:' + k)); } catch { return mem[k] ?? null; } }, set: (k, v) => { mem[k] = v; try { v == null ? sessionStorage.removeItem('uva:' + k) : sessionStorage.setItem('uva:' + k, JSON.stringify(v)); } catch {} } } : disk;
+// El gesto de volver atrás del borde no debe sacarte de la carrera
+try { history.pushState(1, ''); addEventListener('popstate', () => history.pushState(1, '')); } catch {}
 const app = document.getElementById('app'); const code = (decodeURIComponent(location.search.slice(1)).split('&')[0] || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
-let net, S = null, me = null, view = null, prac = null, race = null, screen = '', wl = null, form = { name: store.get('name') || '', av: store.get('av') ?? Math.random() * 12 | 0, photo: null }, id = store.get('p:' + code), editing = false;
+let net, S = null, me = null, view = null, prac = null, race = null, screen = '', wl = null, form = { name: store.get('name') || (test ? 'Prueba ' + (1 + Math.random() * 98 | 0) : ''), av: store.get('av') ?? Math.random() * 12 | 0, photo: null }, id = store.get('p:' + code), editing = false;
 const mine = () => S?.players.find(p => p.id === me); const $ = s => app.querySelector(s);
 const face = (p, cls = '') => `<img class="face ${cls}" style="--c:${colorOf(p)}" src="${faceURL(p, code)}" alt="" data-av="${p.av}">`;
 addEventListener('error', e => { const t = e.target; if (t?.dataset?.av != null && !t.dataset.f) { t.dataset.f = 1; t.src = uri(charSVG(+t.dataset.av)); } }, true);
@@ -52,14 +57,14 @@ function onMsg(m) {
   else if (m.t === 'nope') { id = null; me = null; store.set('p:' + code, null); joinForm(); }
   else if (m.t === 'full') { alertBox('La sala está llena.'); form.sent = false; const g = $('.go'); if (g) g.disabled = false; }
   else if (m.t === 'kicked') { id = me = null; form.sent = false; store.set('p:' + code, null); endRace(); endPrac(); joinForm(); alertBox('Te han sacado de la sala. Puedes volver a entrar.'); }
-  else if (m.t === 'state') { S = m; if (view && S.phase !== 'race') endRace(); render(); }
+  else if (m.t === 'state') { S = m; if (view && S.phase !== 'race') endRace(); if (S.phase === 'intro' && me) setTimeout(() => { if (S.phase === 'intro') preload(S.intro, code); }, 60); else if (S.phase !== 'race') dropReady(); if (view && !!S.set.fps !== !!view.dbg) view.debug(); render(); }
   else if (m.t === 'race') { race = m; if (me && !view && !editing) startRace(); }
   else if (view) view.msg(m);
 }
 async function check() { try { const r = await fetch(`/api/r/${code}/ws`); if (r.status === 404) { net.dead = true; store.set('p:' + code, null); document.getElementById('off').hidden = true; screen = ''; askCode('Esa sala no existe o ha caducado.'); } } catch {} }
 const alertBox = t => { const n = el(`<div class="snack">${esc(t)}</div>`); document.body.append(n); setTimeout(() => n.remove(), 3500); };
 function endRace() { view?.destroy(); view = null; race = null; screen = ''; } function endPrac() { practice.cur?.stop(); practice.cur = null; prac = false; }
-function startRace() { endPrac(); screen = 'race'; app.className = 'racing'; app.innerHTML = ''; view = new RaceView(document.body, { race, players: S.players, me, now: () => net.now(), send: m => net.send(m), code }); if (view.spect) view.root.append(el('<div class="late">Entras en la próxima carrera</div>')); }
+function startRace() { endPrac(); screen = 'race'; app.className = 'racing'; app.innerHTML = ''; view = new RaceView(document.body, { race, players: S.players, me, now: () => net.now(), send: m => net.send(m), code, debug: S.set.fps }); view.ping = () => net.rtt; if (view.spect) view.root.append(el('<div class="late">Entras en la próxima carrera</div>')); }
 
 function render() {
   const p = mine(); if (!S || editing) return; if (!p) return; if (p && S.phase === 'race') { if (!view && race) startRace(); if (view) return; }
@@ -75,7 +80,7 @@ function render() {
 }
 function intro(p) {
   const c = CIRCUITS.find(q => q.id === S.intro.circuit), k = S.round + 'i'; if (screen === 'intro' + k) return; if (show('intro' + k, `<p class="rd">${S.dbl ? 'Gran final, puntos dobles' : 'Carrera ' + S.round}</p><h1>${c.name}${S.intro.mirror ? ' al revés' : ''}</h1>
-    <ul><li><span class="k">${'<svg viewBox="0 0 60 40"><rect x="2" y="2" width="26" height="36" rx="6"/><rect x="32" y="2" width="26" height="36" rx="6"/><path d="M19 12l-8 8 8 8M41 12l8 8-8 8"/></svg>'}</span><span><b>Gira</b> con el pulgar izquierdo o derecho. El kart acelera solo.</span></li><li><span class="k"><svg viewBox="0 0 60 40"><path d="M8 34C10 14 26 8 50 8M40 2l12 6-8 10"/></svg></span><span><b>Aguanta el giro</b> para derrapar. Al soltar, miniturbo.</span></li><li><span class="k"><svg viewBox="0 0 60 40"><rect x="14" y="12" width="32" height="26" rx="4"/><path d="M30 12v26M14 20h32M30 12c-12-14-14 0 0 0s12-14 0 0"/></svg></span><span><b>Coge regalos</b> y toca el botón central para usarlos.</span></li><li><span class="k go">¡YA!</span><span><b>Toca justo al salir</b> para la salida turbo.</span></li></ul>${p.cap ? '<button class="btn cap" data-c="skip">Empezar ya</button>' : ''}<p class="tv">Pon el móvil como quieras: vertical u horizontal.</p>`)) { app.className = 'intro'; try { navigator.vibrate?.(80); } catch {} sfx('got'); }
+    <ul><li><span class="k"><svg viewBox="0 0 60 40"><path d="M14 10L4 20l10 10M46 10l10 10-10 10M6 20h48"/><circle cx="30" cy="20" r="8" fill="#fff" stroke="none"/></svg></span><span><b>Desliza el dedo</b> a los lados para girar. El kart acelera solo.</span></li><li><span class="k"><svg viewBox="0 0 60 40"><path d="M8 34C10 14 26 8 50 8M40 2l12 6-8 10"/></svg></span><span><b>Llévalo al tope</b> y aguanta para derrapar. Al soltar, miniturbo.</span></li><li><span class="k"><svg viewBox="0 0 60 40"><circle cx="30" cy="20" r="8" fill="#fff" stroke="none"/><circle cx="30" cy="20" r="16"/></svg></span><span><b>Toca la pantalla</b> para usar el objeto que lleves.</span></li><li><span class="k go">¡YA!</span><span><b>Toca justo al salir</b> para la salida turbo.</span></li></ul>${p.cap ? '<button class="btn cap" data-c="skip">Empezar ya</button>' : ''}<p class="tv">Se juega con el móvil en vertical.</p>`)) { app.className = 'intro'; try { navigator.vibrate?.(80); } catch {} sfx('got'); }
 }
 app.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.c) { net.send({ t: 'cmd', c: b.dataset.c }); b.disabled = true; } else if (b.dataset.a === 'edit') joinForm(true); else if (b.dataset.a === 'prac') { audioOn(); prac = true; app.innerHTML = ''; screen = ''; const cs = CIRCUITS[Math.random() * 3 | 0]; const p = mine(); practice.cur = practice(document.body, { name: p.name, av: p.av, photo: p.ph ? faceURL(p, code) : null }, { circuit: cs.id, laps: 2, onExit: () => { prac = false; practice.cur = null; screen = ''; render(); } }); } });
 window.UVA = { get view() { return view; }, get S() { return S; }, get net() { return net; } };

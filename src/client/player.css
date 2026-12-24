@@ -1,5 +1,5 @@
 html,body{overflow:auto}#app{min-height:100dvh;padding:max(20px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) max(26px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left));max-width:520px;margin:auto;display:flex;flex-direction:column;gap:14px;font-size:17px;line-height:1.4}
-#app.racing{display:none}#app .btn{font-size:20px}h1{font-size:34px}.logo{width:110px}
+#app.racing{display:none}.its{display:flex;flex-wrap:wrap}#app .btn{font-size:20px}h1{font-size:34px}.logo{width:110px}
 .code,.wait,.res,.mid{align-items:center;text-align:center;justify-content:center}.code form{display:grid;gap:14px;width:100%}
 input:not([type=range]){width:100%;font:800 22px var(--body);color:var(--ink);background:var(--cream);border:0;border-radius:16px;padding:14px 18px}#code{text-align:center;font:400 44px var(--disp);letter-spacing:.12em;text-transform:uppercase}input::placeholder{color:#8d8570;font-weight:600}
 .err{color:#ffb3a6;font-weight:700;min-height:1.2em}
