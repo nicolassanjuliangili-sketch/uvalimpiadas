@@ -1,0 +1,23 @@
+{
+  "name": "uvalimpiadas",
+  "version": "1.0.0",
+  "description": "Olimpiadas de Nochevieja para jugar con el móvil",
+  "scripts": {
+    "probar": "wrangler dev",
+    "montar": "node build.mjs",
+    "publicar": "wrangler deploy",
+    "test": "node test/sim.mjs && node test/thumbs.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/figtree": "^5.3.1",
+    "@fontsource/bowlby-one": "^5.3.1",
+    "qrcode-generator": "^2.0.4",
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "wrangler": "^4.177.0"
+  },
+  "type": "module",
+  "private": true
+}

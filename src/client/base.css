@@ -1,0 +1,18 @@
+@import "@fontsource/bowlby-one/latin-400.css";@import "@fontsource-variable/figtree/index.css";
+:root{--bottle:#0e2a22;--glass:#17402f;--leaf:#2c6b48;--uva:#c4e05a;--cava:#f2c14e;--red:#e4412f;--redd:#a92619;--cream:#fff4dc;--ink:#1b1512;--disp:"Bowlby One",Impact,sans-serif;--body:"Figtree Variable",Figtree,system-ui,sans-serif}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html{background:var(--bottle)}html,body{height:100%;color:var(--cream);font-family:var(--body);overflow:hidden;overscroll-behavior:none}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--cava);outline-offset:3px}
+h1,h2,h3{font-family:var(--disp);font-weight:400;line-height:1;text-wrap:balance}
+.btn{background:var(--red);color:var(--cream);font-weight:800;border-radius:.8em;padding:.75em 1.3em;box-shadow:0 .28em 0 var(--redd);transition:transform .08s,box-shadow .08s}
+.btn:active{transform:translateY(.22em);box-shadow:0 .06em 0 var(--redd)}
+.btn.alt{background:var(--glass);box-shadow:0 .28em 0 #0a1f19}
+.btn.gold{background:var(--cava);color:var(--ink);box-shadow:0 .28em 0 #b0831c}
+.face{border-radius:50%;background:var(--c,#ccc);padding:.07em;aspect-ratio:1;display:block;object-fit:cover}
+.bub{position:fixed;inset:0;width:100%;height:100%;z-index:-1}
+.g{transform-box:fill-box;transform-origin:center}
+@keyframes pop{0%{transform:scale(0)}70%{transform:scale(1.14)}100%{transform:scale(1)}}
+@keyframes rise{from{transform:translateY(1.2em);opacity:0}}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition-duration:.01s!important}}
