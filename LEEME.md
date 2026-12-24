@@ -4,13 +4,11 @@ Carrera de karts multijugador para Nochevieja. La tele abre la sala, los invitad
 
 ## Publicar en Cloudflare
 
-Hace falta Node 22 o posterior. En el Terminal, dentro de esta carpeta:
+El repositorio está conectado a Cloudflare: cada cambio que llega a la rama `main` se publica solo en un par de minutos. No subas nada durante la fiesta, porque una publicación a media carrera puede cortarla.
 
-    npm install
-    npx wrangler login
-    npm run publicar
+La dirección es del estilo `https://uvalimpiadas.TU-CUENTA.workers.dev`. Ábrela en el ordenador conectado a la tele.
 
-Al acabar sale la dirección, del estilo `https://uvalimpiadas.TU-CUENTA.workers.dev`. Ábrela en el ordenador conectado a la tele. Para actualizar, repite solo `npm run publicar`.
+Para publicar a mano desde el Terminal (Node 22 o posterior): `npm install`, `npx wrangler login` y `npm run publicar`.
 
 ## Probar en casa sin publicar
 
@@ -43,4 +41,4 @@ Durante la carrera la barra de botones se esconde: mueve el ratón para verla. E
 - `src/client/art.js`: personajes, iconos y colores. `src/client/scene.js`: escenarios 3D.
 - `src/server/room.js`: sala, puntos y premios.
 
-Tras cambiar algo de `src/client` o `src/shared`: `npm run montar` y `npm run publicar`.
+Tras cambiar algo de `src/client` o `src/shared`: `npm run montar` y subir los cambios a `main`.
