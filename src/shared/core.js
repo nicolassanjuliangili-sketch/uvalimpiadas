@@ -46,6 +46,19 @@ export class RaceCore {
     } else if (i === 'confeti' || i === 'campana') this.emit({ t: 'fx', f: i, by: e.id, to: ahead.map(o => o.id) });
     else if (i === 'cava' || i === 'burbuja' || i === 'cohete') this.emit({ t: 'fx', f: i, by: e.id });
   }
+  // ¿Se ha acabado? live(id): sigue conectado
+  over(now, live) {
+    if (now - this.startAt > 210000) return true;
+    const L = [...this.k.values()].filter(e => !e.fin), hum = this.k.size > this.bots.size, left = hum ? L.filter(e => !this.bots.has(e.id) && live(e.id)).length : L.length;
+    if (!left) { this.doneAt ||= now + 3500; if (now > this.doneAt) return true; } else this.doneAt = 0;
+    if (this.firstFin && !this.told) { this.told = true; this.emit({ t: 'fx', f: 'closing', until: this.firstFin + 40000 }); }
+    return !!this.firstFin && now - this.firstFin > 40000;
+  }
+  result() {
+    const st = (e, k) => +(e.st && e.st[k]) || 0;
+    return { rows: this.order().map(e => ({ id: e.id, ok: !!e.fin || e.s > this.T.L * 0.25, ms: e.fin || 0, best: e.best || 0, pct: Math.min(100, Math.max(0, Math.round(e.s / this.goal * 100))) })), last: 'Alguien tenía que cerrar la pista',
+      pool: [['Imán de desgracias', '# golpes recibidos', e => st(e, 'hurt'), 2], ['Mala uva', 'Ha tumbado a # rivales', e => e.hits, 2], ['Campo a través', '# segundos fuera de la pista', e => Math.round(st(e, 'off')), 4], ['Quien aparca de oído', '# choques contra el muro', e => st(e, 'wall'), 3], ['Derrape con arte', '# segundos de lado', e => Math.round(st(e, 'drift')), 8], ['Rey Mago honorario', '# regalos abiertos', e => st(e, 'boxes'), 7], ['Circo del Sol', '# trucos en el aire', e => st(e, 'trick'), 2], ['Buceo libre', '# caídas al hoyo', e => st(e, 'fall'), 2]] };
+  }
   snap() {
     const T = this.now(), k = [];
     for (const e of this.k.values()) { const lag = e.t ? Math.min(400, Math.max(0, T - e.t)) / 1000 : 0; k.push([e.id, +(e.s + e.v * lag).toFixed(2), +e.d.toFixed(2), +e.h.toFixed(2), +e.v.toFixed(1), e.fl, ...(e.y ? [+e.y.toFixed(1)] : [])]); }

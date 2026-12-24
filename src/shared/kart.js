@@ -66,7 +66,7 @@ export function stepKart(k, input, dt, T, now, mult = 1, ev = () => {}, gas = 1,
   if (auto) { k.h += (-k.d * 0.05 - k.h) * Math.min(1, dt * 5); }
   else {
     const grip = Math.max(-0.7, Math.min(1, k.v / 12)), roll = Math.min(1, Math.abs(k.v) / 9);
-    const turn = k.drift ? k.drift * (0.8 + 0.78 * Math.max(-1, Math.min(1, k.st * k.drift))) : k.st * 1.45;
+    const turn = k.drift ? k.drift * (0.7 + 0.6 * Math.max(-1, Math.min(1, k.st * k.drift))) : k.st * 1.45;
     k.h += turn * grip * dt * (k.air ? 0.45 : 1) - kp * ds * 0.5;
     k.h -= k.h * dt * roll * (k.drift ? 0.15 : 2.8 - 2.4 * Math.min(1, Math.abs(input) * 2.5));
   }

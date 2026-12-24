@@ -57,14 +57,14 @@ function paintMat(o = {}, tint = null) {
 let shTex; const shadowTex = () => { if (shTex) return shTex; const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), g = x.createRadialGradient(64, 64, 14, 64, 64, 62); g.addColorStop(0, 'rgba(0,0,0,.62)'); g.addColorStop(.6, 'rgba(0,0,0,.34)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); return shTex = new THREE.CanvasTexture(c); };
 
 // Cara con gorro de fiesta, dibujada en una celda
-const CW = 192, CH = 264;
-function drawHead(x, ox, oy, color, img) {
+export const CW = 192, CH = 264;
+export function drawHead(x, ox, oy, color, img) {
   x.clearRect(ox, oy, CW, CH); x.save(); x.translate(ox, oy); x.scale(.75, .75);
   x.save(); x.beginPath(); x.arc(128, 224, 118, 0, 7); x.fillStyle = '#fff'; x.fill(); x.beginPath(); x.arc(128, 224, 112, 0, 7); x.fillStyle = color; x.fill(); x.beginPath(); x.arc(128, 224, 101, 0, 7); x.clip(); if (img) x.drawImage(img, 27, 123, 202, 202); x.restore();
   x.save(); x.translate(128, 122); x.rotate(-.12); x.beginPath(); x.moveTo(0, -104); x.lineTo(54, 8); x.quadraticCurveTo(0, 28, -54, 8); x.closePath(); x.fillStyle = color; x.fill(); x.save(); x.clip(); x.strokeStyle = 'rgba(255,244,220,.95)'; x.lineWidth = 13; for (let i = -1; i < 4; i++) { x.beginPath(); x.moveTo(-60, -60 + i * 34); x.lineTo(60, -92 + i * 34); x.stroke(); } x.restore(); x.strokeStyle = '#fff'; x.lineWidth = 5; x.lineJoin = 'round'; x.stroke(); x.restore();
   x.beginPath(); x.arc(114, 21, 18, 0, 7); x.fillStyle = '#fff4dc'; x.fill(); x.restore();
 }
-const face = (p, code) => loadImg(faceURL(p, code)).catch(() => loadImg(uri(charSVG(p.av || 0))));
+export const face = (p, code) => loadImg(faceURL(p, code)).catch(() => loadImg(uri(charSVG(p.av || 0))));
 
 const HEAD_VS = `attribute vec3 iPos; attribute vec4 iInfo; varying vec2 vUv; uniform vec2 uGrid; uniform float uSize;
 void main(){ float c = mod(iInfo.x, uGrid.x), r = floor(iInfo.x / uGrid.x); vUv = vec2((c + uv.x) / uGrid.x, 1.0 - (r + 1.0 - uv.y) / uGrid.y);
@@ -119,7 +119,7 @@ export class Hero {
 // De estado de carrera a pose
 export function pose(k, st, o, dt, t) {
   const fl = st.fl | 0, dr = fl & F.DRIFTL ? -1 : fl & F.DRIFTR ? 1 : 0, e = r => 1 - Math.exp(-dt * r);
-  k.yaw += ((st.h || 0) + dr * .4 - k.yaw) * e(13); k.rl += ((dr ? -dr * .075 : -(st.st || 0) * .05) - k.rl) * e(9);
+  k.yaw += ((st.h || 0) + dr * .19 - k.yaw) * e(9); k.rl += ((dr ? -dr * .05 : -(st.st || 0) * .05) - k.rl) * e(9);
   if (fl & F.SPIN) k.spin += dt * 13; else if (k.spin) { k.spin = (k.spin % 6.283) + dt * 13; if (k.spin >= 6.283) k.spin = 0; }
   k.ry = Math.atan2(-o.tx, -o.tz) - k.yaw - k.spin; const y = st.y || 0, vy = dt > 0 ? (y - (k.py ?? y)) / dt : 0; k.py = y; k.tilt = (k.tilt || 0) + (Math.max(-.5, Math.min(.5, vy * .035)) - (k.tilt || 0)) * e(8); if (fl & F.TRICK) k.flip = Math.min(1, (k.flip || 0) + dt * 1.9); else k.flip = 0; k.pitch = Math.atan(o.ty) + k.tilt; k.roll = k.rl + (fl & F.OFF ? Math.sin(t * 38 + k.bob) * .04 : 0); if (k.flip) k.roll += k.flip * 6.283; k.lift = (k.flip ? Math.sin(k.flip * Math.PI) * .9 : 0) + Math.abs(Math.sin(t * 15 + k.bob)) * .035 + (fl & F.SPIN ? Math.abs(Math.sin(k.spin)) * .5 : 0);
   k.sq = 1 + Math.sin(t * 9 + k.bob) * .03; k.hr = -k.yaw * .22 + (fl & F.SPIN ? Math.sin(k.spin * 2) * .5 : 0); k.hot = !!(fl & (F.BOOST | F.ROCKET)); k.rk = !!(fl & F.ROCKET); k.sh = !!(fl & F.SHIELD); k.bx = -o.tx * 1.25; k.bz = -o.tz * 1.25; k.dr = dr; return k;

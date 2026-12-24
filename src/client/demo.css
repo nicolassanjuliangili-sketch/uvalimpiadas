@@ -3,4 +3,4 @@ main{height:100%;overflow:auto;padding:max(22px,env(safe-area-inset-top)) 18px 3
 main h2{font-size:20px;margin:26px 0 10px}
 .chars{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}.chars button{border-radius:50%;padding:3px;line-height:0}.chars img{width:100%}.chars .on{background:var(--cava)}
 .tracks{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}.tracks button{background:var(--glass);border-radius:20px;padding:12px;display:flex;align-items:center;gap:12px;text-align:left}.tracks canvas{width:84px}.tracks span{font-size:15px}.tracks b{display:block;font-size:18px;line-height:1.15;margin-bottom:3px}
-.how{padding-left:20px;font-size:16px;line-height:1.5}.how li{margin:4px 0}
+.flyb{width:100%;font-size:19px}.how{padding-left:20px;font-size:16px;line-height:1.5}.how li{margin:4px 0}

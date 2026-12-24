@@ -1,0 +1,3 @@
+// Vuelos solo con bots para medir la dificultad
+import { FlyCore, FlyBots } from '../src/shared/fly.js';
+for (let n = 0; n < 6; n++) { let t = 1e6; const ids = [...Array(12)].map((_, i) => ({ id: 'b' + i })), o = { now: () => t, startAt: t + 500 }; let bd; const c = new FlyCore({ ids: ids.map(b => b.id), bots: ids.map(b => b.id), seed: 100 + n, ...o, emit: m => bd.fx(m) }); bd = new FlyBots(100 + n, ids, { ...o, send: (i, m) => c.handle(i, m) }); while (!c.over(t, () => true)) { t += 1000 / 60; bd.step(1 / 60); bd.pack().forEach(([i, ...k]) => c.pos(i, k)); } console.log(c.order().map(e => (e.out ? e.out.toFixed(0) : 'aire') + '/' + e.g).join('  ')); }

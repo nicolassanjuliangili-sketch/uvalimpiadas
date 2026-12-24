@@ -22,6 +22,7 @@ export function sfx(n) {
     confeti: () => { noise(t, 0.6, 0.2, 2500); [84, 88, 91].forEach((k, i) => tone(f(k), t + i * 0.06, 0.2, 'triangle', 0.1)); }, campana: () => [1, 2.01, 2.99, 4.2].forEach((m, i) => tone(220 * m, t, 2.2 / (i + 1), 'sine', 0.3 / (i + 1))),
     cohete: () => { tone(120, t, 1.2, 'sawtooth', 0.16, 700); noise(t, 1.2, 0.18, 900); }, lap: () => [79, 83, 86].forEach((k, i) => tone(f(k), t + i * 0.08, 0.2, 'square', 0.09)),
     spark1: () => tone(1400, t, 0.08, 'square', 0.05), spark2: () => tone(2000, t, 0.1, 'square', 0.06), join: () => { tone(f(72 + Math.floor(Math.random() * 5) * 2), t, 0.14, 'triangle', 0.25); tone(f(84), t + 0.08, 0.16, 'triangle', 0.18); },
+    flap: () => tone(300, t, 0.1, 'triangle', 0.16, 560), gate: () => tone(988, t, 0.07, 'square', 0.035), uvita: () => { tone(1046, t, 0.07, 'square', 0.07); tone(1568, t + 0.06, 0.12, 'square', 0.07); }, puff: () => noise(t, 0.16, 0.12, 900, 'bandpass'), wind: () => { noise(t, 1.9, 0.26, 700, 'bandpass'); tone(260, t, 1.6, 'sine', 0.07, 520); },
     fin: () => [67, 72, 76, 79, 84].forEach((k, i) => tone(f(k), t + i * 0.1, i === 4 ? 0.7 : 0.14, 'square', 0.1)), drum: () => { for (let i = 0; i < 22; i++) noise(t + i * 0.055, 0.05, 0.04 + i * 0.008, 900, 'bandpass'); noise(t + 1.25, 0.9, 0.35, 5000); },
     boom: () => { noise(t, 0.9, 0.35, 260, 'lowpass'); noise(t + 0.1, 0.7, 0.07, 5000); },
   }[n] || (() => {}))();
@@ -29,6 +30,7 @@ export function sfx(n) {
 // Música: dos patrones originales, sala y carrera
 const SONG = {
   lobby: { bpm: 112, ch: [[60, 64, 67], [57, 60, 64], [65, 69, 72], [55, 59, 62]], mel: [0, -1, 2, -1, 1, -1, 2, 3, -1, 2, -1, 1, 0, -1, -1, -1], bass: [1, 0, 0, 1, 0, 0, 1, 0, 1, 0, 0, 1, 0, 0, 1, 0] },
+  fly: { bpm: 138, ch: [[62, 66, 69], [59, 62, 66], [55, 59, 62], [57, 61, 64]], mel: [2, -1, 1, 2, -1, 3, -1, 2, 1, -1, 2, -1, 0, 1, 2, -1], bass: [1, 0, 0, 1, 0, 0, 1, 0, 1, 0, 1, 0, 1, 0, 0, 1] },
   race: { bpm: 158, ch: [[57, 60, 64], [53, 57, 60], [60, 64, 67], [55, 59, 62], [57, 60, 64], [53, 57, 60], [50, 53, 57], [52, 56, 59]], mel: [0, 1, 2, -1, 3, -1, 2, 1, 2, -1, 1, 0, 1, 2, 1, -1], bass: [1, 0, 1, 0, 1, 0, 1, 1, 1, 0, 1, 0, 1, 0, 1, 0] },
 };
 export function song(n, fast = false) {

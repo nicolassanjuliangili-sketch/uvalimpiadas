@@ -1,6 +1,6 @@
 # Uvalimpiadas
 
-Carrera de karts multijugador para Nochevieja. La tele abre la sala, los invitados entran con el QR y ponen su mote.
+Pruebas multijugador para Nochevieja: karts y vuelo entre botellas. La tele abre la sala, los invitados entran con el QR y ponen su mote.
 
 ## Publicar en Cloudflare
 
@@ -12,15 +12,21 @@ Para publicar a mano desde el Terminal (Node 22 o posterior): `npm install`, `np
 
 ## Hacer pruebas
 
-En la sala, el botón **Pruebas** de la tele permite:
+En la sala, el botón **Ajustes y pruebas** de la tele permite, además de elegir vueltas, circuito y bots:
 
 - Abrir móviles de prueba en el mismo ordenador. Se manejan con el ratón o con el teclado.
-- Lanzar una carrera rápida de 1 vuelta con 7 bots.
+- Lanzar una prueba rápida con 7 bots.
 - Mostrar en cada móvil los fotogramas por segundo, la resolución y el retardo.
 
 Sin publicar: `npm run probar` y abre http://localhost:8787 en el ordenador. Con `node test/swarm.mjs CODIGO 12` entran 12 invitados simulados.
 
-## Controles del móvil
+## Los juegos
+
+En la barra de la tele, **Juego** elige entre alternar, solo karts o solo vuelo. Los puntos se suman entre todos.
+
+**Vuelo entre botellas:** cada toque es un aleteo. Hay 3 vidas, y 12 uvas dan una extra. Quien se queda sin vidas sopla con el resto de eliminados para levantar viento. Gana quien más aguanta y, en caso de empate, quien más uvas lleva.
+
+## Controles de los karts
 
 Se juega en vertical. A la derecha, un joystick: arriba acelera, a los lados gira y abajo frena y da marcha atrás. A la izquierda, dos botones: el de arriba usa el objeto y el de abajo frena. Corriendo y girando, mantener el freno hace derrapar, y al soltarlo sale el miniturbo. En el aire, pulsar el freno hace un truco que da turbo al caer.
 
@@ -55,6 +61,7 @@ Durante la carrera la barra de botones se esconde: mueve el ratón para verla. E
 ## Cambiar cosas
 
 - `src/shared/track.js`: circuitos. `src/shared/items.js`: objetos y probabilidades. `src/shared/kart.js`: velocidad y manejo.
+- `src/shared/fly.js`: dificultad del vuelo (vidas, huecos, velocidad).
 - `src/client/art.js`: personajes, iconos y colores. `src/client/scene.js`: escenarios 3D.
 - `src/server/room.js`: sala, puntos y premios.
 
