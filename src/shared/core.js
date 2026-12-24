@@ -17,7 +17,7 @@ export class RaceCore {
   // m = [s, d, h, v, flags, t]
   pos(id, m) {
     const e = this.k.get(id); if (!e || !Array.isArray(m)) return;
-    e.s = num(m[0], -200, this.goal + 5000); e.d = num(m[1], -12, 12); e.h = num(m[2], -2, 2); e.v = num(m[3], 0, 60); e.fl = num(m[4], 0, 1023) | 0;
+    e.s = num(m[0], -200, this.goal + 5000); e.d = num(m[1], -12, 12); e.h = num(m[2], -2, 2); e.v = num(m[3], -20, 60); e.fl = num(m[4], 0, 1023) | 0;
     e.t = num(m[5], this.now() - 1000, this.now() + 50);
   }
   handle(id, m) {

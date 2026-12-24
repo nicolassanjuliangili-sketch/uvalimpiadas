@@ -34,10 +34,12 @@ export class RaceView {
     const T = this.T = buildTrack(race.circuit, race.mirror); this.goal = T.L * race.laps; this.ghosts = new Ghosts(); this.traps = new Map(); this.fins = [...(race.order || [])]; this.t = 0; this.acc = 0; this.inc = []; this.ranks = new Map();
     const pre = takeReady(race, code);
     this.root = el(`<div class="race"><canvas class="cf"></canvas>
-      <div class="hud"><div class="lap"><b></b><i><u></u></i></div><div class="slot"><span></span><em></em></div></div>
+      <div class="hud"><div class="lap"><b></b><i><u></u></i></div></div>
       <div class="warn" hidden>¡Te disparan!</div><div class="toast"></div><div class="big"></div>
-      <div class="stick"><i></i></div>
-      <div class="hint"><div><svg viewBox="0 0 120 60"><path d="M28 18L10 32l18 14M92 18l18 14-18 14M12 32h96"/><circle cx="60" cy="32" r="13"/></svg><b>Desliza para girar</b><span>Llévalo al tope para derrapar</span></div><div><svg viewBox="0 0 120 60"><circle cx="60" cy="32" r="11"/><circle cx="60" cy="32" r="23" class="o"/></svg><b>Toca para usar</b><span>En cualquier parte de la pantalla</span></div></div>
+      <button class="slot" aria-label="Usar objeto"><span></span><em></em></button>
+      <button class="brake" aria-label="Frenar"><svg viewBox="0 0 64 64"><path d="M21 8h22l13 13v22L43 56H21L8 43V21z"/><path class="w" d="M22 32h20"/></svg></button>
+      <div class="joy"><svg viewBox="0 0 160 160"><circle cx="80" cy="80" r="74"/><path d="M80 14l12 15H68zM80 146l12-15H68zM14 80l15-12v24zM146 80l-15-12v24z"/></svg><i></i></div>
+      <div class="hint"><p class="a">Objeto</p><p class="b">Freno</p><p class="c">Empuja arriba<br>para correr</p></div>
       <div class="done" hidden></div><div class="fps" hidden></div><div class="rot"><svg viewBox="0 0 80 80"><rect x="26" y="10" width="28" height="60" rx="6"/><path d="M8 30a34 34 0 0 1 14-18M72 50a34 34 0 0 1-14 18"/></svg><b>Gira el móvil</b><span>Se juega en vertical</span></div></div>`);
     root.append(this.root); this.q = s => this.root.querySelector(s); pre.cv.style.cssText = ''; this.root.prepend(pre.cv); this.w = pre.w; this.w.resize();
     this.w.people(race.ids.map(id => this.P.get(id)).filter(Boolean), me); this.n = this.w.karts.size;
@@ -50,17 +52,30 @@ export class RaceView {
     this.onR = () => this.w.resize(); addEventListener('resize', this.onR); this.last = performance.now(); this.w.r.setAnimationLoop(() => this.frame());
   }
   debug() { this.dbg = !this.dbg; this.q('.fps').hidden = !this.dbg; }
-  // Un dedo: el punto donde apoyas es el centro y el giro es proporcional a lo que deslizas. Toque corto o segundo dedo: usar objeto.
+  // Joystick a la derecha (arriba acelera, a los lados gira, abajo frena y da marcha atrás) y dos botones a la izquierda
   controls() {
-    const R = this.root, st = this.q('.stick'), kn = st.firstChild; this.steer = 0; this.key = 0; let id = null, x0 = 0, y0 = 0, x = 0, t0 = 0, far = 0;
-    const reach = () => Math.max(58, Math.min(96, R.clientWidth * .2)), turbo = () => { const t = this.now() - this.race.startAt; if (t > -220 && t < 380) this.jump = true; };
-    const upd = () => { if (id == null) { this.steer = this.key; return; } const r = reach(); let v = (x - x0) / r; if (v > 1) { x0 = x - r; v = 1; } else if (v < -1) { x0 = x + r; v = -1; } const a = Math.abs(v), dead = .05; this.steer = a < dead ? 0 : Math.sign(v) * Math.pow((a - dead) / (1 - dead), 1.2); kn.style.transform = `translateX(${v * 46}px)`; st.classList.toggle('full', a > .84); st.style.transform = `translate(${x0 - this.left}px,${y0 - this.topp}px)`; };
-    const dn = e => { if (e.target.closest('.done button,.quit')) return; e.preventDefault(); turbo(); if (id != null) { this.useItem(); return; } const b = R.getBoundingClientRect(); this.left = b.left; this.topp = b.top; id = e.pointerId; x0 = x = e.clientX; y0 = Math.min(b.bottom - 60, e.clientY); t0 = performance.now(); far = 0; st.classList.add('on'); try { R.setPointerCapture(id); } catch {} upd(); };
-    const mv = e => { if (e.pointerId !== id) return; const L = e.getCoalescedEvents?.() || [e]; x = (L[L.length - 1] || e).clientX; far = Math.max(far, Math.abs(e.clientX - x0), Math.abs(e.clientY - y0) * .5); upd(); };
-    const up = e => { if (e.pointerId !== id) return; const tap = performance.now() - t0 < 240 && far < 14 && e.type === 'pointerup'; id = null; st.classList.remove('on', 'full'); upd(); if (tap) this.useItem(); };
-    R.addEventListener('pointerdown', dn); R.addEventListener('pointermove', mv); R.addEventListener('pointerup', up); R.addEventListener('pointercancel', up);
-    const keys = new Set(), kd = e => { const v = { ArrowLeft: -1, a: -1, ArrowRight: 1, d: 1 }[e.key]; if (v) { e.type === 'keydown' ? keys.add(v) : keys.delete(v); this.key = keys.has(-1) === keys.has(1) ? 0 : keys.has(1) ? 1 : -1; upd(); e.preventDefault(); } if (e.type === 'keydown' && !e.repeat && (e.key === ' ' || e.key === 'ArrowUp')) { e.preventDefault(); turbo(); this.useItem(); } };
-    addEventListener('keydown', kd); addEventListener('keyup', kd); this.off = () => { removeEventListener('keydown', kd); removeEventListener('keyup', kd); removeEventListener('resize', this.onR); };
+    const R = this.root, J = this.q('.joy'), kn = J.querySelector('i'), bk = this.q('.brake'), it = this.q('.slot'), keys = new Set(); this.steer = 0; this.gas = 0; this.brake = false;
+    let id = null, cx = 0, cy = 0, base = null, jx = 0, jy = 0; const rad = () => J.clientWidth * .37, turbo = () => { const t = this.now() - this.race.startAt; if (t > -220 && t < 380) this.jump = true; };
+    const apply = () => {
+      let x = jx, y = jy; if (id == null) { x = (keys.has('r') ? 1 : 0) - (keys.has('l') ? 1 : 0); y = (keys.has('u') ? 1 : 0) - (keys.has('d') ? 1 : 0); }
+      const m = Math.min(1, Math.hypot(x, y)), a = Math.abs(x), was = this.gas; this.steer = a < .13 ? 0 : Math.sign(x) * Math.pow(Math.min(1, (a - .13) / .85), 1.2);
+      this.gas = m < .16 ? 0 : y < -.3 && -y > a * .55 ? Math.max(-1, y * 1.15) : Math.min(1, m * 1.3); if (this.gas > .3 && was <= .3) turbo();
+      this.brake = this.bd || keys.has('b'); J.classList.toggle('rev', this.gas < 0); J.classList.toggle('full', a > .86); };
+    const move = (X, Y) => { const r = rad(); let dx = X - cx, dy = Y - cy, d = Math.hypot(dx, dy); if (d > r * 1.55) { const k = 1 - r * 1.55 / d; cx += dx * k; cy += dy * k; dx = X - cx; dy = Y - cy; d = r * 1.55; J.style.transform = `translate(${cx - base.x}px,${cy - base.y}px)`; } const q = Math.min(1, d / r) / (d || 1); jx = dx * q; jy = -dy * q; kn.style.transform = `translate(${jx * r}px,${-jy * r}px)`; apply(); };
+    const dn = e => {
+      if (e.target.closest('.done button,.quit')) return; e.preventDefault();
+      if (e.target.closest('.slot')) { it.classList.add('on'); setTimeout(() => it.classList.remove('on'), 130); this.useItem(); return; }
+      if (e.target.closest('.brake')) { this.bd = e.pointerId; try { bk.setPointerCapture(e.pointerId); } catch {} bk.classList.add('on'); this.bd = true; this.bid = e.pointerId; apply(); return; }
+      const b = R.getBoundingClientRect(); if (id != null || e.clientX < b.left + b.width * .38 || e.clientY < b.top + b.height * .42) return;
+      J.style.transform = ''; const j = J.getBoundingClientRect(); base = { x: j.left + j.width / 2, y: j.top + j.height / 2 }; id = e.pointerId; try { R.setPointerCapture(id); } catch {}
+      // Dentro del círculo manda su centro; fuera, el joystick viene a donde has puesto el dedo
+      if (Math.hypot(e.clientX - base.x, e.clientY - base.y) < j.width * .62) { cx = base.x; cy = base.y; } else { cx = Math.min(b.right - j.width * .4, e.clientX); cy = Math.min(b.bottom - j.width * .4, e.clientY); J.style.transform = `translate(${cx - base.x}px,${cy - base.y}px)`; }
+      J.classList.add('on'); move(e.clientX, e.clientY); };
+    const mv = e => { if (e.pointerId === id) move(e.clientX, e.clientY); };
+    const up = e => { if (e.pointerId === this.bid) { this.bid = null; this.bd = false; bk.classList.remove('on'); apply(); } if (e.pointerId !== id) return; id = null; jx = jy = 0; J.classList.remove('on'); J.style.transform = kn.style.transform = ''; apply(); };
+    R.addEventListener('pointerdown', dn); R.addEventListener('pointermove', mv); for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) R.addEventListener(n, up);
+    const K = { ArrowLeft: 'l', a: 'l', ArrowRight: 'r', d: 'r', ArrowUp: 'u', w: 'u', ArrowDown: 'd', s: 'd', Shift: 'b' }, kd = e => { const v = K[e.key] || K[e.key.toLowerCase()]; if (v) { e.type === 'keydown' ? keys.add(v) : keys.delete(v); apply(); e.preventDefault(); } if (e.key === ' ') { e.preventDefault(); if (e.type === 'keydown' && !e.repeat) this.useItem(); } }, blur = () => { keys.clear(); apply(); };
+    addEventListener('keydown', kd); addEventListener('keyup', kd); addEventListener('blur', blur); this.off = () => { removeEventListener('keydown', kd); removeEventListener('keyup', kd); removeEventListener('blur', blur); removeEventListener('resize', this.onR); };
     for (const n of ['touchstart', 'touchmove']) R.addEventListener(n, e => { if (!e.target.closest('.done button,.quit')) e.preventDefault(); }, { passive: false }); R.addEventListener('contextmenu', e => e.preventDefault());
   }
   destroy() { this.dead = true; this.off(); this.w.dispose(); this.root.remove(); }
@@ -70,7 +85,7 @@ export class RaceView {
     const k = this.k; if (!k.item || k.fin || k.spin > 0 || this.now() < this.race.startAt) return; const i = k.item; k.item = null; applySelf(k, i); this.send({ t: 'use', i }); this.showItem(); buzz(20);
     sfx({ cava: 'cava', burbuja: 'got', cohete: 'cohete', uva: 'uva', turron: 'trap', confeti: 'confeti', campana: 'campana' }[i]);
   }
-  showItem(roll) { const b = this.q('.slot'), i = roll || this.k.item, key = i ? (roll ? 'r:' : '') + i : ''; if (this.si === key) return; this.si = key; b.className = 'slot' + (i ? ' ' + ITEMS[i].kind : '') + (this.k.item ? ' has' : '') + (roll ? ' rolling' : ''); b.firstChild.innerHTML = i ? itemSVG(i) : ''; b.lastChild.textContent = this.k.item ? ITEMS[i].verb : ''; }
+  showItem(roll) { const b = this.q('.slot'), i = roll || this.k.item, key = i ? (roll ? 'r:' : '') + i : ''; if (this.si === key) return; this.si = key; b.className = 'slot' + (i ? ' ' + ITEMS[i].kind : '') + (this.k.item ? ' has' : '') + (roll ? ' rolling' : ''); b.firstElementChild.innerHTML = i ? itemSVG(i) : ''; b.lastElementChild.textContent = this.k.item ? ITEMS[i].verb : ''; }
   name(id) { return esc(this.P.get(id)?.name || '?'); }
   msg(m) { if (m.t === 's') this.snap(m); else if (m.t === 'fx') this.fx(m); }
   snap(m) {
@@ -88,7 +103,7 @@ export class RaceView {
     else if (m.f === 'closing' && !k.fin && !this.spect) this.closing = m.until;
   }
   // En la fiesta el puesto se descubre al acabar la carrera; en la práctica, al llegar
-  endCard(pos, ms) { this.q('.slot').hidden = true; const d = this.q('.done'); d.hidden = false; d.innerHTML = this.onEnd ? `<b>${pos}<sup>º</sup></b><p>${fmt(ms)}</p><button class="btn" data-a="again">Otra vez</button><button class="btn alt" data-a="exit">Salir</button>` : '<b class="mt">¡Meta!</b><p>Mira la tele</p><small>El resultado sale cuando llegue todo el mundo</small>'; if (this.onEnd) d.onclick = e => { const a = e.target.dataset?.a; if (a) this.onEnd(a); }; sfx('fin'); buzz([80, 60, 80, 60, 200]); }
+  endCard(pos, ms) { for (const n of ['.slot', '.brake', '.joy']) this.q(n).hidden = true; const d = this.q('.done'); d.hidden = false; d.innerHTML = this.onEnd ? `<b>${pos}<sup>º</sup></b><p>${fmt(ms)}</p><button class="btn" data-a="again">Otra vez</button><button class="btn alt" data-a="exit">Salir</button>` : '<b class="mt">¡Meta!</b><p>Mira la tele</p><small>El resultado sale cuando llegue todo el mundo</small>'; if (this.onEnd) d.onclick = e => { const a = e.target.dataset?.a; if (a) this.onEnd(a); }; sfx('fin'); buzz([80, 60, 80, 60, 200]); }
   confetti() { this.cfT = 3.2; this.cf = Array.from({ length: 95 }, () => ({ x: Math.random(), y: Math.random() * -.9, r: Math.random() * 6, v: .32 + Math.random() * .4, s: 20 + Math.random() * 30, c: ['#e4412f', '#f2b632', '#3fa7d6', '#7fc241', '#f277a8', '#fff4dc'][Math.random() * 6 | 0] })); }
   drawCf(dt) { const c = this.q('.cf'); if (!(this.cfT > 0)) { if (c.width > 1) c.width = c.height = 1; return; } this.cfT -= dt; const W = this.root.clientWidth, H = this.root.clientHeight; if (c.width !== W) { c.width = W; c.height = H; } const x = c.getContext('2d'); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, W, H); x.globalAlpha = Math.min(1, this.cfT * 1.4); for (const p of this.cf) { p.y += p.v * dt; p.r += dt * 5; if (p.y > 1.1 && this.cfT > 1) p.y = -.1; const h = Math.abs(Math.cos(p.r * 1.3)) * p.s * .66 + 2, a = Math.cos(p.r), b = Math.sin(p.r); x.setTransform(a, b, -b, a, (p.x + Math.sin(p.r) * .03) * W, p.y * H); x.fillStyle = p.c; x.fillRect(-p.s / 2, -h / 2, p.s, h); } }
   ev = n => { if (['box', 'pad', 'mini', 'wall', 'spark1', 'spark2'].includes(n)) sfx(n); if (n === 'wall') { buzz(40); this.shake = .35; } if (n === 'pad' || n === 'mini' || n === 'spark1' || n === 'spark2') buzz(12); const o = this.w.karts.get(this.me); if (n === 'box' && o) this.w.puff(o.x, o.y + 1.8, o.z, '#ffd45e', 12, 10, 8); };
@@ -99,7 +114,7 @@ export class RaceView {
     if (live && !this.spect) {
       if (this.jump) { this.jump = false; if (now - R.startAt < 900) { boost(k, 1); this.toast('¡Salida turbo!', 'good'); sfx('mini'); } }
       this.acc = Math.min(.12, this.acc + dt); let lead = k.s; for (const g of this.ghosts.m.values()) if (g.s > lead) lead = g.s; const r = this.ranks.get(this.me) || 1;
-      while (this.acc >= 1 / 60) { this.acc -= 1 / 60; const v = this.pv; v.s = k.s; v.d = k.d; v.h = k.h; stepKart(k, this.steer, 1 / 60, this.T, now, rubber(lead - k.s, r === 1), this.ev);
+      while (this.acc >= 1 / 60) { this.acc -= 1 / 60; const v = this.pv; v.s = k.s; v.d = k.d; v.h = k.h; stepKart(k, this.steer, 1 / 60, this.T, now, rubber(lead - k.s, r === 1), this.ev, this.gas, this.brake);
         const tr = !k.fin && this.traps.size && touchTrap(k, this.traps, this.me, now, this.T); if (tr) { this.traps.delete(tr.id); this.w.untrap(tr.id); const h = hurt(k); this.send({ t: 'trap', id: tr.id, ok: h === 'ok' }); this.hurtFx(h); } }
       for (let i = this.inc.length - 1; i >= 0; i--) if (now >= this.inc[i].hit) { const m = this.inc.splice(i, 1)[0], h = hurt(k); this.send({ t: 'hit', by: m.by, ok: h === 'ok' }); this.hurtFx(h); }
       if (k.roll) { if (now > k.roll) { k.roll = 0; const n = this.ranks.size; k.item = rollItem(n > 1 ? (r - 1) / (n - 1) : .5); sfx('got'); buzz(25); this.showItem(); } else this.showItem(KEYS[Math.floor(now / 90) % KEYS.length]); }
@@ -124,7 +139,7 @@ export class RaceView {
     if (this.next && live && !k.fin && !this.spect) { const o = w.karts.get(this.next); if (o) { o.ly = 4.8; if (!o.lab) w.label(o); o.lab.visible = !o.hide; o.lab.position.set(o.x, o.y + 4.8, o.z); o.lab.material.opacity = .85; } }
     T.boxes.forEach((b, i) => w.boxVisible(i, !(k.boxT[i] > now))); w.tick(dt, t, now, id => id === me ? K : this.ghosts.get(id));
     const c = this.c ||= { d: k.d, f: 70, h: 0, r: 0 }, fast = k.boost > 0 || k.rocket > 0, A = this.A ||= {}, B = this.B ||= {}, src = this.spect ? this.ghosts.get(this.spId ||= [...w.karts.keys()][0]) || K : K;
-    c.d += (src.d - c.d) * e(11); c.h += ((src.h || 0) + (k.drift || 0) * .22 - c.h) * e(5); c.r += (-(k.st || 0) * .022 - k.drift * .02 - c.r) * e(6); c.f += (71 + (fast ? 12 : 0) + Math.min(4, k.v * .14) - c.f) * e(fast ? 7 : 3.5); this.shake = Math.max(0, (this.shake || 0) - dt); const sh = this.shake ? Math.sin(t * 90) * this.shake * .5 : 0;
+    c.d += (src.d - c.d) * e(11); c.h += ((src.h || 0) + (k.drift || 0) * .22 - c.h) * e(5); c.r += (-(k.st || 0) * .022 - k.drift * .02 - c.r) * e(6); c.f += (71 + (fast ? 12 : 0) + Math.min(4, Math.max(0, k.v) * .14) - c.f) * e(fast ? 7 : 3.5); this.shake = Math.max(0, (this.shake || 0) - dt); const sh = this.shake ? Math.sin(t * 90) * this.shake * .5 : 0;
     const pre = Math.min(1, Math.max(0, (this.race.startAt - now - 1700) / 2600)), back = 9.3 + (fast ? 1 : 0), hi = 5.6;
     if (k.fin && !this.spect) { const a = t * .5; at(T, K.s, K.d, A); w.camAt(A.x + Math.cos(a) * 9, A.y + 4.4, A.z + Math.sin(a) * 9, A.x, A.y + .6, A.z, 66); }
     else { at(T, src.s - back, c.d * .96 - c.h * 1.3, A); at(T, src.s + 11, c.d * .84 + c.h * 3.6, B); const m = pre * pre * (3 - 2 * pre), h = at(T, src.s + 13, c.d - 4.5, this.H ||= {}), y0 = at(T, src.s, c.d, this.Y ||= {}), L = (a, b) => a + (b - a) * m; w.camAt(L(A.x, h.x) + sh, L(Math.max(A.y, y0.y - .6) + hi, h.y + 3), L(A.z, h.z), L(B.x, y0.x), L(B.y + 1.1, y0.y + 1.3), L(B.z, y0.z), c.f, m ? 0 : c.r); }

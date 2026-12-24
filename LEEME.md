@@ -14,7 +14,7 @@ Para publicar a mano desde el Terminal (Node 22 o posterior): `npm install`, `np
 
 En la sala, el botón **Pruebas** de la tele permite:
 
-- Abrir móviles de prueba en el mismo ordenador. Se manejan con el ratón o con las flechas y el espacio.
+- Abrir móviles de prueba en el mismo ordenador. Se manejan con el ratón o con el teclado.
 - Lanzar una carrera rápida de 1 vuelta con 7 bots.
 - Mostrar en cada móvil los fotogramas por segundo, la resolución y el retardo.
 
@@ -22,7 +22,9 @@ Sin publicar: `npm run probar` y abre http://localhost:8787 en el ordenador. Con
 
 ## Controles del móvil
 
-Se juega en vertical y con un dedo. Desliza a los lados para girar, llévalo al tope y aguanta para derrapar, y suelta para el miniturbo. Un toque en cualquier parte usa el objeto.
+Se juega en vertical. A la derecha, un joystick: arriba acelera, a los lados gira y abajo frena y da marcha atrás. Con el joystick al tope hacia un lado se derrapa, y al volver al centro sale el miniturbo. A la izquierda, dos botones: el de arriba usa el objeto y el de abajo frena.
+
+En el ordenador: flechas, espacio para el objeto y Mayús para frenar.
 
 ## Mandos de la tele
 
