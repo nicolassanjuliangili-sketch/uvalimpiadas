@@ -34,16 +34,16 @@ export class RaceView {
     const T = this.T = buildTrack(race.circuit, race.mirror); this.goal = T.L * race.laps; this.ghosts = new Ghosts(); this.traps = new Map(); this.fins = [...(race.order || [])]; this.t = 0; this.acc = 0; this.inc = []; this.ranks = new Map();
     const pre = takeReady(race, code);
     this.root = el(`<div class="race"><canvas class="cf"></canvas>
-      <div class="hud"><div class="lap"><b></b><i><u></u></i></div></div>
+      <div class="hud"><div class="lap"><b></b><i><u></u></i></div><canvas class="map" width="220" height="220"></canvas></div>
       <div class="warn" hidden>¡Te disparan!</div><div class="toast"></div><div class="big"></div>
       <button class="slot" aria-label="Usar objeto"><span></span><em></em></button>
-      <button class="brake" aria-label="Frenar"><svg viewBox="0 0 64 64"><path d="M21 8h22l13 13v22L43 56H21L8 43V21z"/><path class="w" d="M22 32h20"/></svg></button>
+      <button class="brake" aria-label="Frenar"><svg viewBox="0 0 64 64"><path d="M21 8h22l13 13v22L43 56H21L8 43V21z"/><path class="w" d="M22 32h20"/></svg><svg class="star" viewBox="0 0 64 64"><path d="M32 5l8 18 19 2-14 13 4 19-17-10-17 10 4-19L5 25l19-2z"/></svg><em></em></button>
       <div class="joy"><svg viewBox="0 0 160 160"><circle cx="80" cy="80" r="74"/><path d="M80 14l12 15H68zM80 146l12-15H68zM14 80l15-12v24zM146 80l-15-12v24z"/></svg><i></i></div>
-      <div class="hint"><p class="a">Objeto</p><p class="b">Freno</p><p class="c">Empuja arriba<br>para correr</p></div>
+      <div class="hint"><p class="a">Objeto</p><p class="b">Freno. Girando, derrapas</p><p class="c">Empuja arriba<br>para correr</p></div>
       <div class="done" hidden></div><div class="fps" hidden></div><div class="rot"><svg viewBox="0 0 80 80"><rect x="26" y="10" width="28" height="60" rx="6"/><path d="M8 30a34 34 0 0 1 14-18M72 50a34 34 0 0 1-14 18"/></svg><b>Gira el móvil</b><span>Se juega en vertical</span></div></div>`);
     root.append(this.root); this.q = s => this.root.querySelector(s); pre.cv.style.cssText = ''; this.root.prepend(pre.cv); this.w = pre.w; this.w.resize();
     this.w.people(race.ids.map(id => this.P.get(id)).filter(Boolean), me); this.n = this.w.karts.size;
-    const slot = Math.max(0, race.ids.indexOf(me)), g = gridSlot(slot); this.k = newKart(g.s, g.d); this.pv = { s: g.s, d: g.d, h: 0 }; race.ids.forEach((id, i) => { const q = gridSlot(i); this.ghosts.push({ T: now(), k: [[id, q.s, q.d, 0, 0, 0]] }); });
+    const slot = Math.max(0, race.ids.indexOf(me)), g = gridSlot(slot); this.k = newKart(g.s, g.d); this.pv = { s: g.s, d: g.d, h: 0, y: 0 }; race.ids.forEach((id, i) => { const q = gridSlot(i); this.ghosts.push({ T: now(), k: [[id, q.s, q.d, 0, 0, 0]] }); });
     this.spect = !race.ids.includes(me); if (this.spect) this.root.classList.add('spect');
     for (const tr of race.traps || []) this.fx({ f: 'trap', ...tr, at: now() });
     if (this.fins.includes(me)) { this.k.fin = true; this.finished = true; }
@@ -106,7 +106,12 @@ export class RaceView {
   endCard(pos, ms) { for (const n of ['.slot', '.brake', '.joy']) this.q(n).hidden = true; const d = this.q('.done'); d.hidden = false; d.innerHTML = this.onEnd ? `<b>${pos}<sup>º</sup></b><p>${fmt(ms)}</p><button class="btn" data-a="again">Otra vez</button><button class="btn alt" data-a="exit">Salir</button>` : '<b class="mt">¡Meta!</b><p>Mira la tele</p><small>El resultado sale cuando llegue todo el mundo</small>'; if (this.onEnd) d.onclick = e => { const a = e.target.dataset?.a; if (a) this.onEnd(a); }; sfx('fin'); buzz([80, 60, 80, 60, 200]); }
   confetti() { this.cfT = 3.2; this.cf = Array.from({ length: 95 }, () => ({ x: Math.random(), y: Math.random() * -.9, r: Math.random() * 6, v: .32 + Math.random() * .4, s: 20 + Math.random() * 30, c: ['#e4412f', '#f2b632', '#3fa7d6', '#7fc241', '#f277a8', '#fff4dc'][Math.random() * 6 | 0] })); }
   drawCf(dt) { const c = this.q('.cf'); if (!(this.cfT > 0)) { if (c.width > 1) c.width = c.height = 1; return; } this.cfT -= dt; const W = this.root.clientWidth, H = this.root.clientHeight; if (c.width !== W) { c.width = W; c.height = H; } const x = c.getContext('2d'); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, W, H); x.globalAlpha = Math.min(1, this.cfT * 1.4); for (const p of this.cf) { p.y += p.v * dt; p.r += dt * 5; if (p.y > 1.1 && this.cfT > 1) p.y = -.1; const h = Math.abs(Math.cos(p.r * 1.3)) * p.s * .66 + 2, a = Math.cos(p.r), b = Math.sin(p.r); x.setTransform(a, b, -b, a, (p.x + Math.sin(p.r) * .03) * W, p.y * H); x.fillStyle = p.c; x.fillRect(-p.s / 2, -h / 2, p.s, h); } }
-  ev = n => { if (['box', 'pad', 'mini', 'wall', 'spark1', 'spark2'].includes(n)) sfx(n); if (n === 'wall') { buzz(40); this.shake = .35; } if (n === 'pad' || n === 'mini' || n === 'spark1' || n === 'spark2') buzz(12); const o = this.w.karts.get(this.me); if (n === 'box' && o) this.w.puff(o.x, o.y + 1.8, o.z, '#ffd45e', 12, 10, 8); };
+  ev = n => {
+    const O = this.w.karts.get(this.me), k = this.k; if (O) {
+      if (n === 'jump') { sfx('pad'); buzz(20); } else if (n === 'land' || n === 'perfect') { this.w.puff(O.x, O.gy + .3, O.z, '#fff4dc', 16, 11, 4, .5); buzz(35); this.shake = .18; if (n === 'perfect') { sfx('mini'); this.toast('¡Truco! Turbo extra', 'good'); } }
+      else if (n === 'trick') { sfx('got'); buzz([20, 30, 20]); this.w.puff(O.x, O.y + 1.5, O.z, '#ffd23f', 16, 10, 8, .6); } else if (n === 'cannon') { sfx('cava'); sfx('cohete'); buzz([60, 40, 200]); this.big('¡Descorche!', 'go sm'); setTimeout(() => this.big(''), 1300); this.shake = .4; this.w.puff(O.x, O.y + 2, O.z, '#fff4dc', 40, 26, 16, 1.1); }
+      else if (n === 'fall') { sfx('hurt'); buzz(200); this.w.puff(O.x, O.gy, O.z, this.T.theme === 'harbor' ? '#bff0f0' : '#ffffff', 24, 14, 14, .9); this.toast('¡Al hoyo!', 'bad'); } else if (n === 'smash') this.hurtFx('ok'); else if (n === 'saved') this.hurtFx('shield'); }
+    if (['box', 'pad', 'mini', 'wall', 'spark1', 'spark2'].includes(n)) sfx(n); if (n === 'wall') { buzz(40); this.shake = .35; } if (n === 'pad' || n === 'mini' || n === 'spark1' || n === 'spark2') buzz(12); const o = this.w.karts.get(this.me); if (n === 'box' && o) this.w.puff(o.x, o.y + 1.8, o.z, '#ffd45e', 12, 10, 8); };
   frame() {
     if (this.dead) return; const p = performance.now(), raw = (p - this.last) / 1000, dt = Math.min(.1, raw); this.last = p; this.t += dt; const now = this.now(), k = this.k, R = this.race; this.raw = raw;
     const left = Math.ceil((R.startAt - now) / 1000); if (left !== this.count) { if (left <= 3 && left > 0) { this.big(left); sfx('beep'); } if (left <= 0 && this.count > 0) { this.big('¡YA!', 'go'); sfx('go'); this.q('.hint')?.classList.add('bye'); setTimeout(() => { this.big(''); this.q('.hint')?.remove(); }, 800); } this.count = Math.max(0, left); }
@@ -114,35 +119,37 @@ export class RaceView {
     if (live && !this.spect) {
       if (this.jump) { this.jump = false; if (now - R.startAt < 900) { boost(k, 1); this.toast('¡Salida turbo!', 'good'); sfx('mini'); } }
       this.acc = Math.min(.12, this.acc + dt); let lead = k.s; for (const g of this.ghosts.m.values()) if (g.s > lead) lead = g.s; const r = this.ranks.get(this.me) || 1;
-      while (this.acc >= 1 / 60) { this.acc -= 1 / 60; const v = this.pv; v.s = k.s; v.d = k.d; v.h = k.h; stepKart(k, this.steer, 1 / 60, this.T, now, rubber(lead - k.s, r === 1), this.ev, this.gas, this.brake);
+      while (this.acc >= 1 / 60) { this.acc -= 1 / 60; const v = this.pv; v.s = k.s; v.d = k.d; v.h = k.h; v.y = k.y; stepKart(k, this.steer, 1 / 60, this.T, now, rubber(lead - k.s, r === 1), this.ev, this.gas, this.brake);
         const tr = !k.fin && this.traps.size && touchTrap(k, this.traps, this.me, now, this.T); if (tr) { this.traps.delete(tr.id); this.w.untrap(tr.id); const h = hurt(k); this.send({ t: 'trap', id: tr.id, ok: h === 'ok' }); this.hurtFx(h); } }
       for (let i = this.inc.length - 1; i >= 0; i--) if (now >= this.inc[i].hit) { const m = this.inc.splice(i, 1)[0], h = hurt(k); this.send({ t: 'hit', by: m.by, ok: h === 'ok' }); this.hurtFx(h); }
       if (k.roll) { if (now > k.roll) { k.roll = 0; const n = this.ranks.size; k.item = rollItem(n > 1 ? (r - 1) / (n - 1) : .5); sfx('got'); buzz(25); this.showItem(); } else this.showItem(KEYS[Math.floor(now / 90) % KEYS.length]); }
       const lap = Math.floor(k.s / this.T.L); if (lap > this.lap && !k.fin) { if (this.lapT) { const t = now - this.lapT; if (!this.best || t < this.best) this.best = t; } this.lapT = now; this.lap = lap; if (lap < R.laps) { sfx('lap'); this.toast(lap === R.laps - 1 ? 'Última vuelta' : `Vuelta ${lap + 1}`); } }
       if (!k.fin && k.s >= this.goal) { k.fin = true; k.item = null; this.showItem(); this.finMsg = { t: 'fin', ms: Math.round(now - R.startAt - (k.s - this.goal) / Math.max(5, k.v) * 1000), best: Math.round(this.best), st: k.stats }; this.send(this.finMsg); }
     }
-    if (!this.spect && !this.finished && now - this.lastSend > 95) { this.lastSend = now; this.send({ t: 'p', k: [+k.s.toFixed(2), +k.d.toFixed(2), +k.h.toFixed(2), +k.v.toFixed(1), flags(k), Math.round(now)] }); if (live && !k.fin && (this.stT = (this.stT || 0) + 1) % 40 === 0) this.send({ t: 'st', st: k.stats, best: Math.round(this.best) }); }
-    this.ghosts.step(dt, now); if (now - (this.rkT || 0) > 150) { this.rkT = now; this.rank(); this.hud(now); }
+    if (!this.spect && !this.finished && now - this.lastSend > 95) { this.lastSend = now; this.send({ t: 'p', k: [+k.s.toFixed(2), +k.d.toFixed(2), +k.h.toFixed(2), +k.v.toFixed(1), flags(k), Math.round(now), +k.y.toFixed(1)] }); if (live && !k.fin && (this.stT = (this.stT || 0) + 1) % 40 === 0) this.send({ t: 'st', st: k.stats, best: Math.round(this.best) }); }
+    this.ghosts.step(dt, now); if (now - (this.rkT || 0) > 110) { this.rkT = now; this.rank(); this.hud(now); }
     this.draw(dt, now, live);
   }
   // El orden solo se usa por dentro: reparte objetos y ayudas, y elige a quién etiquetar
   rank() { const arr = [...this.w.karts.keys()].map(id => [id, id === this.me && !this.spect ? this.k.s : this.ghosts.get(id)?.s || 0]), fi = id => { const i = this.fins.indexOf(id); return i < 0 ? 999 : i; }; arr.sort((a, b) => fi(a[0]) - fi(b[0]) || b[1] - a[1]); this.ranks = new Map(arr.map((a, i) => [a[0], i + 1])); const i = arr.findIndex(a => a[0] === this.me), nx = i > 0 ? arr[i - 1] : null; this.next = nx && nx[1] - this.k.s < 48 ? nx[0] : null; }
   hurtFx(h) { if (h === 'ok') { sfx('hurt'); buzz(180); this.shake = .6; } else if (h === 'shield') { sfx('block'); this.toast('¡El escudo te salva!', 'good'); } }
   hud(now) {
+    const k0 = this.k;
     const L = this.race.laps, lt = this.closing ? `Cierra en ${Math.max(0, Math.ceil((this.closing - now) / 1000))}` : `Vuelta ${Math.min(L, Math.max(1, this.lap + 1))} de ${L}`; if (this.lt !== lt) { this.lt = lt; this.q('.lap b').textContent = lt; this.q('.lap').classList.toggle('hot', !!this.closing); }
+    const br = !!(k0.air && k0.y > .5 && !k0.trick && !k0.can); if (this.br !== br) { this.br = br; this.q('.brake').classList.toggle('air', br); } if (!this.spect) drawMap(this.q('.map'), this.T, [[this.me, this.k.s, 0, '#e4412f']], this.me);
     this.q('.lap u').style.transform = `scaleX(${Math.max(0, Math.min(1, this.k.s / this.goal))})`; this.q('.warn').hidden = !this.inc.length; if (this.dbg) this.q('.fps').textContent = `${Math.round(1000 / (this.w.ft || 16))} fps · x${this.w.pr.toFixed(2)} · ${this.w.r.info.render.calls} pasos${this.ping ? ' · ' + Math.round(this.ping()) + ' ms' : ''}`;
   }
   draw(dt, now, live) {
     const w = this.w, k = this.k, T = this.T, t = this.t, me = this.me, e = r => 1 - Math.exp(-dt * r), u = live ? Math.min(1, this.acc * 60) : 1, v = this.pv;
-    const K = this.K ||= {}; K.s = v.s + (k.s - v.s) * u; K.d = v.d + (k.d - v.d) * u; K.h = v.h + (k.h - v.h) * u; K.v = k.v; K.st = k.st; K.fl = flags(k); K.hot = k.drift ? (k.charge > 1.6 ? 2 : k.charge > .7 ? 1 : 0) : 0;
+    const K = this.K ||= {}; K.s = v.s + (k.s - v.s) * u; K.d = v.d + (k.d - v.d) * u; K.h = v.h + (k.h - v.h) * u; K.y = v.y + (k.y - v.y) * u; K.v = k.v; K.st = k.st; K.fl = flags(k); K.hot = k.drift ? (k.charge > 1.5 ? 2 : k.charge > .6 ? 1 : 0) : 0;
     for (const [id, o] of w.karts) { const own = id === me && !this.spect, st = own ? K : this.ghosts.get(id); if (!st) continue; const df = st.s - K.s; w.setKart(id, st, dt, t, !own && !this.spect && !k.fin && now > this.race.startAt - 1800 && (df < -3.4 || df > 210)); if (o.lab) o.lab.visible = false; }
     if (this.next && live && !k.fin && !this.spect) { const o = w.karts.get(this.next); if (o) { o.ly = 4.8; if (!o.lab) w.label(o); o.lab.visible = !o.hide; o.lab.position.set(o.x, o.y + 4.8, o.z); o.lab.material.opacity = .85; } }
     T.boxes.forEach((b, i) => w.boxVisible(i, !(k.boxT[i] > now))); w.tick(dt, t, now, id => id === me ? K : this.ghosts.get(id));
-    const c = this.c ||= { d: k.d, f: 70, h: 0, r: 0 }, fast = k.boost > 0 || k.rocket > 0, A = this.A ||= {}, B = this.B ||= {}, src = this.spect ? this.ghosts.get(this.spId ||= [...w.karts.keys()][0]) || K : K;
-    c.d += (src.d - c.d) * e(11); c.h += ((src.h || 0) + (k.drift || 0) * .22 - c.h) * e(5); c.r += (-(k.st || 0) * .022 - k.drift * .02 - c.r) * e(6); c.f += (71 + (fast ? 12 : 0) + Math.min(4, Math.max(0, k.v) * .14) - c.f) * e(fast ? 7 : 3.5); this.shake = Math.max(0, (this.shake || 0) - dt); const sh = this.shake ? Math.sin(t * 90) * this.shake * .5 : 0;
+    const c = this.c ||= { d: k.d, f: 70, h: 0, r: 0 }, fast = k.boost > 0 || k.rocket > 0 || !!k.can, A = this.A ||= {}, B = this.B ||= {}, src = this.spect ? this.ghosts.get(this.spId ||= [...w.karts.keys()][0]) || K : K;
+    c.d += (src.d - c.d) * e(11); c.h += ((src.h || 0) + (k.drift || 0) * .22 - c.h) * e(5); c.r += (-(k.st || 0) * .022 - k.drift * .02 - c.r) * e(6); c.y = (c.y || 0) + (Math.max(-2, src.y || 0) - (c.y || 0)) * e(10); c.f += (71 + (fast ? 12 : 0) + Math.min(4, Math.max(0, k.v) * .14) - c.f) * e(fast ? 7 : 3.5); this.shake = Math.max(0, (this.shake || 0) - dt); const sh = this.shake ? Math.sin(t * 90) * this.shake * .5 : 0;
     const pre = Math.min(1, Math.max(0, (this.race.startAt - now - 1700) / 2600)), back = 9.3 + (fast ? 1 : 0), hi = 5.6;
     if (k.fin && !this.spect) { const a = t * .5; at(T, K.s, K.d, A); w.camAt(A.x + Math.cos(a) * 9, A.y + 4.4, A.z + Math.sin(a) * 9, A.x, A.y + .6, A.z, 66); }
-    else { at(T, src.s - back, c.d * .96 - c.h * 1.3, A); at(T, src.s + 11, c.d * .84 + c.h * 3.6, B); const m = pre * pre * (3 - 2 * pre), h = at(T, src.s + 13, c.d - 4.5, this.H ||= {}), y0 = at(T, src.s, c.d, this.Y ||= {}), L = (a, b) => a + (b - a) * m; w.camAt(L(A.x, h.x) + sh, L(Math.max(A.y, y0.y - .6) + hi, h.y + 3), L(A.z, h.z), L(B.x, y0.x), L(B.y + 1.1, y0.y + 1.3), L(B.z, y0.z), c.f, m ? 0 : c.r); }
+    else { at(T, src.s - back, c.d * .96 - c.h * 1.3, A); at(T, src.s + 11, c.d * .84 + c.h * 3.6, B); const m = pre * pre * (3 - 2 * pre), h = at(T, src.s + 13, c.d - 4.5, this.H ||= {}), y0 = at(T, src.s, c.d, this.Y ||= {}), L = (a, b) => a + (b - a) * m; w.camAt(L(A.x, h.x) + sh, L(Math.max(A.y, y0.y - .6) + hi + c.y * .92, h.y + 3), L(A.z, h.z), L(B.x, y0.x), L(B.y + 1.1 + c.y * .8, y0.y + 1.3), L(B.z, y0.z), c.f, m ? 0 : c.r); }
     w.near(src.s); w.streaks(fast && !k.fin, dt); this.drawCf(dt); w.pace(this.raw); w.render();
   }
 }

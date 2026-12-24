@@ -1,5 +1,5 @@
 // Árbitro de una carrera: posiciones, objetos, llegada. Lo usan el servidor y el modo práctica.
-import { at, buildTrack, gridSlot, mod } from './track.js';
+import { at, buildTrack, gridSlot, mod, obstAt } from './track.js';
 import { F, newKart, stepKart, flags, hurt, boost, rubber } from './kart.js';
 import { rollItem } from './items.js';
 
@@ -9,16 +9,16 @@ export class RaceCore {
     Object.assign(this, { circuit, mirror, laps, startAt, now, emit });
     this.T = buildTrack(circuit, mirror); this.goal = this.T.L * laps;
     this.k = new Map(); this.traps = new Map(); this.nextId = 1; this.firstFin = 0; this.bots = new Set(bots);
-    ids.forEach((id, i) => { const g = gridSlot(i); this.k.set(id, { id, s: g.s, d: g.d, h: 0, v: 0, fl: 0, t: 0, fin: 0, best: 0, st: null, hits: 0, slot: i, gone: false }); });
+    ids.forEach((id, i) => { const g = gridSlot(i); this.k.set(id, { id, s: g.s, d: g.d, h: 0, v: 0, y: 0, fl: 0, t: 0, fin: 0, best: 0, st: null, hits: 0, slot: i, gone: false }); });
   }
   order() {
     return [...this.k.values()].sort((a, b) => (a.fin && b.fin) ? a.fin - b.fin : a.fin ? -1 : b.fin ? 1 : b.s - a.s);
   }
-  // m = [s, d, h, v, flags, t]
+  // m = [s, d, h, v, flags, t, altura]
   pos(id, m) {
     const e = this.k.get(id); if (!e || !Array.isArray(m)) return;
     e.s = num(m[0], -200, this.goal + 5000); e.d = num(m[1], -12, 12); e.h = num(m[2], -2, 2); e.v = num(m[3], -20, 60); e.fl = num(m[4], 0, 1023) | 0;
-    e.t = num(m[5], this.now() - 1000, this.now() + 50);
+    e.t = num(m[5], this.now() - 1000, this.now() + 50); e.y = num(m[6], -60, 60);
   }
   handle(id, m) {
     const e = this.k.get(id); if (!e) return;
@@ -40,7 +40,7 @@ export class RaceCore {
       const tg = ahead[ahead.length - 1]; const gap = tg ? tg.s - e.s : 60;
       this.emit({ t: 'fx', f: 'uva', by: e.id, to: tg ? tg.id : null, s: e.s, d: e.d, at: now, hit: now + Math.min(4200, 650 + gap * 16) });
     } else if (i === 'turron') {
-      const id = this.nextId++, tr = { id, by: e.id, s: e.s - 3.2, d: e.d }; this.traps.set(id, tr);
+      const id = this.nextId++, tr = { id, by: e.id, s: e.s - 3.2, d: e.d }; if (this.T.inGap(tr.s) || this.T.inGap(tr.s - 2)) return; this.traps.set(id, tr);
       if (this.traps.size > 40) { const k = this.traps.keys().next().value; this.traps.delete(k); this.emit({ t: 'fx', f: 'trapgone', id: k }); }
       this.emit({ t: 'fx', f: 'trap', ...tr, at: now });
     } else if (i === 'confeti' || i === 'campana') this.emit({ t: 'fx', f: i, by: e.id, to: ahead.map(o => o.id) });
@@ -48,7 +48,7 @@ export class RaceCore {
   }
   snap() {
     const T = this.now(), k = [];
-    for (const e of this.k.values()) { const lag = e.t ? Math.min(400, Math.max(0, T - e.t)) / 1000 : 0; k.push([e.id, +(e.s + e.v * lag).toFixed(2), +e.d.toFixed(2), +e.h.toFixed(2), +e.v.toFixed(1), e.fl]); }
+    for (const e of this.k.values()) { const lag = e.t ? Math.min(400, Math.max(0, T - e.t)) / 1000 : 0; k.push([e.id, +(e.s + e.v * lag).toFixed(2), +e.d.toFixed(2), +e.h.toFixed(2), +e.v.toFixed(1), e.fl, ...(e.y ? [+e.y.toFixed(1)] : [])]); }
     return { t: 's', T, k };
   }
 }
@@ -77,10 +77,13 @@ export class BotDriver {
       let look = 0; for (let j = 4; j < 16; j += 4) look += T.k[Math.floor(mod(k.s + j, T.L))] / 3;
       let aim = b.line + look * 45; aim = Math.max(-5.6, Math.min(5.6, aim));
       for (const t of b.traps.values()) { const g = mod(t.s - k.s, T.L); if (g < 18 && Math.abs(t.d - k.d) < 2.2 && b.skill > 0.9) aim = t.d > 0 ? t.d - 4.5 : t.d + 4.5; }
+      for (const o of T.obst) { const g = mod(o.s - k.s, T.L); if (g > 1 && g < 34) { const od = obstAt(o, now + g / Math.max(9, k.v) * 1000).d; if (Math.abs(od - k.d) < 4.6 && b.skill > 0.88) aim = od > 0 ? od - 6 : od + 6; } }
       const want = Math.max(-0.5, Math.min(0.5, (aim - k.d) * 0.13));
       let inp = (want - k.h) * 3.2 + look * 9; if (b.blind > now) inp += Math.sin(now / 160) * 0.7;
       const r = ranks.get(b.id) || 1, n = ranks.size || 1;
-      stepKart(k, Math.max(-1, Math.min(1, inp)), dt, T, now, b.skill * rubber(leadS - k.s, r === 1));
+      if (k.v > 18 && !k.air && Math.abs(look) > 0.024 && Math.abs(inp) > 0.3 && b.skill > 0.9 && !k.off) b.dr = Math.max(b.dr || 0, now + 260);
+      const tr0 = k.air && k.y > 1.2 && !k.trick && (b.tk ??= Math.random() < 0.6); if (!k.air) b.tk = undefined;
+      stepKart(k, Math.max(-1, Math.min(1, inp)), dt, T, now, b.skill * rubber(leadS - k.s, r === 1), undefined, 1, k.air ? !!tr0 : b.dr > now && (k.drift !== 0 || Math.abs(inp) > 0.25));
       if (k.roll && now > k.roll) { k.roll = 0; k.item = rollItem(n > 1 ? (r - 1) / (n - 1) : 0); b.useAt = now + 900 + Math.random() * 3500; }
       if (k.item && now > b.useAt && !k.fin) { applySelf(k, k.item); this.send(b.id, { t: 'use', i: k.item }); k.item = null; }
       if (b.inc && now >= b.inc.at) { const h = hurt(k); this.send(b.id, { t: 'hit', by: b.inc.by, ok: h === 'ok' }); b.inc = null; }
@@ -89,12 +92,13 @@ export class BotDriver {
       if (!k.fin && k.s >= this.goal) { k.fin = true; this.send(b.id, { t: 'fin', ms: now - this.startAt, best: b.best, st: k.stats }); }
     }
   }
-  pack() { const t = this.now(); return this.b.map(({ id, k }) => [id, +k.s.toFixed(2), +k.d.toFixed(2), +k.h.toFixed(2), +k.v.toFixed(1), flags(k), t]); }
+  pack() { const t = this.now(); return this.b.map(({ id, k }) => [id, +k.s.toFixed(2), +k.d.toFixed(2), +k.h.toFixed(2), +k.v.toFixed(1), flags(k), t, +k.y.toFixed(1)]); }
 }
 export function applySelf(k, i) {
   if (i === 'cava') { boost(k, 1.5); k.stats.turbo++; } else if (i === 'burbuja') k.shield = 9; else if (i === 'cohete') { k.rocket = 3.2; k.spin = 0; k.slow = 0; }
 }
 export function touchTrap(k, traps, me, now, T) {
+  if (k.y > 0.9 || k.fall > 0) return null;
   for (const t of traps.values()) { if (t.by === me && now - t.at < 1800) continue; const g = mod(k.s - t.s + 1.5, T.L); if (g < 3 && Math.abs(k.d - t.d) < 1.7) return t; }
   return null;
 }

@@ -22,7 +22,7 @@ Sin publicar: `npm run probar` y abre http://localhost:8787 en el ordenador. Con
 
 ## Controles del móvil
 
-Se juega en vertical. A la derecha, un joystick: arriba acelera, a los lados gira y abajo frena y da marcha atrás. Con el joystick al tope hacia un lado se derrapa, y al volver al centro sale el miniturbo. A la izquierda, dos botones: el de arriba usa el objeto y el de abajo frena.
+Se juega en vertical. A la derecha, un joystick: arriba acelera, a los lados gira y abajo frena y da marcha atrás. A la izquierda, dos botones: el de arriba usa el objeto y el de abajo frena. Corriendo y girando, mantener el freno hace derrapar, y al soltarlo sale el miniturbo. En el aire, pulsar el freno hace un truco que da turbo al caer.
 
 En el ordenador: flechas, espacio para el objeto y Mayús para frenar.
 
@@ -45,6 +45,12 @@ Durante la carrera la barra de botones se esconde: mueve el ratón para verla. E
 - La meta se cierra 40 segundos después de la primera llegada.
 - Quien entra tarde empieza con los puntos de quien va último.
 - La sala, los puntos y las fotos se borran solos 24 horas después de la última carrera.
+
+## Circuitos
+
+- **Avenida de las Uvas:** salto del puente sobre la propia pista, túnel de luces y uvas gigantes que cruzan.
+- **Puerto del Turrón:** subida al pico, salto del barranco y bolas de nieve.
+- **Muelle del Cava:** una botella gigante te dispara al otro lado del muelle, y hay bolas de Navidad colgadas que se balancean.
 
 ## Cambiar cosas
 

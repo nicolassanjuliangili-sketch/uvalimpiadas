@@ -92,7 +92,7 @@ export class Fleet {
     const i = this.i.get(id); if (i == null) return; const hide = k.hide;
     if (hide) { for (const m of this.m) if (m !== this.pre) m.setMatrixAt(i, ZERO); this.hi.setXYZW(i, i, 0, 1, 0); return; }
     M.compose(V.set(o.x, o.y + k.lift, o.z), Q.setFromEuler(E.set(k.pitch, k.ry, k.roll)), S.set(1, 1, 1)); this.body.setMatrixAt(i, M);
-    M2.compose(V.set(o.x, o.y + .1, o.z), Q.setFromEuler(E.set(k.pitch, k.ry, 0)), S); this.sh.setMatrixAt(i, M2);
+    const gs = k.hy < -.2 ? 0 : Math.max(.45, 1 - k.hy * .05); M2.compose(V.set(o.x, k.gy + .12, o.z), Q.setFromEuler(E.set(Math.atan(o.ty), k.ry, 0)), S.set(gs, 1, gs)); S.set(1, 1, 1); this.sh.setMatrixAt(i, M2);
     if (k.hot) this.fl.setMatrixAt(i, M2.copy(M).multiply(new THREE.Matrix4().makeScale(k.rk ? 1.5 : 1, 1, 1 + (k.rk ? .35 : .05) + Math.random() * .16))); else this.fl.setMatrixAt(i, ZERO);
     if (k.sh) this.bub.setMatrixAt(i, M2.makeScale(1, 1, 1).setPosition(o.x, o.y, o.z)); else this.bub.setMatrixAt(i, ZERO);
     this.hp.setXYZ(i, o.x + k.bx * .3, o.y + 2.62 + k.lift, o.z + k.bz * .3); this.hi.setXYZW(i, i, k.hr, k.sq, 1);
@@ -110,7 +110,7 @@ export class Hero {
     this.head = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, alphaTest: .4 })); this.g.add(this.head); scene.add(this.g); this.spin = 0;
   }
   set(k, o, dt, v, st) {
-    this.g.visible = !k.hide; this.g.position.set(o.x, o.y, o.z); this.b.position.y = k.lift; this.b.rotation.set(k.pitch, k.ry, k.roll); this.sh.rotation.set(k.pitch, k.ry, 0);
+    this.g.visible = !k.hide; this.g.position.set(o.x, o.y, o.z); this.b.position.y = k.lift; this.b.rotation.set(k.pitch, k.ry, k.roll); this.sh.rotation.set(Math.atan(o.ty), k.ry, 0); this.sh.position.y = .12 - k.hy; this.sh.visible = k.hy > -.2; this.sh.scale.setScalar(Math.max(.45, 1 - k.hy * .05));
     this.spin = (this.spin + v * dt * 1.4) % 6.283; this.w.forEach(({ s, m }, i) => { m.rotation.x = -this.spin; if (i < 2) s.rotation.y = -(st || 0) * .5; });
     this.fl.visible = k.hot; if (k.hot) this.fl.scale.set(k.rk ? 1.5 : 1, 1, 1 + (k.rk ? .35 : .05) + Math.random() * .16);
     this.bub.visible = k.sh; this.head.scale.set(1.6 / k.sq, 2.2 * k.sq, 1); this.head.material.rotation = k.hr; this.head.position.set(k.bx * .3, 2.5 + k.lift, k.bz * .3);
@@ -121,6 +121,6 @@ export function pose(k, st, o, dt, t) {
   const fl = st.fl | 0, dr = fl & F.DRIFTL ? -1 : fl & F.DRIFTR ? 1 : 0, e = r => 1 - Math.exp(-dt * r);
   k.yaw += ((st.h || 0) + dr * .4 - k.yaw) * e(13); k.rl += ((dr ? -dr * .075 : -(st.st || 0) * .05) - k.rl) * e(9);
   if (fl & F.SPIN) k.spin += dt * 13; else if (k.spin) { k.spin = (k.spin % 6.283) + dt * 13; if (k.spin >= 6.283) k.spin = 0; }
-  k.ry = Math.atan2(-o.tx, -o.tz) - k.yaw - k.spin; k.pitch = Math.atan(o.ty); k.roll = k.rl + (fl & F.OFF ? Math.sin(t * 38 + k.bob) * .04 : 0); k.lift = Math.abs(Math.sin(t * 15 + k.bob)) * .035 + (fl & F.SPIN ? Math.abs(Math.sin(k.spin)) * .5 : 0);
+  k.ry = Math.atan2(-o.tx, -o.tz) - k.yaw - k.spin; const y = st.y || 0, vy = dt > 0 ? (y - (k.py ?? y)) / dt : 0; k.py = y; k.tilt = (k.tilt || 0) + (Math.max(-.5, Math.min(.5, vy * .035)) - (k.tilt || 0)) * e(8); if (fl & F.TRICK) k.flip = Math.min(1, (k.flip || 0) + dt * 1.9); else k.flip = 0; k.pitch = Math.atan(o.ty) + k.tilt; k.roll = k.rl + (fl & F.OFF ? Math.sin(t * 38 + k.bob) * .04 : 0); if (k.flip) k.roll += k.flip * 6.283; k.lift = (k.flip ? Math.sin(k.flip * Math.PI) * .9 : 0) + Math.abs(Math.sin(t * 15 + k.bob)) * .035 + (fl & F.SPIN ? Math.abs(Math.sin(k.spin)) * .5 : 0);
   k.sq = 1 + Math.sin(t * 9 + k.bob) * .03; k.hr = -k.yaw * .22 + (fl & F.SPIN ? Math.sin(k.spin * 2) * .5 : 0); k.hot = !!(fl & (F.BOOST | F.ROCKET)); k.rk = !!(fl & F.ROCKET); k.sh = !!(fl & F.SHIELD); k.bx = -o.tx * 1.25; k.bz = -o.tz * 1.25; k.dr = dr; return k;
 }

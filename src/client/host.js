@@ -106,10 +106,10 @@ class TV {
     this.race = r; const T = this.T = buildTrack(r.circuit, r.mirror); this.goal = T.L * r.laps; this.t = 0; this.fins = [...(r.order || [])]; this.times = new Map(); this.g = new Ghosts(); this.traps = new Map();
     this.root = el(`<div id="tv"><div class="lap"></div><canvas class="map" width="420" height="420"></canvas><div class="feed"></div><div class="big"></div><div class="cam"></div>${r.dbl ? '<div class="x2">Puntos dobles</div>' : ''}</div>`); document.body.insertBefore(this.root, $('#bar')); this.q = s => this.root.querySelector(s);
     const pre = takeReady(r, S.code, true); pre.cv.style.cssText = ''; this.root.prepend(pre.cv); this.w = pre.w; this.w.resize(); const pl = r.ids.map(P); this.w.people(pl, null);
-    r.ids.forEach((id, i) => { const k = [id, -5 - Math.floor(i / 4) * 4.2 - (i % 4) * .7, [-4.8, -1.6, 1.6, 4.8][i % 4], 0, 0, 0]; this.g.push({ T: net.now(), k: [k] }); });
+    r.ids.forEach((id, i) => { const k = [id, -5 - Math.floor(i / 4) * 4.2 - (i % 4) * .7, [-5.4, -1.8, 1.8, 5.4][i % 4], 0, 0, 0]; this.g.push({ T: net.now(), k: [k] }); });
     for (const tr of r.traps || []) this.w.trap(tr);
     const bots = r.ids.map((id, slot) => ({ id, slot })).filter(b => P(b.id).bot); if (bots.length) this.bd = new BotDriver({ T, goal: this.goal }, bots, { now: () => net.now(), startAt: r.startAt, send: (id, m) => net.send({ t: 'bot', id, m }) });
-    this.shot = { k: 'pre', until: 0 }; this.count = 9; this.last = performance.now(); this.onR = () => this.w.resize(); addEventListener('resize', this.onR); this.w.r.setAnimationLoop(() => this.frame());
+    this.shot = { k: 'pre', until: 0 }; this.jumps = T.gaps.map(g => { const c = T.cannon && g.a > T.cannon.a && g.a < T.cannon.b; return { a: g.a - (c ? 46 : 30), m: (g.a + g.b) / 2, b: g.b, c }; }); this.count = 9; this.last = performance.now(); this.onR = () => this.w.resize(); addEventListener('resize', this.onR); this.w.r.setAnimationLoop(() => this.frame());
     // Los bots siguen corriendo aunque la pestaña quede tapada
     this.lb = Date.now(); this.iv = setInterval(() => this.bots(), 50);
   }
@@ -131,6 +131,8 @@ class TV {
   big(h, c = '') { this.q('.big').innerHTML = `<div class="${c}">${h}</div>`; }
   cut(id, k, min, ms, force) { if (!force && (this.t - (this.cutT || 0) < 2.6 || Math.random() < .35)) return; this.cutT = this.t; this.shot = { id, k, side: Math.random() > .5 ? 1 : -1, until: this.t + Math.max(min || 3, (ms || 4000) / 1000) }; this.snap = true; }
   direct(o) {
+    // Si alguien llega a un salto, cámara lateral fija
+    if (this.shot.k !== 'jump' && this.t - (this.jt || -9) > 11) for (const j of this.jumps) { const e = o.find(([id, s]) => !this.fins.includes(id) && mod(s - j.a, this.T.L) < 9); if (e) { this.jt = this.cutT = this.t; this.shot = { id: e[0], k: 'jump', side: Math.random() > .5 ? 1 : -1, s: j.m, c: j.c, until: this.t + (j.c ? 4.2 : 3) }; this.snap = true; return; } }
     if (this.t < this.shot.until && (this.shot.k !== 'side' || Math.abs(this.g.get(this.shot.id)?.s - this.shot.s) < 48)) return; let run = o.filter(e => !this.fins.includes(e[0])); if (!run.length) run = o;
     // Busca la pelea más apretada, con preferencia por la cabeza
     let b = run[0], bs = -1; run.slice(0, 8).forEach((e, i) => { const nx = run[i + 1], gap = nx ? e[1] - nx[1] : 60; const s = (nx ? 22 / (4 + gap) : .5) + (i === 0 ? 1.6 : 1 / (i + 1)) + Math.random() * 1.5; if (s > bs) { bs = s; b = e; } });
@@ -144,8 +146,8 @@ class TV {
     const A = {}, B = {}; let pos, look, fov = 52, ease = 5;
     if (now < R.startAt + 900) { const u = Math.max(0, 1 - (R.startAt - now) / 5500), n = R.ids.length, tail = 8 + Math.ceil(n / 4) * 4.2; if (u < .55) { const v = u / .55; at(T, 17 - v * 6, 7 - v * 13, A); at(T, -6 - v * tail * .4, 0, B); pos = [A.x, A.y + 2.4 + v * 2, A.z]; look = [B.x, B.y + 1.6, B.z]; if (this.pk !== 1) { this.pk = 1; this.snap = true; } } else { at(T, -tail - 7, 0, A); at(T, 14, 0, B); pos = [A.x, A.y + 6.5, A.z]; look = [B.x, B.y + 1, B.z]; if (this.pk !== 2) { this.pk = 2; this.snap = true; } } }
     else {
-      this.direct(o); const s = this.shot, g = this.g.get(s.id) || this.g.get(o[0][0]); at(T, g.s, g.d, B); look = [B.x, B.y + 1.7, B.z];
-      if (s.k === 'chase') { at(T, g.s - 12, g.d * .7, A); const F2 = at(T, g.s + 7, g.d * .6, {}); pos = [A.x, Math.max(A.y, B.y - 1) + 5.4, A.z]; look = [F2.x, F2.y + 1.2, F2.z]; ease = 7; } else if (s.k === 'front') { at(T, g.s + 11.5, g.d * .5 + s.side * 4.2, A); pos = [A.x, A.y + 3.1, A.z]; const F2 = at(T, g.s - 5, g.d * .7, {}); look = [(B.x + F2.x) / 2, B.y + 1.8, (B.z + F2.z) / 2]; ease = 8; }
+      this.direct(o); const s = this.shot, g = this.g.get(s.id) || this.g.get(o[0][0]); at(T, g.s, g.d, B); B.y += g.y || 0; look = [B.x, B.y + 1.7, B.z];
+      if (s.k === 'jump') { at(T, s.s, s.side * (s.c ? 46 : 27), A); pos = [A.x, A.y + (s.c ? 13 : 5.5), A.z]; fov = s.c ? 50 : 46; ease = 9; if (!s.c) { const F2 = at(T, s.s, 0, {}); look = [F2.x + (B.x - F2.x) * .45, F2.y + 2.4, F2.z + (B.z - F2.z) * .45]; } } else if (s.k === 'chase') { at(T, g.s - 12, g.d * .7, A); const F2 = at(T, g.s + 7, g.d * .6, {}); pos = [A.x, Math.max(A.y, B.y - 1) + 5.4, A.z]; look = [F2.x, F2.y + 1.2 + (g.y || 0) * .8, F2.z]; ease = 7; } else if (s.k === 'front') { at(T, g.s + 11.5, g.d * .5 + s.side * 4.2, A); pos = [A.x, A.y + 3.1 + (g.y || 0) * .8, A.z]; const F2 = at(T, g.s - 5, g.d * .7, {}); look = [(B.x + F2.x) / 2, B.y + 1.8, (B.z + F2.z) / 2]; ease = 8; }
       else if (s.k === 'heli') { at(T, g.s - 16, s.side * 17, A); pos = [A.x, A.y + 27, A.z]; const F2 = at(T, g.s + 4, 0, {}); look = [F2.x, F2.y, F2.z]; fov = 46; ease = 3; } else { at(T, s.s, s.side * (EDGE + .6), A); pos = [A.x, A.y + 3.4, A.z]; fov = Math.max(26, 58 - Math.hypot(A.x - B.x, A.z - B.z) * .7); ease = 12; }
     }
     const c = this.c ||= { p: [...pos], l: [...look], f: fov }; const e = this.snap ? 1 : Math.min(1, dt * ease); this.snap = false; for (let i = 0; i < 3; i++) { c.p[i] += (pos[i] - c.p[i]) * e; c.l[i] += (look[i] - c.l[i]) * Math.min(1, e * 1.5); } c.f += (fov - c.f) * Math.min(1, e); const f2 = c.f; w.camAt(...c.p, ...c.l, f2); w.light(...c.l); 
