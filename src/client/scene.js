@@ -11,14 +11,14 @@ const THEMES = {
   harbor: { sky: ['#4a2a6e', '#e8596a', '#ffc46b'], fog: '#f08a6a', fogD: [120, 420], ground: '#1f6f86', road: '#5b4a5e', side: '#d9a066', curb: ['#fff4dc', '#1f7f8e'], wall: '#fff4dc', wall2: '#e4412f', skirt: '#7a4a3a', sun: ['#ffd09a', 2.3], amb: ['#ffc0b0', '#4a5a80', 1.7] },
 };
 const col = c => new THREE.Color(c);
-const paint = (g, c) => { g = g.index ? g.toNonIndexed() : g; const n = g.attributes.position.count, a = new Float32Array(n * 3), k = col(c); for (let i = 0; i < n; i++) k.toArray(a, i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); g.deleteAttribute('uv'); return g; };
-const box = (w, h, d, x, y, z, c, rx = 0) => { const g = new THREE.BoxGeometry(w, h, d); if (rx) g.rotateX(rx); g.translate(x, y, z); return paint(g, c); };
-const cyl = (r1, r2, h, x, y, z, c, n = 10, rot) => { const g = new THREE.CylinderGeometry(r1, r2, h, n); if (rot) g.rotateZ(Math.PI / 2); g.translate(x, y, z); return paint(g, c); };
-const ball = (r, x, y, z, c, n = 1) => { const g = new THREE.IcosahedronGeometry(r, n); g.translate(x, y, z); return paint(g, c); };
+export const paint = (g, c) => { g = g.index ? g.toNonIndexed() : g; const n = g.attributes.position.count, a = new Float32Array(n * 3), k = col(c); for (let i = 0; i < n; i++) k.toArray(a, i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); g.deleteAttribute('uv'); return g; };
+export const box = (w, h, d, x, y, z, c, rx = 0) => { const g = new THREE.BoxGeometry(w, h, d); if (rx) g.rotateX(rx); g.translate(x, y, z); return paint(g, c); };
+export const cyl = (r1, r2, h, x, y, z, c, n = 10, rot) => { const g = new THREE.CylinderGeometry(r1, r2, h, n); if (rot) g.rotateZ(Math.PI / 2); g.translate(x, y, z); return paint(g, c); };
+export const ball = (r, x, y, z, c, n = 1) => { const g = new THREE.IcosahedronGeometry(r, n); g.translate(x, y, z); return paint(g, c); };
 // Oscurece la base para dar volumen sin luces
 const ground = (g, h, k = .5) => { const p = g.attributes.position, c = g.attributes.color; for (let i = 0; i < p.count; i++) { const u = k + (1 - k) * Math.min(1, Math.max(0, p.getY(i) / h)); c.setXYZ(i, c.getX(i) * u, c.getY(i) * u, c.getZ(i) * u); } return g; };
-const rng = s => () => (s = (s * 16807) % 2147483647) / 2147483647;
-const canvasTex = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
+export const rng = s => () => (s = (s * 16807) % 2147483647) / 2147483647;
+export const canvasTex = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
 
 // Cinta continua entre dos desplazamientos laterales
 function ribbon(T, d0, y0, d1, y1, color, mat, uvLen, side = 0) {

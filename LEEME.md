@@ -24,7 +24,7 @@ Sin publicar: `npm run probar` y abre http://localhost:8787 en el ordenador. Con
 
 En la barra de la tele, **Juego** elige entre alternar, solo karts o solo vuelo. Los puntos se suman entre todos.
 
-**Vuelo entre botellas:** cada toque es un aleteo. Hay 3 vidas, y 12 uvas dan una extra. Quien se queda sin vidas sopla con el resto de eliminados para levantar viento. Gana quien más aguanta y, en caso de empate, quien más uvas lleva.
+**Vuelo entre botellas:** cada toque te sube. Hay 3 intentos y dos minutos; cada obstáculo superado es un punto y solo cuenta el mejor intento. A igualdad de obstáculos, gana quien llegó más lejos.
 
 ## Controles de los karts
 
@@ -61,7 +61,7 @@ Durante la carrera la barra de botones se esconde: mueve el ratón para verla. E
 ## Cambiar cosas
 
 - `src/shared/track.js`: circuitos. `src/shared/items.js`: objetos y probabilidades. `src/shared/kart.js`: velocidad y manejo.
-- `src/shared/fly.js`: dificultad del vuelo (vidas, huecos, velocidad).
+- `src/shared/fly.js`: dificultad del vuelo (intentos, tiempo, huecos, velocidad).
 - `src/client/art.js`: personajes, iconos y colores. `src/client/scene.js`: escenarios 3D.
 - `src/server/room.js`: sala, puntos y premios.
 

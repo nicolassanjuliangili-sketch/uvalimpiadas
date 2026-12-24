@@ -60,7 +60,7 @@ export class Room extends DurableObject {
   }
   sendRace(ws) {
     if (!this.core || this.S.phase !== 'race') return;
-    ws.send(JSON.stringify({ t: 'race', ...this.S.race, T: Date.now(), traps: [...this.core.traps.values()], order: this.core.order().filter(e => e.fin).map(e => e.id) })); ws.send(JSON.stringify(this.core.snap()));
+    ws.send(JSON.stringify({ t: 'race', mine: this.core.k.get(this.att(ws).id)?.scores, ...this.S.race, T: Date.now(), traps: [...this.core.traps.values()], order: this.core.order().filter(e => e.fin).map(e => e.id) })); ws.send(JSON.stringify(this.core.snap()));
   }
   all(m) { const s = JSON.stringify(m); for (const w of this.ctx.getWebSockets()) { try { w.send(s); } catch {} } }
   push() { this.save(); this.all(this.pub()); }
