@@ -1,9 +1,10 @@
 import { DurableObject } from 'cloudflare:workers';
 import { RaceCore } from '../shared/core.js';
 import { FlyCore } from '../shared/fly.js';
+import { GeoCore, pick } from '../shared/geo.js';
 import { CIRCUITS } from '../shared/track.js';
 
-const DAY = 864e5, MAX = 40, INTRO = 15000, COUNT = 5500, GAMES = ['kart', 'vuelo'];
+const DAY = 864e5, MAX = 40, INTRO = 15000, COUNT = 5500, GAMES = ['kart', 'vuelo', 'geo'];
 const id8 = () => crypto.randomUUID().replace(/-/g, '').slice(0, 10);
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const BOTS = ['Rodolfo', 'Paquita', 'Turbo', 'Maruja', 'Chispas', 'Curro', 'Lola', 'Bigotes', 'Nuri', 'Tomate', 'Pepa', 'Rayo'];
@@ -60,7 +61,7 @@ export class Room extends DurableObject {
   }
   sendRace(ws) {
     if (!this.core || this.S.phase !== 'race') return;
-    ws.send(JSON.stringify({ t: 'race', mine: this.core.k.get(this.att(ws).id)?.scores, ...this.S.race, T: Date.now(), traps: [...this.core.traps.values()], order: this.core.order().filter(e => e.fin).map(e => e.id) })); ws.send(JSON.stringify(this.core.snap()));
+    ws.send(JSON.stringify({ t: 'race', mine: this.core.k.get(this.att(ws).id)?.scores, ...this.S.race, keep: undefined, T: Date.now(), traps: [...this.core.traps.values()], order: this.core.order().filter(e => e.fin).map(e => e.id) })); ws.send(JSON.stringify(this.core.snap(true)));
   }
   all(m) { const s = JSON.stringify(m); for (const w of this.ctx.getWebSockets()) { try { w.send(s); } catch {} } }
   push() { this.save(); this.all(this.pub()); }
@@ -160,7 +161,7 @@ export class Room extends DurableObject {
     const game = S.set.game !== 'azar' ? S.set.game : (S.gbag = S.gbag?.length ? S.gbag : shuffle([...GAMES]).sort(a => a === S.lastG ? 1 : -1)).shift(); S.lastG = game;
     if (!S.bag.length) S.bag = shuffle(CIRCUITS.flatMap(c => [{ id: c.id, m: false }, { id: c.id, m: true }])).sort((a, b) => a.m - b.m);
     let c = {}; if (game !== 'kart') {} else if (S.set.circuit === 'azar') { let i = S.bag.findIndex(x => x.id !== S.lastC); c = S.bag.splice(Math.max(0, i), 1)[0]; } else c = { id: S.set.circuit, m: Math.random() < 0.35 };
-    if (c.id) S.lastC = c.id; S.dbl = dbl; S.round++; S.phase = 'intro'; S.intro = { game, seed: Math.random() * 1e9 | 0, circuit: c.id, mirror: c.m, until: Date.now() + INTRO, laps: S.set.laps };
+    if (c.id) S.lastC = c.id; S.dbl = dbl; S.round++; S.phase = 'intro'; S.intro = { game, seed: Math.random() * 1e9 | 0, circuit: c.id, mirror: c.m, until: Date.now() + INTRO, laps: S.set.laps, places: game === 'geo' ? pick(S.places ||= []) : undefined };
     this.ctx.storage.setAlarm(Date.now() + DAY); this.push(); this.arm();
   }
   arm() { clearTimeout(this.to); if (this.S.phase === 'intro') this.to = setTimeout(() => this.start(), Math.max(0, this.S.intro.until - Date.now())); }
@@ -169,18 +170,18 @@ export class Room extends DurableObject {
     // Parrilla: primero quien menos puntos lleva
     const ids = shuffle(Object.values(S.players).filter(p => p.on)).sort((a, b) => (a.bot && !b.bot ? -1 : b.bot && !a.bot ? 1 : 0) || a.pts - b.pts).map(p => p.id);
     if (!ids.length) { S.phase = 'lobby'; this.push(); return; }
-    S.race = { game: S.intro.game, seed: S.intro.seed, circuit: S.intro.circuit, mirror: S.intro.mirror, laps: S.intro.laps, startAt: Date.now() + COUNT, ids, dbl: S.dbl };
+    S.race = { game: S.intro.game, seed: S.intro.seed, circuit: S.intro.circuit, mirror: S.intro.mirror, laps: S.intro.laps, places: S.intro.places, startAt: Date.now() + COUNT, ids, dbl: S.dbl };
     S.phase = 'race'; this.mk(); this.push(); for (const w of this.ctx.getWebSockets()) this.sendRace(w);
   }
   mk() {
     const S = this.S, r = S.race;
-    const o = { ids: r.ids, bots: r.ids.filter(i => S.players[i]?.bot), seed: r.seed, circuit: r.circuit, mirror: r.mirror, laps: r.laps, startAt: r.startAt, now: () => Date.now(), emit: m => this.all(m) }; this.core = r.game === 'vuelo' ? new FlyCore(o) : new RaceCore(o);
+    const o = { ids: r.ids, bots: r.ids.filter(i => S.players[i]?.bot), seed: r.seed, circuit: r.circuit, mirror: r.mirror, laps: r.laps, startAt: r.startAt, now: () => Date.now(), emit: m => this.all(m), places: r.places, keep: r.keep, save: () => { r.keep = this.core.dump(); this.save(); } }; this.core = new ({ vuelo: FlyCore, geo: GeoCore }[r.game] || RaceCore)(o);
     clearInterval(this.iv); this.iv = setInterval(() => this.tick(), 100);
   }
   resume() { this.mk(); this.grace = Date.now() + 6000; }
   tick() {
     if (!this.core) return clearInterval(this.iv);
-    this.all(this.core.snap()); const now = Date.now(), C = this.core;
+    const sn = this.core.snap(); if (sn) this.all(sn); const now = Date.now(), C = this.core;
     if (now < (this.grace || 0)) return;
     if (C.over(now, id => { const p = this.S.players[id]; return p && (p.on || now - (p.left || 0) < 15000); })) this.finish();
   }
@@ -194,7 +195,7 @@ export class Room extends DurableObject {
     });
     // Premios absurdos, uno por persona
     const aw = [], used = new Set();
-    for (const [title, why, val, min] of shuffle(res.pool)) { const c = hum.filter(r => !used.has(r.id)).map(r => [r.id, val(ent(r.id))]).filter(x => x[1] >= min).sort((a, b) => b[1] - a[1])[0]; if (c && aw.length < 4) { used.add(c[0]); aw.push({ id: c[0], title, why: why.replace('#', c[1]) }); } }
+    for (const [title, why, val, min, fm = v => v] of shuffle(res.pool)) { const c = hum.filter(r => !used.has(r.id)).map(r => [r.id, val(ent(r.id))]).filter(x => x[1] >= min).sort((a, b) => b[1] - a[1])[0]; if (c && aw.length < 4) { used.add(c[0]); aw.push({ id: c[0], title, why: why.replace('#', fm(c[1])) }); } }
     const lastE = hum.at(-1); if (N > 2 && lastE && !used.has(lastE.id) && aw.length < 4) aw.push({ id: lastE.id, title: 'Farolillo rojo', why: res.last });
     const fast = hum.filter(r => r.best > 5000).sort((a, b) => a.best - b.best)[0];
     S.results = { round: S.round, game: S.race.game, circuit: C.circuit, dbl: !!S.dbl, rows, awards: aw, fast: fast ? { id: fast.id, ms: fast.best } : null };

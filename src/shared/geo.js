@@ -1,0 +1,94 @@
+// ¿Dónde estamos?: cinco sitios reales en 360°, una chincheta en el mapa y gana quien se quede más cerca
+export const N = 5, LOOK = 45e3, SHOW = 10e3;
+// Fotos de Wikimedia Commons con licencia libre: [clave, sitio, país, código, lat, lon, ancho original, archivo, autor, licencia, dato]
+const RAW = [
+  ['eiffel', 'Torre Eiffel, París', 'Francia', 'FR', 48.85908, 2.29287, 5760, '5/5a/Mapillary_%284jQnB8XkNUM3E59wDzG1Io%29_%28Harsake%29_2024-06-10_06H23M43S000.jpg', 'Harsake', 'CC BY-SA 4.0', 'En verano el hierro se dilata y la torre crece unos 15 centímetros.'],
+  ['louvre', 'Louvre, París', 'Francia', 'FR', 48.86169, 2.33342, 12864, 'd/d6/Louvre_panosphere_20200303.jpg', 'Daniel Kraft', 'CC BY-SA 3.0', 'Antes de ser museo fue fortaleza y palacio de los reyes de Francia.'],
+  ['londres', 'Puente de Westminster, Londres', 'Reino Unido', 'GB', 51.50076, -0.12121, 12750, '6/6f/Westminster_Bridge_panosphere_20250522.jpg', 'Domob', 'CC BY-SA 4.0', 'Big Ben es el nombre de la campana, no el de la torre.'],
+  ['roma', 'Coliseo, Roma', 'Italia', 'IT', 41.89, 12.49115, 7680, 'b/b8/Mapillary_%28cbpvK42wjRoZV3Tri0Iaxy%29_%28mapconcierge%29_2025-03-06_07H17M12S505.jpg', 'mapconcierge', 'CC BY-SA 4.0', 'Cabían unas 50.000 personas y la entrada era gratis.'],
+  ['vaticano', 'Plaza de San Pedro', 'Ciudad del Vaticano', 'VA', 41.90206, 12.45747, 7680, 'c/c8/Mapillary_%28mapconcierge%29_2025-04-21_14H36M30S514_%282112408869182068_at_m2eOt8RdrXv9nx3oSl6ZgJ_with_RICOH_RICOH_THETA_X%29.jpg', 'mapconcierge', 'CC BY-SA 4.0', 'Es la plaza principal del país más pequeño del mundo.'],
+  ['venecia', 'Plaza de San Marcos, Venecia', 'Italia', 'IT', 45.43428, 12.33846, 16384, '4/43/Piazza_san_marco_%E2%80%93_Panorama_%28Greg_Zaal_and_Rico_Cilliers_via_Poly_Haven%29.jpg', 'Greg Zaal y Rico Cilliers', 'CC0', 'La ciudad se reparte en más de cien islas unidas por puentes.'],
+  ['berlin', 'Puerta de Brandeburgo, Berlín', 'Alemania', 'DE', 52.51631, 13.37809, 7296, '4/40/2024-03-19_192645_Berlin_Brandenburger_Tor.jpg', 'Tim Rademacher', 'CC BY-SA 4.0', 'Durante casi treinta años quedó encerrada junto al Muro.'],
+  ['bruselas', 'Grand-Place, Bruselas', 'Bélgica', 'BE', 50.84668, 4.35269, 8704, '6/6a/Grand-Place%2C_Brussels%2C_photosphere.jpg', 'Sdkb', 'CC BY-SA 4.0', 'Cada dos veranos la cubren con una alfombra de flores gigante.'],
+  ['santorini', 'Imerovigli, Santorini', 'Grecia', 'GR', 36.43105, 25.42463, 10000, 'b/b3/Imerovigli_Panoramic_360_View_-_Santorini.jpg', 'Anna Tsolidou', 'CC BY-SA 4.0', 'La bahía es el cráter de un volcán que se hundió en el mar.'],
+  ['reikiavik', 'Hallgrímskirkja, Reikiavik', 'Islandia', 'IS', 64.14251, -21.92743, 5760, 'd/d3/Hallgr%C3%ADmskirkja_Reykjavik_Iceland_360_degree_panorama_2026-02-08_08-00-31_1.jpg', 'G. Edward Johnson', 'CC BY 4.0', 'La fachada imita las columnas de basalto de los volcanes.'],
+  ['geysir', 'Géiser Strokkur', 'Islandia', 'IS', 64.31276, -20.30035, 5760, '8/8d/Strokkur_Geysir_Iceland_360_degree_panorama_2026-02-06_07-59-00_1.jpg', 'G. Edward Johnson', 'CC BY 4.0', 'La palabra géiser viene de aquí: de Geysir, su vecino.'],
+  ['alpes', 'Gornergrat, frente al Cervino', 'Suiza', 'CH', 45.98219, 7.78225, 19218, '4/48/Gornergrat_360_Grad_Panorama.jpg', 'Daniel Reust', 'CC BY-SA 4.0', 'Se llega en un tren cremallera que sube hasta los 3.089 metros.'],
+  ['bombay', 'Puerta de la India, Bombay', 'India', 'IN', 18.9225, 72.8341, 6528, 'b/bc/Pano-20230403-Gateway-of-India.jpg', 'Fuzheado', 'CC BY-SA 4.0', 'Se levantó para recordar la visita del rey Jorge V en 1911.'],
+  ['katmandu', 'Swayambhunath, Katmandú', 'Nepal', 'NP', 27.71626, 85.28392, 8704, '4/4e/Swayambhunath_Area_01_360.jpg', 'Acharya Bipin', 'CC BY-SA 4.0', 'Lo llaman el templo de los monos, y se entiende al llegar.'],
+  ['ruta66', 'Roy’s Motel, Ruta 66', 'Estados Unidos', 'US', 34.55858, -115.74333, 5760, '0/07/360_degree_panorama_Roys_Motel_Amboy_CA_2026-04-05_12-43-59_1.jpg', 'G. Edward Johnson', 'CC BY 4.0', 'Está en Amboy, un pueblo casi vacío del desierto de Mojave.'],
+  ['washington', 'Monumento a Lincoln, Washington', 'Estados Unidos', 'US', 38.8892, -77.05007, 6720, 'e/ed/Lincoln_Memorial_Interior%2C_360_degrees_%28acf47c1c-9601-4b1b-9225-cf25f6a89bf9%29.jpg', 'NPS', 'dominio público', 'En esta escalinata dijo Martin Luther King que tenía un sueño.'],
+  ['canon', 'Gran Cañón del Colorado', 'Estados Unidos', 'US', 36.04419, -111.82615, 5376, '8/8a/Grand_Canyon_National_Park-_Desert_View_Point_and_Watchtower.jpg', 'Grand Canyon NPS', 'CC BY 2.0', 'Mide unos 446 kilómetros de largo.'],
+  ['niagara', 'Cataratas del Niágara', 'Canadá', 'CA', 43.0796, -79.07825, 5760, 'e/e9/360_photo_between_Horseshoe_and_American_Falls_Niagara_Falls_Canada_2025-09-06_19-12-46_1.jpg', 'G. Edward Johnson', 'CC BY 4.0', 'El agua hace de frontera entre Canadá y Estados Unidos.'],
+  ['mexico', 'Zócalo, Ciudad de México', 'México', 'MX', 19.43275, -99.13332, 12000, 'b/b4/Panorama_esf%C3%A9rico_de_la_Plaza_de_la_Constituci%C3%B3n_de_la_Ciudad_de_M%C3%A9xico.jpg', 'ProtoplasmaKid', 'CC BY-SA 4.0', 'Debajo están los restos de Tenochtitlan, la capital azteca.'],
+  ['teotihuacan', 'Pirámides de Teotihuacán', 'México', 'MX', 19.69899, -98.84415, 6528, '0/06/Teotihuacan_Mexico_20251126_panorama_360.jpg', 'Fuzheado', 'CC0', 'Cuando llegaron los aztecas ya llevaba siglos abandonada.'],
+  ['iguazu', 'Cataratas del Iguazú', 'Brasil y Argentina', 'BR', -25.69098, -54.43704, 7168, 'f/f5/Cataratas_do_Igua%C3%A7u_-_Panorama_360.jpg', 'Ricardo de Sampaio Dagnino', 'CC BY-SA 4.0', 'Son unos 275 saltos de agua en fila.'],
+  ['cabo', 'Montaña de la Mesa, Ciudad del Cabo', 'Sudáfrica', 'ZA', -33.95855, 18.40561, 16384, 'd/da/Table_mountain_1_%E2%80%93_Panorama_%28Greg_Zaal_and_Rico_Cilliers_via_Poly_Haven%29.jpg', 'Greg Zaal y Rico Cilliers', 'CC0', 'A la nube que la cubre la llaman el mantel.'],
+  ['muralla', 'Gran Muralla, Mutianyu', 'China', 'CN', 40.4329, 116.57, 8192, 'b/b7/Mutianyu_%E2%80%93_Panorama_%28Greg_Zaal_via_Poly_Haven%29.jpg', 'Greg Zaal', 'CC0', 'Estás dentro de una de sus torres de vigilancia.'],
+  ['shanghai', 'El Bund, Shanghái', 'China', 'CN', 31.24168, 121.48601, 16384, '8/88/Shanghai_bund_%E2%80%93_Panorama_%28Greg_Zaal_via_Poly_Haven%29.jpg', 'Greg Zaal', 'CC0', 'Los rascacielos de enfrente eran campos y almacenes hasta los noventa.'],
+  ['pekin', 'Puerta de Zhengyang, Pekín', 'China', 'CN', 39.90098, 116.39789, 16384, '3/3d/Zhengyang_gate_%E2%80%93_Panorama_%28Greg_Zaal_via_Poly_Haven%29.jpg', 'Greg Zaal', 'CC0', 'Está al sur de Tiananmén, en el eje de la Ciudad Prohibida.'],
+  ['tokio', 'Shinjuku, Tokio', 'Japón', 'JP', 35.69186, 139.70128, 4992, '3/3d/360_panorama_-_Japan_-_Shinjuku_Station_-_east_exit_-_Nov_1_2016.jpg', 'nesnad', 'CC BY-SA 3.0', 'Es la estación con más viajeros del mundo.'],
+  ['retiro', 'Parque del Retiro, Madrid', 'España', 'ES', 40.41721, -3.6831, 5760, 'f/fc/360_panorama_Monument_to_Alfonso_XII_Madrid_2026-08-15_04-29-59_1.jpg', 'G. Edward Johnson', 'CC BY 4.0', 'El monumento que mira al estanque es el de Alfonso XII.'],
+  ['sol', 'Puerta del Sol, Madrid', 'España', 'ES', 40.4169, -3.70262, 5660, '4/4b/Mapillary_%28brnojom78tgxkhnpwfg7n9%29_%28ccossio%29_2017-05-19_05H27M24S000.jpg', 'ccossio', 'CC BY-SA 4.0', 'En Nochevieja, de aquí salen las doce campanadas.'],
+  ['moscu', 'Catedral de San Basilio, Moscú', 'Rusia', 'RU', 55.75278, 37.62367, 5760, '0/05/Mapillary_%28maxfromh%29_2020-07-01_05H16M14S000_%28266815358527665_at_qc19xszhiv5ttybu453get_with_GoPro_GoPro_Max%29.jpg', 'maxfromh', 'CC BY-SA 4.0', 'La mandó construir Iván el Terrible en el siglo XVI.'],
+  ['amsterdam', 'Canales de Ámsterdam', 'Países Bajos', 'NL', 52.37463, 4.88807, 8000, '3/33/Mapillary_%28MOhnWRiMH9YywAA_l23Ydg%29_%28amsterdam%29_2016-08-17_05H57M48S454.jpg', 'amsterdam', 'CC BY-SA 4.0', 'Tiene más de mil puentes y más bicis que habitantes.'],
+  ['bangkok', 'Columpio Gigante, Bangkok', 'Tailandia', 'TH', 13.752, 100.50132, 7680, '7/76/Mapillary_%28JIgtm4r7flTEpoxc28sjDG%29_%28mapconcierge%29_2024-12-18_02H00M32S034.jpg', 'mapconcierge', 'CC BY-SA 4.0', 'Los valientes se columpiaban en él para atrapar una bolsa de monedas.'],
+  ['habana', 'Gran Teatro, La Habana', 'Cuba', 'CU', 23.13627, -82.35962, 5660, 'a/a7/Mapillary_16H47M30S000_La_Habana_cu_%28_0ELnhDot6i_VZAi5SR1sA%2C_469586530822344%29_%28gyllen%29_2016-12-20.jpg', 'gyllen', 'CC BY-SA 4.0', 'Es la sede del Ballet Nacional de Cuba, al lado del Capitolio.'],
+  ['times', 'Times Square, Nueva York', 'Estados Unidos', 'US', 40.75851, -73.98558, 5760, '7/74/Mapillary_%2850GnIhPjvNzgDSRtlBMafH%29_%28CartographDots%29_2022-06-28_12H31M20S000.jpg', 'CartographDots', 'CC BY-SA 4.0', 'En Nochevieja baja aquí una bola luminosa, seis horas más tarde que en España.'],
+  ['machu', 'Machu Picchu', 'Perú', 'PE', -13.16339, -72.54451, 4096, 'b/b0/Mapillary_%2838thnbClp0kOZUc5WNDfYK%29_%28jaderbavaresco%29_2023-12-29_09H43M52S178_%287324758794221145_via_GoPro_GoPro_Max%29.jpg', 'jaderbavaresco', 'CC BY-SA 4.0', 'Las piedras encajan sin cemento.'],
+  ['everest', 'Campo base del Everest', 'Nepal', 'NP', 28.00443, 86.85711, 7680, '8/84/Mapillary_%28gallimaps%29_2024-04-30_06H50M25S000_%281133332504454607_at_rRikwTcQ7W9zA8F5x4SpIe_with_Labpano_Pilot_Era%29.jpg', 'gallimaps', 'CC BY-SA 4.0', 'Está a más de 5.300 metros: aquí falta la mitad del aire.'],
+];
+export const PLACES = RAW.map(([k, n, c, cc, la, lo, w, u, by, lic, fact]) => ({ k, n, c, cc, la, lo, w, u, by, lic, fact })), BY = Object.fromEntries(PLACES.map(p => [p.k, p]));
+const UP = 'https://upload.wikimedia.org/wikipedia/commons/';
+// Tamaños: 1920 (primera carga), 3840 (nítida) y 0 (original, solo para la tele)
+export const photoURL = (k, w) => { const p = BY[k]; return p && (w ? `${UP}thumb/${p.u}/${w}px-${p.u.slice(5)}` : UP + p.u); };
+const R = Math.PI / 180;
+export const km = (a, b, c, d) => { const x = Math.sin((c - a) * R / 2) ** 2 + Math.cos(a * R) * Math.cos(c * R) * Math.sin((d - b) * R / 2) ** 2; return 12742 * Math.asin(Math.min(1, Math.sqrt(x))); };
+export const score = d => d == null ? 0 : Math.min(5000, Math.round(5000 * Math.exp(-Math.max(0, d - 25) / 2000)));
+export const dtxt = d => d < 1 ? 'en el sitio exacto' : `a ${nf(d < 100 ? Math.round(d) : Math.round(d / 10) * 10)} km`;
+export const nf = n => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, n < 1e4 ? '' : '.');
+// Cinco sitios de países distintos, gastando la bolsa para no repetir entre partidas
+export function pick(bag, rnd = Math.random) {
+  const out = [], cc = new Set(), fill = () => { const a = PLACES.map(p => p.k).filter(k => !out.includes(k) && !bag.includes(k)); for (let i = a.length - 1; i > 0; i--) { const j = rnd() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } bag.push(...a); };
+  while (out.length < N) { let i = bag.findIndex(k => BY[k] && !cc.has(BY[k].cc)); if (i < 0) { fill(); i = bag.findIndex(k => BY[k] && !cc.has(BY[k].cc)); } const k = bag.splice(i, 1)[0]; cc.add(BY[k].cc); out.push(k); }
+  return out;
+}
+const fin = (v, a, b) => Math.max(a, Math.min(b, Number.isFinite(+v) ? +v : 0));
+
+// Árbitro: abre y cierra cada sitio, guarda las chinchetas y mide las distancias
+export class GeoCore {
+  constructor({ ids, bots = [], places, startAt, now, emit, keep, save }) {
+    Object.assign(this, { places, startAt, now, emit, save, bots: new Set(bots) }); this.traps = new Map(); this.k = new Map(ids.map((id, i) => [id, { id, km: [], ms: [], g: null, ok: false, skill: (i * .618 + .3) % 1, fin: 0 }]));
+    if (keep) { this.i = keep.i; this.ph = keep.ph; this.from = keep.from; this.until = keep.until; for (const [id, a, b, g, ok] of keep.k) { const e = this.k.get(id); if (e) Object.assign(e, { km: a, ms: b, g, ok }); } } else { this.i = 0; this.ph = 'look'; this.from = startAt; this.until = startAt + LOOK; }
+    this.plan();
+  }
+  dump() { return { i: this.i, ph: this.ph, from: this.from, until: this.until, k: [...this.k.values()].map(e => [e.id, e.km, e.ms, e.g, e.ok]) }; }
+  get P() { return BY[this.places[this.i]]; }
+  // Los bots responden solos: unos saben geografía y otros señalan cualquier cosa
+  plan() { for (const id of this.bots) { const e = this.k.get(id); if (!e || e.ok) continue; const p = Math.random() < .3 + e.skill * .6 ? this.P : PLACES[Math.random() * PLACES.length | 0], s = (1.2 - e.skill) * 9 * Math.random(), a = Math.random() * 6.3; e.at = this.from + 6000 + Math.random() * 22000; e.pg = [fin(p.la + Math.sin(a) * s, -55, 75), p.lo + Math.cos(a) * s]; } }
+  pos() {}
+  handle(id, m) {
+    const e = this.k.get(id); if (!e || m.t !== 'pin' || m.i !== this.i || this.ph !== 'look' || e.ok || this.now() < this.from) return;
+    e.g = [+fin(m.la, -85, 85).toFixed(4), +((((fin(m.lo, -1e4, 1e4) + 180) % 360) + 360) % 360 - 180).toFixed(4)]; if (m.ok) { e.ok = true; e.at2 = this.now(); this.dirty = true; }
+  }
+  tot(e) { return e.km.reduce((a, d) => a + score(d), 0); }
+  order() { return [...this.k.values()].sort((a, b) => this.tot(b) - this.tot(a) || a.ms.reduce((x, y) => x + y, 0) - b.ms.reduce((x, y) => x + y, 0)); }
+  // Durante la búsqueda solo se cuenta quién ha contestado; las chinchetas se enseñan al cerrar
+  snap(all) { const n = this.now(); if (!all && !this.dirty && n - (this.ls || 0) < 1000) return null; this.ls = n; this.dirty = false; const s = { t: 's', T: n, i: this.i, ph: this.ph, from: this.from, until: this.until, k: [...this.k.values()].filter(e => e.ok || this.ph === 'show').map(e => e.id) }; if (this.ph === 'show') s.g = [...this.k.values()].filter(e => e.g).map(e => [e.id, ...e.g, Math.round(e.km[this.i] * 10) / 10]); return s; }
+  close() { const p = this.P; for (const e of this.k.values()) { if (!e.g && this.bots.has(e.id)) e.g = e.pg; while (e.km.length < this.i) { e.km.push(null); e.ms.push(LOOK); } e.km[this.i] = e.g ? km(...e.g, p.la, p.lo) : null; e.ms[this.i] = e.ok && e.at2 ? e.at2 - this.from : LOOK; } }
+  over(now, live) {
+    if (this.ph === 'look') {
+      for (const id of this.bots) { const e = this.k.get(id); if (e && !e.ok && e.at && now > e.at) { e.g = e.pg; e.ok = true; e.at2 = now; this.dirty = true; } }
+      const L = [...this.k.values()], hum = L.filter(e => !this.bots.has(e.id)), W = (hum.length ? hum : L).filter(e => !e.ok && (this.bots.has(e.id) || live(e.id)));
+      if (now > this.from + 3000 && !W.length) this.until = Math.min(this.until, now + 900);
+      if (now >= this.until + (W.length ? 400 : 0)) { this.close(); this.ph = 'show'; this.from = now; this.until = now + SHOW; this.dirty = true; this.save?.(); }
+    } else if (now >= this.until) { if (this.i >= this.places.length - 1) return true; this.i++; this.ph = 'look'; this.from = now + 700; this.until = this.from + LOOK; for (const e of this.k.values()) { e.g = null; e.ok = false; e.at = e.at2 = 0; } this.plan(); this.dirty = true; this.save?.(); }
+    return false;
+  }
+  result() {
+    if (this.ph === 'look' && [...this.k.values()].some(e => e.g)) this.close(); // si se corta a medias, cuenta lo marcado
+    const V = e => e.km.filter(d => d != null), n = Math.max(1, ...[...this.k.values()].map(e => e.km.length)), pc = e => Math.round(this.tot(e) / (50 * n)), sm = a => a.reduce((x, y) => x + y, 0);
+    return { rows: this.order().map(e => ({ id: e.id, ok: V(e).length > 0, n: `${pc(e)} %`, txt: `${pc(e)} % de puntería`, dist: e.km.map(d => d == null ? 'sin marcar' : `${nf(d < 100 ? d : Math.round(d / 10) * 10)} km`) })), last: 'Que otro conduzca a la vuelta',
+      pool: [['Chincheta de oro', 'Clavó # a menos de 100 km', e => V(e).filter(d => d < 100).length, 1, v => v === 1 ? 'un sitio' : `${v} sitios`], ['Brújula rota', 'Falló un sitio por # km', e => Math.round(Math.max(0, ...V(e))), 7000, nf], ['Taxista nato', 'Contestó en # segundos de media', e => V(e).length === n && n > 1 ? 60 - sm(e.ms) / n / 1000 : 0, 25, v => Math.round(60 - v)], ['Hasta el último segundo', 'Se lo pensó # segundos de media', e => V(e).length ? Math.round(sm(e.ms) / e.ms.length / 1000) : 0, 25], ['Kilómetros gratis', '# km de error entre todos los sitios', e => Math.round(sm(V(e))), 12000, nf]] };
+  }
+}

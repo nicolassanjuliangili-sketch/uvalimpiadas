@@ -1,6 +1,6 @@
-import './base.css'; import './host.css';
+import './base.css'; import './host.css'; import './geo.css';
 import qrcode from 'qrcode-generator';
-import { Net, store } from './net.js'; import { drawMap, preload, takeReady, dropReady } from './race.js'; import { Ghosts } from './scene.js'; import { FlyTV, flyIntro } from './fly.js';
+import { Net, store } from './net.js'; import { drawMap, preload, takeReady, dropReady } from './race.js'; import { Ghosts } from './scene.js'; import { FlyTV, flyIntro } from './fly.js'; import { GeoTV, geoIntro, preGeo } from './geo.js';
 import { CIRCUITS, buildTrack, at, mod, EDGE } from '../shared/track.js'; import { BotDriver, RaceCore } from '../shared/core.js'; import { ITEMS } from '../shared/items.js';
 import { BUNCH, TEAMS, charSVG, uri, faceURL, colorOf, itemSVG, el, esc, fmt } from './art.js'; import { audioOn, sfx, song, setMute, isMuted } from './audio.js';
 
@@ -12,6 +12,8 @@ const P = id => S.players.find(p => p.id === id) || { id, name: '—', n: 0, av:
 const face = (p, st = '') => `<img class="face" style="--c:${colorOf(p)};${st}" src="${faceURL(p, S.code)}" alt="" data-av="${p.av}">`;
 const cmd = (c, o = {}) => net?.send({ t: 'cmd', c, ...o });
 
+const SONGS = { vuelo: 'fly', geo: 'geo' };
+
 // ---------- Portada ----------
 function cover(msg = '') {
   screen = 'cover'; app.className = 'cover'; app.innerHTML = `<div class="logo">${BUNCH}</div><h1>Uvalimpiadas</h1><p>Los juegos olímpicos de tu Nochevieja</p><div class="row"><button class="btn" data-x="new">Abrir una sala</button>${room ? `<button class="btn alt" data-x="back">Seguir en la sala ${room.code}</button>` : ''}</div><p class="err">${msg}</p>`;
@@ -22,14 +24,14 @@ function enter() { net = new Net(room.code, '?host=' + room.token, onMsg); try {
 function onMsg(m) {
   if (m.t === 'open') $('#off').hidden = true; else if (m.t === 'down') { if (m.n > 1) $('#off').hidden = false; }
   else if (m.t === 'state') { const first = !S; S = m; const ids = new Set(m.players.map(p => p.id)); if (!first) for (const p of m.players) if (!known.has(p.id) && !p.bot) sfx('join'); known = ids; if (tv && S.phase !== 'race') { tv.destroy(); tv = null; race = null; } if (S.phase !== 'intro' && S.phase !== 'race') dropReady(); render(); }
-  else if (m.t === 'race') { race = m; if (tv) { tv.destroy(); tv = null; } tv = race.game === 'vuelo' ? new FlyTV(race, { P, now: () => net.now(), send: m => net.send(m), code: S.code, before: $('#bar') }) : new TV(race); if (race.game === 'vuelo') song('fly'); screen = 'race'; }
+  else if (m.t === 'race') { race = m; if (tv) { tv.destroy(); tv = null; } const V = { vuelo: FlyTV, geo: GeoTV }[race.game]; tv = V ? new V(race, { P, now: () => net.now(), send: m => net.send(m), code: S.code, before: $('#bar') }) : new TV(race); if (V) song(SONGS[race.game]); screen = 'race'; }
   else if (m.t === 'kicked' || m.t === 'nope') {} else if (tv) tv.msg(m);
 }
 
 // ---------- Pantallas ----------
 function render() {
   bar(); document.body.classList.toggle('uvas', S.mid); if (S.mid) { midnight(); return; } if (midT) { cancelAnimationFrame(midT); midT = null; screen = ''; }
-  const f = { lobby, intro, results, ranking, podium }[S.phase]; if (S.phase === 'race') { app.className = 'race'; app.innerHTML = ''; song(S.intro?.game === 'vuelo' ? 'fly' : 'race'); return; }
+  const f = { lobby, intro, results, ranking, podium }[S.phase]; if (S.phase === 'race') { app.className = 'race'; app.innerHTML = ''; song(SONGS[S.intro?.game] || 'race'); return; }
   app.classList.remove('race'); song('lobby'); f?.();
 }
 function set(name, html) { const isNew = screen !== name; if (isNew || set.h !== html) { screen = name; set.h = html; app.className = name + (isNew ? ' in' : ''); app.innerHTML = html; } return isNew; }
@@ -49,14 +51,19 @@ function introFly() {
   const I = S.intro; if (set('intro', `<div class="mapw fv"><canvas></canvas></div><div><p class="rd">${S.dbl ? 'Gran final: puntos dobles' : 'Prueba ' + S.round}</p><h1>Vuelo entre botellas</h1><p class="tg">Gana quien llegue más lejos.</p><div class="its two">${FLY.map(([a, b]) => `<div><span><b>${a}</b>${b}</span></div>`).join('')}</div><p class="cd"><span>Salimos en</span> <b></b></p></div>`)) { sfx('campana'); flyIntro($('.fv canvas'), I.seed, S.players.filter(p => p.on).slice(0, 5), S.code); }
   tick(I);
 }
+const GEO = [['Mira alrededor', 'Arrastra la foto en 360° y busca pistas'], ['Toca el mapa', 'Pon tu chincheta y confirma'], ['Cinco sitios', '45 segundos cada uno, o menos si contestáis todos'], ['Cuanto más cerca, mejor', 'Al acabar cada sitio se ve quién se ha acercado']];
+function introGeo() {
+  const I = S.intro; if (set('intro', `<div class="mapw fv"><canvas></canvas></div><div><p class="rd">${S.dbl ? 'Gran final: puntos dobles' : 'Prueba ' + S.round}</p><h1>¿Dónde estamos?</h1><p class="tg">Cinco fotos de sitios reales y un mapa.</p><div class="its two">${GEO.map(([a, b]) => `<div><span><b>${a}</b>${b}</span></div>`).join('')}</div><p class="cd"><span>Salimos en</span> <b></b></p></div>`)) { sfx('campana'); geoIntro($('.fv canvas'), S.players.filter(p => p.on), S.code); preGeo(I.places); }
+  tick(I);
+}
 const tick = I => { clearInterval(intro.t); const u = () => { const b = $('.cd b'); if (!b || S.phase !== 'intro') return clearInterval(intro.t); b.textContent = Math.max(0, Math.ceil((I.until - net.now()) / 1000)); }; intro.t = setInterval(u, 200); u(); };
 function intro() {
-  if (S.intro.game === 'vuelo') return introFly();
+  if (S.intro.game === 'vuelo') return introFly(); if (S.intro.game === 'geo') return introGeo();
   const I = S.intro, c = CIRCUITS.find(q => q.id === I.circuit); if (set('intro', `<div class="mapw"><canvas width="900" height="900"></canvas></div><div><p class="rd">${S.dbl ? 'Gran final: puntos dobles' : 'Prueba ' + S.round}</p><h1>${c.name}${I.mirror ? ' al revés' : ''}</h1><p class="tg">${c.tag}. ${I.laps} ${I.laps === 1 ? 'vuelta' : 'vueltas'}.</p><div class="its">${Object.entries(ITEMS).map(([k, v]) => `<div><i class="${v.kind}">${itemSVG(k)}</i><span><b>${v.verb}</b>${v.hint}</span></div>`).join('')}</div><p class="cd"><span>Salimos en</span> <b></b></p></div>`)) { drawMap($('.mapw canvas'), buildTrack(I.circuit, I.mirror), []); sfx('campana'); setTimeout(() => { if (S.phase === 'intro') preload(I, S.code, true); }, 700); }
   tick(I);
 }
 function results() {
-  const R = S.results, c = CIRCUITS.find(q => q.id === R.circuit), where = c ? 'en ' + c.name.replace(/^(Avenida|Puerto|Muelle)/, m => ({ Avenida: 'la Avenida', Puerto: 'el Puerto', Muelle: 'el Muelle' }[m])) : `el vuelo con ${R.rows[0]?.txt || ''}`, two = R.rows.length > 10;
+  const R = S.results, c = CIRCUITS.find(q => q.id === R.circuit), where = c ? 'en ' + c.name.replace(/^(Avenida|Puerto|Muelle)/, m => ({ Avenida: 'la Avenida', Puerto: 'el Puerto', Muelle: 'el Muelle' }[m])) : R.game === 'geo' ? `con un ${R.rows[0]?.txt || ''}` : `el vuelo con ${R.rows[0]?.txt || ''}`, two = R.rows.length > 10;
   if (set('results', `<section><h1>${esc(P(R.rows[0]?.id).name)} gana ${where}</h1><ol class="${two ? 'two' : ''}" style="--r:${two ? Math.ceil(R.rows.length / 2) : R.rows.length};--rh:${Math.min(3.7, 27 / (two ? Math.ceil(R.rows.length / 2) : R.rows.length) - .5).toFixed(2)}rem">${R.rows.map((r, i) => { const p = P(r.id); return `<li style="--i:${i}"><span class="n">${r.pos}</span>${face(p)}<b>${esc(p.name)}</b><span class="t">${r.n ?? r.txt ?? (r.ms ? fmt(r.ms) : r.pct + ' %')}</span><span class="g">${p.bot ? 'bot' : '+' + r.gain}</span></li>`; }).join('')}</ol></section><aside><h2>Premios especiales</h2>${R.fast ? `<div class="aw" style="--i:0">${face(P(R.fast.id))}<div><b>Vuelta rápida</b><span>${esc(P(R.fast.id).name)}, ${fmt(R.fast.ms)}</span></div></div>` : ''}${R.awards.map((a, i) => `<div class="aw" style="--i:${i + 1}">${face(P(a.id))}<div><b>${esc(a.title)}</b><span>${esc(P(a.id).name)}. ${esc(a.why)}</span></div></div>`).join('')}${!R.fast && !R.awards.length ? '<p>Hoy nadie ha hecho méritos.</p>' : ''}</aside>`)) sfx('fin');
 }
 const table = () => S.players.filter(p => !p.bot).sort((a, b) => b.pts - a.pts || b.wins - a.wins);
@@ -89,7 +96,7 @@ const sel = (k, l, o) => `<label>${l}<select data-s="${k}">${o.map(([v, t]) => `
 function bar() {
   const ph = S.phase, any = S.players.some(p => p.on), main = { lobby: ['race', S.round ? 'Siguiente prueba' : 'Empezar'], intro: ['skip', 'Salir ya'], results: ['next', 'Ver clasificación'], ranking: ['race', 'Siguiente prueba'], podium: ['reset', 'Nuevas olimpiadas'], race: ['stop', 'Terminar prueba'] }[ph];
   const h = `<button class="btn main" data-c="${main[0]}"${ph === 'lobby' && !any ? ' disabled' : ''}>${main[1]}</button>${ph === 'ranking' ? '<button class="btn gold" data-c="final">Gran final x2</button><button class="btn alt" data-c="podium">Podio</button>' : ''}${ph === 'ranking' || ph === 'podium' ? '<button class="btn alt" data-c="lobby">Sala y QR</button>' : ''}${ph === 'lobby' && S.round ? '<button class="btn alt" data-c="stop">Clasificación</button>' : ''}
-    ${ph === 'lobby' || ph === 'ranking' ? sel('game', 'Juego', [['azar', 'Alternar'], ['kart', 'Karts'], ['vuelo', 'Vuelo']]) + (ph === 'lobby' ? sel('teams', 'Equipos', [[0, 'No'], [2, '2'], [3, '3'], [4, '4']]) : '') + (ph === 'lobby' && S.set.teams ? '<button class="btn alt" data-c="mix">Mezclar</button>' : '') + '<button class="btn alt" data-u="test">Ajustes y pruebas</button>' : ''}
+    ${ph === 'lobby' || ph === 'ranking' ? sel('game', 'Juego', [['azar', 'Alternar'], ['kart', 'Karts'], ['vuelo', 'Vuelo'], ['geo', '¿Dónde estamos?']]) + (ph === 'lobby' ? sel('teams', 'Equipos', [[0, 'No'], [2, '2'], [3, '3'], [4, '4']]) : '') + (ph === 'lobby' && S.set.teams ? '<button class="btn alt" data-c="mix">Mezclar</button>' : '') + '<button class="btn alt" data-u="test">Ajustes y pruebas</button>' : ''}
     <span class="sp"></span><button class="btn alt" data-u="mid">${S.mid ? 'Volver al juego' : 'Campanadas'}</button><button class="btn alt" data-u="mute">${isMuted() ? 'Sin sonido' : 'Sonido'}</button><button class="btn alt" data-u="full">Ampliar</button>`;
   const b = $('#bar'); if (b.h !== h) { b.h = h; b.innerHTML = h; } b.classList.toggle('ghost', ph === 'race' || ph === 'intro' || S.mid);
 }

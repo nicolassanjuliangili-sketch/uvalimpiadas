@@ -1,6 +1,6 @@
 # Uvalimpiadas
 
-Pruebas multijugador para Nochevieja: karts y vuelo entre botellas. La tele abre la sala, los invitados entran con el QR y ponen su mote.
+Pruebas multijugador para Nochevieja: karts, vuelo entre botellas y adivinar lugares del mundo. La tele abre la sala, los invitados entran con el QR y ponen su mote.
 
 ## Publicar en Cloudflare
 
@@ -22,9 +22,13 @@ Sin publicar: `npm run probar` y abre http://localhost:8787 en el ordenador. Con
 
 ## Los juegos
 
-En la barra de la tele, **Juego** elige entre alternar, solo karts o solo vuelo. Los puntos se suman entre todos.
+En la barra de la tele, **Juego** elige entre alternar todos o quedarse con uno. Los puntos se suman entre todos.
 
 **Vuelo entre botellas:** cada toque te sube. Hay 3 intentos y dos minutos; cada obstáculo superado es un punto y solo cuenta el mejor intento. A igualdad de obstáculos, gana quien llegó más lejos.
+
+**¿Dónde estamos?:** cinco fotos en 360° de sitios reales. Se arrastra la foto para mirar alrededor, se toca el mapa y se confirma. Hay 45 segundos por sitio, o menos si ya ha contestado todo el mundo; si se acaba el tiempo, cuenta la última chincheta puesta. Cada sitio vale más cuanto menor es el error, y el resultado es el porcentaje de puntería. Los sitios no se repiten hasta que salen casi todos.
+
+Las fotos son de Wikimedia Commons, con licencia libre, y se descargan al jugar: hace falta internet. El autor y la licencia de cada una salen al revelar el sitio.
 
 ## Controles de los karts
 
@@ -62,6 +66,8 @@ Durante la carrera la barra de botones se esconde: mueve el ratón para verla. E
 
 - `src/shared/track.js`: circuitos. `src/shared/items.js`: objetos y probabilidades. `src/shared/kart.js`: velocidad y manejo.
 - `src/shared/fly.js`: dificultad del vuelo (intentos, tiempo, huecos, velocidad).
+- `src/shared/geo.js`: lugares, tiempo por sitio y puntuación. Para añadir uno, copia una línea de la lista con otra foto esférica (el doble de ancha que de alta) de Wikimedia Commons.
+- `tools/world.mjs`: genera el mapa `public/world.json` (nombres de países y ciudades).
 - `src/client/art.js`: personajes, iconos y colores. `src/client/scene.js`: escenarios 3D.
 - `src/server/room.js`: sala, puntos y premios.
 

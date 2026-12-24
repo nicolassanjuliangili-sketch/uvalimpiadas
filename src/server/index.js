@@ -1,12 +1,20 @@
 import { Room } from './room.js';
+import { photoURL } from '../shared/geo.js';
 export { Room };
 const ABC = 'BCDFGHJKLMNPRSTVWXZ';
 const code = () => [...crypto.getRandomValues(new Uint8Array(4))].map(b => ABC[b % ABC.length]).join('');
 const json = (o, status = 200) => Response.json(o, { status, headers: { 'cache-control': 'no-store' } });
 
+// Fotos 360° de Wikimedia Commons, servidas desde aquí y guardadas en caché; si fallan, el móvil va directo al original
+async function photo(k, w) {
+  const src = photoURL(k, w); if (!src) return new Response('', { status: 404 });
+  try { const r = await fetch(src, { headers: { 'user-agent': 'Uvalimpiadas/1.0 (https://github.com/nicolassanjuliangili-sketch/uvalimpiadas)' }, cf: { cacheEverything: true, cacheTtlByStatus: { '200-299': 2592000, '400-599': 0 } } }); if (r.ok) return new Response(r.body, { headers: { 'content-type': 'image/jpeg', 'cache-control': 'public, max-age=2592000, immutable' } }); } catch {}
+  return Response.redirect(src, 302);
+}
 export default {
   async fetch(req, env) {
-    const u = new URL(req.url), m = u.pathname.match(/^\/api\/(?:rooms|r\/([A-Z]{4})\/(ws|photo))$/);
+    const u = new URL(req.url), g = u.pathname.match(/^\/api\/geo\/([a-z0-9]+)\/(1920|3840|0)$/); if (g) return photo(g[1], +g[2]);
+    const m = u.pathname.match(/^\/api\/(?:rooms|r\/([A-Z]{4})\/(ws|photo))$/);
     if (!m) return env.ASSETS.fetch(req);
     if (!m[1]) {
       if (req.method !== 'POST') return json({ error: 'método' }, 405);

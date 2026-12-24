@@ -14,4 +14,4 @@ input:not([type=range]){width:100%;font:800 22px var(--body);color:var(--ink);ba
 .mid .logo{width:190px}.mid h1{font-size:44px}
 .crop{position:fixed;inset:0;z-index:30;background:var(--bottle);display:grid;place-content:center;justify-items:center;gap:18px;padding:20px}.crop canvas{width:min(80vw,56vh,420px);aspect-ratio:1;border-radius:50%;outline:6px solid var(--cava);touch-action:none}.crop input{width:min(80vw,380px);accent-color:var(--uva);height:36px}.crop .btn{font-size:19px;margin:0 6px}
 #off{position:fixed;z-index:40;top:0;left:0;right:0;padding:max(10px,env(safe-area-inset-top)) 10px 10px;background:var(--red);text-align:center;font-weight:800}.snack,.late{position:fixed;z-index:41;left:50%;bottom:40px;transform:translateX(-50%);background:var(--cream);color:var(--ink);font-weight:800;padding:12px 20px;border-radius:16px;width:max-content;max-width:88vw}
-.pr{display:flex;flex-wrap:wrap;gap:10px 12px;justify-content:center;width:100%}.pr p{width:100%}.pr .btn{flex:1;max-width:170px}
+.pr{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:100%}.pr p{grid-column:1/-1}#app .pr .btn{padding:.75em 0;font-size:19px}
