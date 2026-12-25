@@ -1,10 +1,10 @@
 import { DurableObject } from 'cloudflare:workers';
 import { RaceCore } from '../shared/core.js';
 import { FlyCore } from '../shared/fly.js';
-import { GeoCore, pick } from '../shared/geo.js';
+import { GeoCore, pick, fresh } from '../shared/geo.js'; import { PriceCore, pickP, startP } from '../shared/price.js';
 import { CIRCUITS } from '../shared/track.js';
 
-const DAY = 864e5, MAX = 40, INTRO = 15000, COUNT = 5500, GAMES = ['kart', 'vuelo', 'geo'];
+const DAY = 864e5, MAX = 40, INTRO = 15000, COUNT = 5500, GAMES = ['kart', 'vuelo', 'geo', 'precio'];
 const id8 = () => crypto.randomUUID().replace(/-/g, '').slice(0, 10);
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const BOTS = ['Rodolfo', 'Paquita', 'Turbo', 'Maruja', 'Chispas', 'Curro', 'Lola', 'Bigotes', 'Nuri', 'Tomate', 'Pepa', 'Rayo'];
@@ -18,9 +18,9 @@ export class Room extends DurableObject {
       if (this.S) { this.syncConn(); this.arm(); if (this.S.phase === 'race') this.resume(); }
     });
   }
-  async create(code, token) {
+  async create(code, token, seen) {
     if (this.S) return false;
-    this.S = { code, token, phase: 'lobby', round: 0, players: {}, set: { teams: 0, bots: 0, laps: 3, circuit: 'azar', game: 'azar' }, bag: [], joinN: 0, mid: false };
+    this.S = { code, token, phase: 'lobby', round: 0, players: {}, set: { teams: 0, bots: 0, laps: 3, circuit: 'azar', game: 'azar' }, bag: [], joinN: 0, mid: false, places: fresh(seen), used: startP(seen) };
     await this.save(); await this.ctx.storage.setAlarm(Date.now() + DAY); return true;
   }
   async alarm() { for (const w of this.ctx.getWebSockets()) w.close(4004, 'Sala caducada'); clearInterval(this.iv); this.S = null; this.core = null; await this.ctx.storage.deleteAll(); }
@@ -161,7 +161,7 @@ export class Room extends DurableObject {
     const game = S.set.game !== 'azar' ? S.set.game : (S.gbag = S.gbag?.length ? S.gbag : shuffle([...GAMES]).sort(a => a === S.lastG ? 1 : -1)).shift(); S.lastG = game;
     if (!S.bag.length) S.bag = shuffle(CIRCUITS.flatMap(c => [{ id: c.id, m: false }, { id: c.id, m: true }])).sort((a, b) => a.m - b.m);
     let c = {}; if (game !== 'kart') {} else if (S.set.circuit === 'azar') { let i = S.bag.findIndex(x => x.id !== S.lastC); c = S.bag.splice(Math.max(0, i), 1)[0]; } else c = { id: S.set.circuit, m: Math.random() < 0.35 };
-    if (c.id) S.lastC = c.id; S.dbl = dbl; S.round++; S.phase = 'intro'; S.intro = { game, seed: Math.random() * 1e9 | 0, circuit: c.id, mirror: c.m, until: Date.now() + INTRO, laps: S.set.laps, places: game === 'geo' ? pick(S.places ||= []) : undefined };
+    if (c.id) S.lastC = c.id; S.dbl = dbl; S.round++; S.phase = 'intro'; S.intro = { game, seed: Math.random() * 1e9 | 0, circuit: c.id, mirror: c.m, until: Date.now() + INTRO, laps: S.set.laps, places: game === 'geo' ? pick(S.places ||= []) : game === 'precio' ? pickP(S.used ||= startP()) : undefined };
     this.ctx.storage.setAlarm(Date.now() + DAY); this.push(); this.arm();
   }
   arm() { clearTimeout(this.to); if (this.S.phase === 'intro') this.to = setTimeout(() => this.start(), Math.max(0, this.S.intro.until - Date.now())); }
@@ -175,7 +175,7 @@ export class Room extends DurableObject {
   }
   mk() {
     const S = this.S, r = S.race;
-    const o = { ids: r.ids, bots: r.ids.filter(i => S.players[i]?.bot), seed: r.seed, circuit: r.circuit, mirror: r.mirror, laps: r.laps, startAt: r.startAt, now: () => Date.now(), emit: m => this.all(m), places: r.places, keep: r.keep, save: () => { r.keep = this.core.dump(); this.save(); } }; this.core = new ({ vuelo: FlyCore, geo: GeoCore }[r.game] || RaceCore)(o);
+    const o = { ids: r.ids, bots: r.ids.filter(i => S.players[i]?.bot), seed: r.seed, circuit: r.circuit, mirror: r.mirror, laps: r.laps, startAt: r.startAt, now: () => Date.now(), emit: m => this.all(m), places: r.places, keep: r.keep, save: () => { r.keep = this.core.dump(); this.save(); } }; this.core = new ({ vuelo: FlyCore, geo: GeoCore, precio: PriceCore }[r.game] || RaceCore)(o);
     clearInterval(this.iv); this.iv = setInterval(() => this.tick(), 100);
   }
   resume() { this.mk(); this.grace = Date.now() + 6000; }

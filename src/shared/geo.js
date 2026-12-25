@@ -48,6 +48,7 @@ export const score = d => d == null ? 0 : Math.min(5000, Math.round(5000 * Math.
 export const dtxt = d => d < 1 ? 'en el sitio exacto' : `a ${nf(d < 100 ? Math.round(d) : Math.round(d / 10) * 10)} km`;
 export const nf = n => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, n < 1e4 ? '' : '.');
 // Cinco sitios de países distintos, gastando la bolsa para no repetir entre partidas
+export const fresh = seen => { const a = PLACES.map(p => p.k).filter(k => !seen?.includes(k)); for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
 export function pick(bag, rnd = Math.random) {
   const out = [], cc = new Set(), fill = () => { const a = PLACES.map(p => p.k).filter(k => !out.includes(k) && !bag.includes(k)); for (let i = a.length - 1; i > 0; i--) { const j = rnd() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } bag.push(...a); };
   while (out.length < N) { let i = bag.findIndex(k => BY[k] && !cc.has(BY[k].cc)); if (i < 0) { fill(); i = bag.findIndex(k => BY[k] && !cc.has(BY[k].cc)); } const k = bag.splice(i, 1)[0]; cc.add(BY[k].cc); out.push(k); }
@@ -57,38 +58,42 @@ const fin = (v, a, b) => Math.max(a, Math.min(b, Number.isFinite(+v) ? +v : 0));
 
 // Árbitro: abre y cierra cada sitio, guarda las chinchetas y mide las distancias
 export class GeoCore {
+  static LOOK = LOOK; static BY = BY; static SHOW = SHOW;
   constructor({ ids, bots = [], places, startAt, now, emit, keep, save }) {
-    Object.assign(this, { places, startAt, now, emit, save, bots: new Set(bots) }); this.traps = new Map(); this.k = new Map(ids.map((id, i) => [id, { id, km: [], ms: [], g: null, ok: false, skill: (i * .618 + .3) % 1, fin: 0 }]));
-    if (keep) { this.i = keep.i; this.ph = keep.ph; this.from = keep.from; this.until = keep.until; for (const [id, a, b, g, ok] of keep.k) { const e = this.k.get(id); if (e) Object.assign(e, { km: a, ms: b, g, ok }); } } else { this.i = 0; this.ph = 'look'; this.from = startAt; this.until = startAt + LOOK; }
+    Object.assign(this, { places, startAt, now, emit, save, bots: new Set(bots) }); this.traps = new Map(); this.look = this.constructor.LOOK; this.k = new Map(ids.map((id, i) => [id, { id, km: [], ms: [], g: null, ok: false, skill: (i * .618 + .3) % 1, fin: 0 }]));
+    if (keep) { this.i = keep.i; this.ph = keep.ph; this.from = keep.from; this.until = keep.until; for (const [id, a, b, g, ok] of keep.k) { const e = this.k.get(id); if (e) Object.assign(e, { km: a, ms: b, g, ok }); } } else { this.i = 0; this.ph = 'look'; this.from = startAt; this.until = startAt + this.look; }
     this.plan();
   }
   dump() { return { i: this.i, ph: this.ph, from: this.from, until: this.until, k: [...this.k.values()].map(e => [e.id, e.km, e.ms, e.g, e.ok]) }; }
-  get P() { return BY[this.places[this.i]]; }
+  get P() { return this.constructor.BY[this.places[this.i]]; }
   // Los bots responden solos: unos saben geografía y otros señalan cualquier cosa
   plan() { for (const id of this.bots) { const e = this.k.get(id); if (!e || e.ok) continue; const p = Math.random() < .3 + e.skill * .6 ? this.P : PLACES[Math.random() * PLACES.length | 0], s = (1.2 - e.skill) * 9 * Math.random(), a = Math.random() * 6.3; e.at = this.from + 6000 + Math.random() * 22000; e.pg = [fin(p.la + Math.sin(a) * s, -55, 75), p.lo + Math.cos(a) * s]; } }
   pos() {}
   handle(id, m) {
-    const e = this.k.get(id); if (!e || m.t !== 'pin' || m.i !== this.i || this.ph !== 'look' || e.ok || this.now() < this.from) return;
-    e.g = [+fin(m.la, -85, 85).toFixed(4), +((((fin(m.lo, -1e4, 1e4) + 180) % 360) + 360) % 360 - 180).toFixed(4)]; if (m.ok) { e.ok = true; e.at2 = this.now(); this.dirty = true; }
+    const e = this.k.get(id); if (!e || m.t !== 'pin' || m.i !== this.i || this.ph !== 'look' || e.ok || this.now() < this.from) return; const g = this.read(m); if (!g) return;
+    e.g = g; if (m.ok) { e.ok = true; e.at2 = this.now(); this.dirty = true; }
   }
-  tot(e) { return e.km.reduce((a, d) => a + score(d), 0); }
+  read(m) { return [+fin(m.la, -85, 85).toFixed(4), +((((fin(m.lo, -1e4, 1e4) + 180) % 360) + 360) % 360 - 180).toFixed(4)]; }
+  pts(d) { return score(d); }
+  tot(e) { return e.km.reduce((a, d) => a + this.pts(d), 0); }
   order() { return [...this.k.values()].sort((a, b) => this.tot(b) - this.tot(a) || a.ms.reduce((x, y) => x + y, 0) - b.ms.reduce((x, y) => x + y, 0)); }
   // Durante la búsqueda solo se cuenta quién ha contestado; las chinchetas se enseñan al cerrar
-  snap(all) { const n = this.now(); if (!all && !this.dirty && n - (this.ls || 0) < 1000) return null; this.ls = n; this.dirty = false; const s = { t: 's', T: n, i: this.i, ph: this.ph, from: this.from, until: this.until, k: [...this.k.values()].filter(e => e.ok || this.ph === 'show').map(e => e.id) }; if (this.ph === 'show') s.g = [...this.k.values()].filter(e => e.g).map(e => [e.id, ...e.g, Math.round(e.km[this.i] * 10) / 10]); return s; }
-  close() { const p = this.P; for (const e of this.k.values()) { if (!e.g && this.bots.has(e.id)) e.g = e.pg; while (e.km.length < this.i) { e.km.push(null); e.ms.push(LOOK); } e.km[this.i] = e.g ? km(...e.g, p.la, p.lo) : null; e.ms[this.i] = e.ok && e.at2 ? e.at2 - this.from : LOOK; } }
+  snap(all) { const n = this.now(); if (!all && !this.dirty && n - (this.ls || 0) < 1000) return null; this.ls = n; this.dirty = false; const s = { t: 's', T: n, i: this.i, ph: this.ph, from: this.from, until: this.until, k: [...this.k.values()].filter(e => e.ok || this.ph === 'show').map(e => e.id) }; if (this.ph === 'show') s.g = [...this.k.values()].filter(e => e.g).map(e => [e.id, ...e.g, +e.km[this.i].toFixed(this.dec ?? 1)]); return s; }
+  err(g, p) { return km(...g, p.la, p.lo); }
+  close() { const p = this.P; for (const e of this.k.values()) { if (!e.g && this.bots.has(e.id)) e.g = e.pg; while (e.km.length < this.i) { e.km.push(null); e.ms.push(this.look); } e.km[this.i] = e.g ? this.err(e.g, p) : null; e.ms[this.i] = e.ok && e.at2 ? e.at2 - this.from : this.look; } }
   over(now, live) {
     if (this.ph === 'look') {
       for (const id of this.bots) { const e = this.k.get(id); if (e && !e.ok && e.at && now > e.at) { e.g = e.pg; e.ok = true; e.at2 = now; this.dirty = true; } }
       const L = [...this.k.values()], hum = L.filter(e => !this.bots.has(e.id)), W = (hum.length ? hum : L).filter(e => !e.ok && (this.bots.has(e.id) || live(e.id)));
       if (now > this.from + 3000 && !W.length) this.until = Math.min(this.until, now + 900);
-      if (now >= this.until + (W.length ? 400 : 0)) { this.close(); this.ph = 'show'; this.from = now; this.until = now + SHOW; this.dirty = true; this.save?.(); }
-    } else if (now >= this.until) { if (this.i >= this.places.length - 1) return true; this.i++; this.ph = 'look'; this.from = now + 700; this.until = this.from + LOOK; for (const e of this.k.values()) { e.g = null; e.ok = false; e.at = e.at2 = 0; } this.plan(); this.dirty = true; this.save?.(); }
+      if (now >= this.until + (W.length ? 400 : 0)) { this.close(); this.ph = 'show'; this.from = now; this.until = now + this.constructor.SHOW; this.dirty = true; this.save?.(); }
+    } else if (now >= this.until) { if (this.i >= this.places.length - 1) return true; this.i++; this.ph = 'look'; this.from = now + 700; this.until = this.from + this.look; for (const e of this.k.values()) { e.g = null; e.ok = false; e.at = e.at2 = 0; } this.plan(); this.dirty = true; this.save?.(); }
     return false;
   }
   result() {
     if (this.ph === 'look' && [...this.k.values()].some(e => e.g)) this.close(); // si se corta a medias, cuenta lo marcado
     const V = e => e.km.filter(d => d != null), n = Math.max(1, ...[...this.k.values()].map(e => e.km.length)), pc = e => Math.round(this.tot(e) / (50 * n)), sm = a => a.reduce((x, y) => x + y, 0);
-    return { rows: this.order().map(e => ({ id: e.id, ok: V(e).length > 0, n: `${pc(e)} %`, txt: `${pc(e)} % de puntería`, dist: e.km.map(d => d == null ? 'sin marcar' : `${nf(d < 100 ? d : Math.round(d / 10) * 10)} km`) })), last: 'Que otro conduzca a la vuelta',
+    return { rows: this.order().map(e => ({ id: e.id, ok: V(e).length > 0, n: `${pc(e)} %`, txt: `${pc(e)} % de puntería`, dl: 'Error en cada sitio', dist: e.km.map(d => d == null ? 'sin marcar' : `${nf(d < 100 ? d : Math.round(d / 10) * 10)} km`) })), last: 'Que otro conduzca a la vuelta',
       pool: [['Chincheta de oro', 'Clavó # a menos de 100 km', e => V(e).filter(d => d < 100).length, 1, v => v === 1 ? 'un sitio' : `${v} sitios`], ['Brújula rota', 'Falló un sitio por # km', e => Math.round(Math.max(0, ...V(e))), 7000, nf], ['Taxista nato', 'Contestó en # segundos de media', e => V(e).length === n && n > 1 ? 60 - sm(e.ms) / n / 1000 : 0, 25, v => Math.round(60 - v)], ['Hasta el último segundo', 'Se lo pensó # segundos de media', e => V(e).length ? Math.round(sm(e.ms) / e.ms.length / 1000) : 0, 25], ['Kilómetros gratis', '# km de error entre todos los sitios', e => Math.round(sm(V(e))), 12000, nf]] };
   }
 }
