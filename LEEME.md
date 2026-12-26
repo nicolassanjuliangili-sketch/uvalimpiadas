@@ -32,7 +32,7 @@ En la barra de la tele, **Juego** elige entre alternar todos o quedarse con uno.
 
 Las fotos de lugares y de cosas son de Wikimedia Commons, Open Food Facts y Flickr, con licencia libre, y se descargan al jugar: hace falta internet. El autor y la licencia de cada una salen en pantalla.
 
-Las cosas y sus precios están en `src/shared/prices.js` y sus fotos en `src/shared/photos.js`, enlazadas por el nombre: si cambias un nombre, cámbialo en los dos. Lo que no tenga foto sale con dibujos. Cuando la foto no es del producto exacto se avisa con «Foto de ejemplo». En el móvil, tocar la foto la agranda.
+Las cosas y sus precios están en `src/shared/prices.js` y sus fotos en `src/shared/photos.js`, enlazadas por el nombre: si cambias un nombre, cámbialo en los dos. Lo que no tenga foto sale con dibujos. El detalle de cada cosa debe dejar claro qué se paga (cuántas personas, cuánto tiempo, qué incluye), y la unidad («al mes», «por persona») sale junto al precio. Cuando la foto no es del producto exacto se avisa con «Foto de ejemplo». En el móvil, tocar la foto la agranda.
 
 ## Controles de los karts
 

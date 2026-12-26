@@ -24,3 +24,5 @@
 .price .zoom{position:absolute;inset:0;z-index:12;background:rgba(9,26,21,.94);padding:24px 10px;display:grid;animation:zo .18s}.zoom .pic.ph{width:100%;height:100%}@keyframes zo{from{opacity:0}}
 .ptv .what:has(.ph){top:5.4rem}.ptv.show .what:has(.ph){top:4.4rem}.ptv .what .pic.ph{width:100%;height:24rem;flex:0 1 auto}.ptv .src .cr{font-weight:600;font-size:1.05rem;opacity:.75;max-width:26rem;text-align:center}.ptv.show .what .pic.ph{width:100%;height:15rem}.ptv .pic.ph small{font-size:1.15rem}.pv .pic.ph{width:24rem;height:17rem}
 @media (max-height:700px){.price .what:has(.ph) h2{font-size:21px}.price .what:has(.ph) p{font-size:14px}.price .what .pic.ph{margin-bottom:6px}.price:has(.what .ph) .keys button{height:42px}}
+.say{flex-wrap:wrap}.say .un{flex-basis:100%;text-align:right;font:800 14px/1 var(--body);margin:-14px 0 4px;color:#7a2a1c}.say .un:empty{display:none}.price .what p{text-wrap:balance;max-width:34em}
+.ptv .cost small{text-align:center}.ptv .cost small em{display:block;font:400 2.3rem/1.1 var(--disp);color:var(--uva);margin-top:.5rem}.ptv .what p{text-wrap:balance}
