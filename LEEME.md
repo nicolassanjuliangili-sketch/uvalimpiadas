@@ -30,7 +30,9 @@ En la barra de la tele, **Juego** elige entre alternar todos o quedarse con uno.
 
 **¿Cuánto cuesta?:** cinco precios por partida, uno de cada tipo (supermercado, calle, casa, cosas de la vida y, para cerrar, uno gordo como un piso o un coche). Se escribe el precio con el teclado y gana quien más se acerque; pasarse vale la mitad, y hasta un 1 % de error cuenta como clavado. Hay 35 segundos por precio. Primero sale siempre lo que no se ha visto, y el ordenador de la tele lo recuerda aunque abras otra sala. La práctica del móvil usa unas pocas cosas fijas para no destripar la partida.
 
-Las fotos de lugares son de Wikimedia Commons, con licencia libre, y se descargan al jugar: hace falta internet. El autor y la licencia de cada una salen al revelar el sitio.
+Las fotos de lugares y de cosas son de Wikimedia Commons, Open Food Facts y Flickr, con licencia libre, y se descargan al jugar: hace falta internet. El autor y la licencia de cada una salen en pantalla.
+
+Las cosas y sus precios están en `src/shared/prices.js` y sus fotos en `src/shared/photos.js`, enlazadas por el nombre: si cambias un nombre, cámbialo en los dos. Lo que no tenga foto sale con dibujos. Cuando la foto no es del producto exacto se avisa con «Foto de ejemplo». En el móvil, tocar la foto la agranda.
 
 ## Controles de los karts
 
