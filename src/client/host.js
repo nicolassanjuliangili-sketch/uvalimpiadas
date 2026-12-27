@@ -61,7 +61,7 @@ function introPrice() {
   const I = S.intro; if (set('intro', `<div class="mapw pv"></div><div><p class="rd">${S.dbl ? 'Gran final: puntos dobles' : 'Prueba ' + S.round}</p><h1>¿Cuánto cuesta?</h1><p class="tg">Gana quien tenga mejor ojo para los precios.</p><div class="its two">${PRICE.map(([a, b]) => `<div><span><b>${a}</b>${b}</span></div>`).join('')}</div><p class="cd"><span>Salimos en</span> <b></b></p></div>`)) { sfx('campana'); priceIntro($('.pv')); prePrice(I.places, 960); }
   tick(I);
 }
-const TRIVIA = [['Toca la respuesta', 'La pregunta sale en la tele y en el móvil'], ['Un toque y queda dicho', 'No se puede cambiar, y nadie ve lo que has dicho'], ['Diez preguntas', '20 segundos cada una, de fácil a difícil'], ['Gana quien más acierte', 'Si hay empate, quien haya acertado más deprisa']];
+const TRIVIA = [['Toca la respuesta', 'La pregunta sale en la tele y en el móvil'], ['Un toque y queda dicho', 'No se puede cambiar, y nadie ve lo que has dicho'], ['Diez preguntas', 'De cultura general, con 20 segundos para cada una'], ['Gana quien más acierte', 'Si hay empate, quien haya acertado más deprisa']];
 function introTrivia() {
   const I = S.intro; if (set('intro', `<div class="mapw pv"></div><div><p class="rd">${S.dbl ? 'Gran final: puntos dobles' : 'Prueba ' + S.round}</p><h1>Sabelotodo</h1><p class="tg">Diez preguntas para ver quién aprovechó la carrera.</p><div class="its two">${TRIVIA.map(([a, b]) => `<div><span><b>${a}</b>${b}</span></div>`).join('')}</div><p class="cd"><span>Salimos en</span> <b></b></p></div>`)) { sfx('campana'); triviaIntro($('.pv')); }
   tick(I);

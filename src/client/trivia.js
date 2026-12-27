@@ -1,8 +1,7 @@
 // Sabelotodo: partida del móvil, práctica y retransmisión en la tele
-import './trivia.css'; import { BYT, TriviaCore, pickDemoT, DEMO_T, orden, NIVEL } from '../shared/trivia.js';
+import './trivia.css'; import { BYT, TriviaCore, pickDemoT, DEMO_T, orden } from '../shared/trivia.js';
 import { colorOf, faceURL, el, esc } from './art.js'; import { sfx } from './audio.js';
 const buzz = p => { try { navigator.vibrate?.(p); } catch {} }, ABCD = ['A', 'B', 'C', 'D'];
-const dif = n => `<span class="dif" role="img" aria-label="Dificultad ${n} de 5">${[1, 2, 3, 4, 5].map(i => `<i${i <= n ? ' class="on"' : ''}></i>`).join('')}</span>`;
 const segs = ms => (ms / 1000).toFixed(1).replace('.', ',') + ' s';
 const opts = (t, seed, tag = 'button') => orden(t.k, seed).map((v, i) => `<${tag} class="op o${i}" data-v="${v}"><em>${ABCD[i]}</em><span>${esc(t.o[v])}</span></${tag}>`).join('');
 
@@ -23,7 +22,7 @@ export class TriviaView {
     if (m.ph === 'look' && m.k.includes(this.me)) this.sent = true; if (m.ph === 'look' && this.sent && this.lastPin?.i === m.i && !m.k.includes(this.me) && this.now() - (this.rs || 0) > 1500) { this.rs = this.now(); this.send(this.lastPin); }
     if (m.ph === 'show' && this.ph !== 'show' && m.g) this.reveal(m.g); this.label();
   }
-  next(i) { this.i = i; this.ph = 'look'; this.sent = false; this.mine = null; const t = this.T = BYT[this.race.places[i]]; this.root.classList.remove('show', 'told'); this.q('.rev').hidden = true; const a = this.q('.ask'); a.innerHTML = `<p>${dif(t.n)}${NIVEL[t.n]}</p><h2>${esc(t.q)}</h2>`; a.className = 'ask'; void a.offsetWidth; a.className = 'ask in'; this.q('.ops').innerHTML = opts(t, this.race.seed); this.root.querySelectorAll('.pips i').forEach((e, j) => { e.className = j === i ? 'on' : j < i ? (this.km[j] ? 'si' : 'was') : ''; }); }
+  next(i) { this.i = i; this.ph = 'look'; this.sent = false; this.mine = null; const t = this.T = BYT[this.race.places[i]]; this.root.classList.remove('show', 'told'); this.q('.rev').hidden = true; const a = this.q('.ask'); a.innerHTML = `<h2>${esc(t.q)}</h2>`; a.className = 'ask'; void a.offsetWidth; a.className = 'ask in'; this.q('.ops').innerHTML = opts(t, this.race.seed); this.root.querySelectorAll('.pips i').forEach((e, j) => { e.className = j === i ? 'on' : j < i ? (this.km[j] ? 'si' : 'was') : ''; }); }
   reveal(g) {
     this.ph = 'show'; const t = this.T, at = this.i, me = g.find(q => q[0] === this.me), ok = me?.[1] === 0; if (me) { this.mine = me[1]; this.sent = true; } this.km[at] = me ? ok : null; this.root.classList.add('show'); const ac = g.filter(q => q[1] === 0).sort((a, b) => a[2] - b[2]), first = ac[0]?.[0] === this.me && ac.length > 1, n = this.km.filter(Boolean).length;
     setTimeout(() => { if (this.dead || this.i !== at || this.ph !== 'show') return; this.root.classList.add('told'); for (const b of this.root.querySelectorAll('.op')) b.classList.add(b.dataset.v === '0' ? 'si' : 'no'); this.root.querySelectorAll('.pips i')[at].className = ok ? 'si' : 'was'; const r = this.q('.rev'); r.hidden = false; r.innerHTML = `${this.spect ? '' : `<h3 class="${ok ? 'top' : ''}">${ok ? first ? '¡Correcto, y antes que nadie!' : '¡Correcto!' : me ? 'No era esa' : 'Se acabó el tiempo'}</h3>`}<p>${esc(t.dato)}</p>${this.spect ? '' : `<small>Llevas ${n} de ${at + 1}</small>`}`; sfx(ok ? 'fin' : me ? 'hurt' : 'trap'); buzz(ok ? [60, 40, 120] : 40); }, 1300);
@@ -52,7 +51,7 @@ export class TriviaTV {
     if (m.t !== 's') return; this.from = m.from; this.until = m.until; if (m.i !== this.i) this.next(m.i);
     if (m.ph === 'look') { const k = new Set(m.k); let nw = false; for (const e of this.root.querySelectorAll('.wall2 img')) { const o = k.has(e.dataset.id); if (o && !e.classList.contains('ok')) nw = true; e.classList.toggle('ok', o); } if (nw) sfx('join'); } else if (this.ph !== 'show' && m.g) this.reveal(m.g);
   }
-  next(i) { const t = this.T = BYT[this.race.places[i]]; this.i = i; this.ph = 'look'; this.root.classList.remove('show', 'told'); for (const e of this.root.querySelectorAll('.wall2 img')) e.classList.remove('ok'); const a = this.q('.ask'); a.innerHTML = `<p>${dif(t.n)}${NIVEL[t.n]}</p><h2>${esc(t.q)}</h2>`; a.className = 'ask'; void a.offsetWidth; a.className = 'ask in'; this.q('.ops').innerHTML = opts(t, this.race.seed, 'div'); this.q('.dato').innerHTML = ''; const l = this.q('.lap'); l.hidden = false; l.textContent = `Pregunta ${i + 1} de ${this.race.places.length}`; }
+  next(i) { const t = this.T = BYT[this.race.places[i]]; this.i = i; this.ph = 'look'; this.root.classList.remove('show', 'told'); for (const e of this.root.querySelectorAll('.wall2 img')) e.classList.remove('ok'); const a = this.q('.ask'); a.innerHTML = `<h2>${esc(t.q)}</h2>`; a.className = 'ask'; void a.offsetWidth; a.className = 'ask in'; this.q('.ops').innerHTML = opts(t, this.race.seed, 'div'); this.q('.dato').innerHTML = ''; const l = this.q('.lap'); l.hidden = false; l.textContent = `Pregunta ${i + 1} de ${this.race.places.length}`; }
   // Primero se ve qué ha dicho cada uno; un redoble después, cuál era la buena
   reveal(g) {
     this.ph = 'show'; const at = this.i, t = this.T; this.root.classList.add('show'); let j = 0; for (const o of this.root.querySelectorAll('.op')) { const L = g.filter(q => String(q[1]) === o.dataset.v); o.insertAdjacentHTML('beforeend', `<div class="quien${L.length > 7 ? ' lot' : ''}">${L.map(q => `<img ${this.f0(q[0]).replace('style="', `style="--i:${j++};`)}>`).join('')}</div>`); } sfx('drum');
