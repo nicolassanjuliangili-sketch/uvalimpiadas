@@ -61,7 +61,7 @@ function introPrice() {
   const I = S.intro; if (set('intro', `<div class="mapw pv"></div><div><p class="rd">${S.dbl ? 'Gran final: puntos dobles' : 'Prueba ' + S.round}</p><h1>¿Cuánto cuesta?</h1><p class="tg">Gana quien tenga mejor ojo para los precios.</p><div class="its two">${PRICE.map(([a, b]) => `<div><span><b>${a}</b>${b}</span></div>`).join('')}</div><p class="cd"><span>Salimos en</span> <b></b></p></div>`)) { sfx('campana'); priceIntro($('.pv')); prePrice(I.places, 960); }
   tick(I);
 }
-const RUN = [['Desliza el dedo', 'A los lados cambias de carril, arriba saltas y abajo te agachas'], ['Ojo a las esquinas', 'Hay que deslizar hacia donde marca la flecha'], ['Coge cascabeles', 'Con la barra llena, vuelas en trineo por encima de todo'], ['90 segundos', 'Si te caes sigues corriendo. Gana quien llegue más lejos']];
+const RUN = [['Desliza el dedo', 'A los lados cambias de carril, arriba saltas y abajo te agachas'], ['Cada vez más deprisa', 'No hay tiempo límite: gana quien llegue más lejos'], ['Dos caídas y fuera', 'Si te caes, el Tió se acerca. Si repites antes de despistarlo, te atrapa'], ['Ayudas y trineo', 'El imán atrae cascabeles y el escudo aguanta un golpe. Con 40, vuelas']];
 function introRun() {
   const I = S.intro; if (set('intro', `<div class="mapw fv"><canvas></canvas></div><div><p class="rd">${S.dbl ? 'Gran final: puntos dobles' : 'Prueba ' + S.round}</p><h1>¡Que viene el Tió!</h1><p class="tg">Le habéis dado demasiados palos y ahora corre él.</p><div class="its two">${RUN.map(([a, b]) => `<div><span><b>${a}</b>${b}</span></div>`).join('')}</div><p class="cd"><span>Salimos en</span> <b></b></p></div>`)) { sfx('campana'); runIntro($('.fv canvas'), I.seed, S.players.filter(p => p.on), S.code); }
   tick(I);
