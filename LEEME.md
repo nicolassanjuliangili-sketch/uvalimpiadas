@@ -8,6 +8,8 @@ El repositorio está conectado a Cloudflare: cada cambio que llega a la rama `ma
 
 La dirección es del estilo `https://uvalimpiadas.TU-CUENTA.workers.dev`. Ábrela en el ordenador conectado a la tele.
 
+Para probar los juegos con un solo móvil, sin sala ni tele, añade `/solo` al final de la dirección. Se juega contra rivales de mentira y no cuenta para ninguna sala.
+
 Para publicar a mano desde el Terminal (Node 22 o posterior): `npm install`, `npx wrangler login` y `npm run publicar`.
 
 ## Hacer pruebas
