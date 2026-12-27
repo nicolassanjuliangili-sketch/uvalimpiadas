@@ -1,6 +1,6 @@
 # Uvalimpiadas
 
-Pruebas multijugador para Nochevieja: karts, vuelo entre botellas, una carrera navideña, adivinar lugares del mundo, acertar precios y una guerra de pintura por la escuela. La tele abre la sala, los invitados entran con el QR y ponen su mote.
+Pruebas multijugador para Nochevieja: karts, vuelo entre botellas, una carrera navideña, adivinar lugares del mundo, acertar precios, un concurso de preguntas y una guerra de pintura por la escuela. La tele abre la sala, los invitados entran con el QR y ponen su mote.
 
 ## Publicar en Cloudflare
 
@@ -33,6 +33,8 @@ En la barra de la tele, **Juego** elige entre alternar o quedarse con uno. Al al
 **¿Dónde estamos?:** cinco fotos en 360° de sitios reales. Se arrastra la foto para mirar alrededor, se toca el mapa y se confirma. Hay 45 segundos por sitio, o menos si ya ha contestado todo el mundo; si se acaba el tiempo, cuenta la última chincheta puesta. Cada sitio vale más cuanto menor es el error, y el resultado es el porcentaje de puntería. Los sitios no se repiten hasta que salen casi todos.
 
 **¿Cuánto cuesta?:** cinco precios por partida, uno de cada tipo (supermercado, calle, casa, cosas de la vida y, para cerrar, uno gordo como un piso o un coche). Se escribe el precio con el teclado y gana quien más se acerque; pasarse vale la mitad, y hasta un 1 % de error cuenta como clavado. Hay 35 segundos por precio. Primero sale siempre lo que no se ha visto, y el ordenador de la tele lo recuerda aunque abras otra sala. La práctica del móvil usa unas pocas cosas fijas para no destripar la partida.
+
+**Sabelotodo:** diez preguntas de cultura general con cuatro opciones, pensadas para gente de Catalunya de 25 a 30 años. Hay cinco niveles y salen dos de cada uno, de menos a más difícil: un 20 % fáciles, un 20 % difíciles y el resto por medio. 20 segundos por pregunta, un solo toque, y gana quien más acierte; a igualdad de aciertos, quien los haya acertado más deprisa. Primero sale lo que no se ha visto, como en los precios, y la práctica usa unas pocas preguntas fijas. Están en `src/shared/preguntas.js`: para añadir una, copia una línea.
 
 **Guerra de pintura:** tres minutos por las tres plantas de la escuela. Dos joysticks: el izquierdo anda y el derecho mira. Se dispara solo al apuntar a alguien o muy cerca; no hay botones de disparar ni de saltar. Cuatro bolas manchan a un rival, en la cabeza cuentan doble, y se vuelve a los 3 segundos. La vida se recupera tras 6 segundos sin recibir. Con equipos no hay fuego amigo. Se juega en vertical o en horizontal; en el ordenador, WASD, ratón y R.
 
@@ -82,6 +84,7 @@ Durante la carrera la barra de botones se esconde: mueve el ratón para verla. E
 - `src/shared/paint.js`: duración, vida y premios de la guerra de pintura. `src/client/paint.js`: mandos y ayuda al apuntar. `src/client/luz.js`: materiales, brillos, cielo y calle.
 - `src/shared/geo.js`: lugares, tiempo por sitio y puntuación. Para añadir uno, copia una línea de la lista con otra foto esférica (el doble de ancha que de alta) de Wikimedia Commons.
 - `src/shared/prices.js`: lista de precios, con su fuente. Para añadir algo, copia una línea y cambia nombre, detalle, icono, precio, grupo y fuente; si el icono es nuevo, ejecuta `tools/icons.mjs` (Fluent Emoji de Microsoft, licencia MIT).
+- `src/shared/trivia.js`: tiempo, reparto y desempate de Sabelotodo. `node test/trivia.mjs` revisa las preguntas y juega una partida con 20 invitados simulados.
 - `src/shared/price.js`: tiempo, puntuación y reparto de los precios.
 - `tools/world.mjs`: genera el mapa `public/world.json` (nombres de países y ciudades).
 - `src/client/art.js`: personajes, iconos y colores. `src/client/scene.js`: escenarios 3D.

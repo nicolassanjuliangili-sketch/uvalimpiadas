@@ -1,6 +1,6 @@
 import './base.css'; import './host.css'; import './geo.css'; import './price.css';
 import qrcode from 'qrcode-generator';
-import { Net, store } from './net.js'; import { drawMap, preload, takeReady, dropReady } from './race.js'; import { Ghosts } from './scene.js'; import { FlyTV, flyIntro } from './fly.js'; import { GeoTV, geoIntro, preGeo } from './geo.js'; import { PriceTV, priceIntro, prePrice } from './price.js'; import { PaintTV, paintIntro } from './paint.js'; import { RunTV, runIntro } from './run.js';
+import { Net, store } from './net.js'; import { drawMap, preload, takeReady, dropReady } from './race.js'; import { Ghosts } from './scene.js'; import { FlyTV, flyIntro } from './fly.js'; import { GeoTV, geoIntro, preGeo } from './geo.js'; import { PriceTV, priceIntro, prePrice } from './price.js'; import { PaintTV, paintIntro } from './paint.js'; import { RunTV, runIntro } from './run.js'; import { TriviaTV, triviaIntro } from './trivia.js';
 import { CIRCUITS, buildTrack, at, mod, EDGE } from '../shared/track.js'; import { BotDriver, RaceCore } from '../shared/core.js'; import { ITEMS } from '../shared/items.js';
 import { BUNCH, TEAMS, charSVG, uri, faceURL, colorOf, itemSVG, el, esc, fmt } from './art.js'; import { audioOn, sfx, song, setMute, isMuted } from './audio.js';
 
@@ -12,7 +12,7 @@ const P = id => S.players.find(p => p.id === id) || { id, name: '—', n: 0, av:
 const face = (p, st = '') => `<img class="face" style="--c:${colorOf(p)};${st}" src="${faceURL(p, S.code)}" alt="" data-av="${p.av}">`;
 const cmd = (c, o = {}) => net?.send({ t: 'cmd', c, ...o });
 
-const SONGS = { vuelo: 'fly', geo: 'geo', precio: 'price', pintura: 'paint', tio: 'tio' };
+const SONGS = { vuelo: 'fly', geo: 'geo', precio: 'price', pintura: 'paint', tio: 'tio', trivia: 'trivia' };
 
 // ---------- Portada ----------
 function cover(msg = '') {
@@ -24,7 +24,7 @@ function enter() { net = new Net(room.code, '?host=' + room.token, onMsg); try {
 function onMsg(m) {
   if (m.t === 'open') $('#off').hidden = true; else if (m.t === 'down') { if (m.n > 1) $('#off').hidden = false; }
   else if (m.t === 'state') { const first = !S; S = m; const ids = new Set(m.players.map(p => p.id)); if (!first) for (const p of m.players) if (!known.has(p.id) && !p.bot) sfx('join'); known = ids; if (tv && S.phase !== 'race') { tv.destroy(); tv = null; race = null; } if (S.phase !== 'intro' && S.phase !== 'race') dropReady(); render(); }
-  else if (m.t === 'race') { race = m; if (m.places) { const v = (store.get('vistos') || []).filter(k => !m.places.includes(k)); store.set('vistos', [...v, ...m.places].slice(-240)); } if (tv) { tv.destroy(); tv = null; } const V = { vuelo: FlyTV, geo: GeoTV, precio: PriceTV, pintura: PaintTV, tio: RunTV }[race.game]; tv = V ? new V(race, { P, now: () => net.now(), send: m => net.send(m), code: S.code, before: $('#bar') }) : new TV(race); if (V) song(SONGS[race.game]); screen = 'race'; }
+  else if (m.t === 'race') { race = m; if (m.places) { const v = (store.get('vistos') || []).filter(k => !m.places.includes(k)); store.set('vistos', [...v, ...m.places].slice(-380)); } if (tv) { tv.destroy(); tv = null; } const V = { vuelo: FlyTV, geo: GeoTV, precio: PriceTV, pintura: PaintTV, tio: RunTV, trivia: TriviaTV }[race.game]; tv = V ? new V(race, { P, now: () => net.now(), send: m => net.send(m), code: S.code, before: $('#bar') }) : new TV(race); if (V) song(SONGS[race.game]); screen = 'race'; }
   else if (m.t === 'kicked' || m.t === 'nope') {} else if (tv) tv.msg(m);
 }
 
@@ -38,7 +38,7 @@ function set(name, html) { const isNew = screen !== name; if (isNew || set.h !==
 const link = () => `${location.origin}/j?${S.code}`;
 function qrSVG(t) { const q = qrcode(0, 'M'); q.addData(t); q.make(); const n = q.getModuleCount(); let d = ''; for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) d += `M${c} ${r}h1v1h-1z`; return `<svg viewBox="-3 -3 ${n + 6} ${n + 6}" shape-rendering="crispEdges"><path d="${d}" fill="#0e2a22"/></svg>`; }
 function lobby() {
-  const ps = S.players.filter(p => !p.bot), n = ps.length, bots = S.set.bots, sz = n <= 6 ? 8.6 : n <= 12 ? 6.8 : n <= 20 ? 5.4 : 4.3;
+  const ps = S.players.filter(p => !p.bot), n = ps.length, bots = S.set.bots, sz = n <= 6 ? 8.6 : n <= 12 ? 6.8 : n <= 15 ? 5.4 : n <= 20 ? 4.6 : 4;
   const tn = S.set.teams, mx = tn ? Math.ceil(n / tn) : 0, tz = tn === 2 ? (mx <= 9 ? 5 : 3.6) : tn === 3 ? (mx <= 6 ? 4.4 : 2.7) : mx <= 6 ? 3.1 : 2.4;
   const wall = S.set.teams ? `<div class="tw" style="--n:${S.set.teams}">${TEAMS.slice(0, S.set.teams).map((t, i) => `<div style="--t:${t.c}"><h3>${t.name}</h3><div class="wall" style="--z:${tz}rem">${ps.filter(p => p.team === i).map(who).join('')}</div></div>`).join('')}</div>` : `<div class="wall" style="--z:${sz}rem">${ps.map(who).join('')}</div>`;
   if (screen !== 'lobby') { set('lobby', `<section class="qr">${qrSVG(link())}<h2>Escanea y juega</h2><p>${esc(location.host)}/j<br>Código <b>${S.code}</b></p></section><section class="who"><header><div class="logo">${BUNCH}</div><div><h1>Uvalimpiadas</h1><p class="cnt"></p></div></header><div class="ws"></div></section>`); }
@@ -61,6 +61,11 @@ function introPrice() {
   const I = S.intro; if (set('intro', `<div class="mapw pv"></div><div><p class="rd">${S.dbl ? 'Gran final: puntos dobles' : 'Prueba ' + S.round}</p><h1>¿Cuánto cuesta?</h1><p class="tg">Gana quien tenga mejor ojo para los precios.</p><div class="its two">${PRICE.map(([a, b]) => `<div><span><b>${a}</b>${b}</span></div>`).join('')}</div><p class="cd"><span>Salimos en</span> <b></b></p></div>`)) { sfx('campana'); priceIntro($('.pv')); prePrice(I.places, 960); }
   tick(I);
 }
+const TRIVIA = [['Toca la respuesta', 'La pregunta sale en la tele y en el móvil'], ['Un toque y queda dicho', 'No se puede cambiar, y nadie ve lo que has dicho'], ['Diez preguntas', '20 segundos cada una, de fácil a difícil'], ['Gana quien más acierte', 'Si hay empate, quien haya acertado más deprisa']];
+function introTrivia() {
+  const I = S.intro; if (set('intro', `<div class="mapw pv"></div><div><p class="rd">${S.dbl ? 'Gran final: puntos dobles' : 'Prueba ' + S.round}</p><h1>Sabelotodo</h1><p class="tg">Diez preguntas para ver quién aprovechó la carrera.</p><div class="its two">${TRIVIA.map(([a, b]) => `<div><span><b>${a}</b>${b}</span></div>`).join('')}</div><p class="cd"><span>Salimos en</span> <b></b></p></div>`)) { sfx('campana'); triviaIntro($('.pv')); }
+  tick(I);
+}
 const RUN = [['Desliza el dedo', 'A los lados cambias de carril, arriba saltas y abajo te agachas'], ['Cada vez más deprisa', 'No hay tiempo límite: gana quien llegue más lejos'], ['Un choque y fuera', 'No hay segundas oportunidades: si te estampas, el Tió te atrapa'], ['Ayudas y trineo', 'El imán atrae los cascabeles. Con 40, vuelas en trineo por encima de todo']];
 function introRun() {
   const I = S.intro; if (set('intro', `<div class="mapw fv"><canvas></canvas></div><div><p class="rd">${S.dbl ? 'Gran final: puntos dobles' : 'Prueba ' + S.round}</p><h1>¡Que viene el Tió!</h1><p class="tg">Le habéis dado demasiados palos y ahora corre él.</p><div class="its two">${RUN.map(([a, b]) => `<div><span><b>${a}</b>${b}</span></div>`).join('')}</div><p class="cd"><span>Salimos en</span> <b></b></p></div>`)) { sfx('campana'); runIntro($('.fv canvas'), I.seed, S.players.filter(p => p.on), S.code); }
@@ -73,12 +78,12 @@ function introPaint() {
 }
 const tick = I => { clearInterval(intro.t); const u = () => { const b = $('.cd b'); if (!b || S.phase !== 'intro') return clearInterval(intro.t); b.textContent = Math.max(0, Math.ceil((I.until - net.now()) / 1000)); }; intro.t = setInterval(u, 200); u(); };
 function intro() {
-  if (S.intro.game === 'vuelo') return introFly(); if (S.intro.game === 'geo') return introGeo(); if (S.intro.game === 'precio') return introPrice(); if (S.intro.game === 'pintura') return introPaint(); if (S.intro.game === 'tio') return introRun();
+  if (S.intro.game === 'vuelo') return introFly(); if (S.intro.game === 'geo') return introGeo(); if (S.intro.game === 'precio') return introPrice(); if (S.intro.game === 'pintura') return introPaint(); if (S.intro.game === 'tio') return introRun(); if (S.intro.game === 'trivia') return introTrivia();
   const I = S.intro, c = CIRCUITS.find(q => q.id === I.circuit); if (set('intro', `<div class="mapw"><canvas width="900" height="900"></canvas></div><div><p class="rd">${S.dbl ? 'Gran final: puntos dobles' : 'Prueba ' + S.round}</p><h1>${c.name}${I.mirror ? ' al revés' : ''}</h1><p class="tg">${c.tag}. ${I.laps} ${I.laps === 1 ? 'vuelta' : 'vueltas'}.</p><div class="its">${Object.entries(ITEMS).map(([k, v]) => `<div><i class="${v.kind}">${itemSVG(k)}</i><span><b>${v.verb}</b>${v.hint}</span></div>`).join('')}</div><p class="cd"><span>Salimos en</span> <b></b></p></div>`)) { drawMap($('.mapw canvas'), buildTrack(I.circuit, I.mirror), []); sfx('campana'); setTimeout(() => { if (S.phase === 'intro') preload(I, S.code, true); }, 700); }
   tick(I);
 }
 function results() {
-  const R = S.results, c = CIRCUITS.find(q => q.id === R.circuit), where = c ? 'en ' + c.name.replace(/^(Avenida|Puerto|Muelle)/, m => ({ Avenida: 'la Avenida', Puerto: 'el Puerto', Muelle: 'el Muelle' }[m])) : R.game === 'pintura' || R.game === 'tio' ? `con ${R.rows[0]?.txt || ''}` : R.game === 'geo' || R.game === 'precio' ? `con un ${R.rows[0]?.txt || ''}` : `el vuelo con ${R.rows[0]?.txt || ''}`, two = R.rows.length > 10;
+  const R = S.results, c = CIRCUITS.find(q => q.id === R.circuit), where = c ? 'en ' + c.name.replace(/^(Avenida|Puerto|Muelle)/, m => ({ Avenida: 'la Avenida', Puerto: 'el Puerto', Muelle: 'el Muelle' }[m])) : R.game === 'pintura' || R.game === 'tio' || R.game === 'trivia' ? `con ${R.rows[0]?.txt || ''}` : R.game === 'geo' || R.game === 'precio' ? `con un ${R.rows[0]?.txt || ''}` : `el vuelo con ${R.rows[0]?.txt || ''}`, two = R.rows.length > 10;
   if (set('results', `<section><h1>${esc(P(R.rows[0]?.id).name)} gana ${where}</h1><ol class="${two ? 'two' : ''}" style="--r:${two ? Math.ceil(R.rows.length / 2) : R.rows.length};--rh:${Math.min(3.7, 27 / (two ? Math.ceil(R.rows.length / 2) : R.rows.length) - .5).toFixed(2)}rem">${R.rows.map((r, i) => { const p = P(r.id); return `<li style="--i:${i}"><span class="n">${r.pos}</span>${face(p)}<b>${esc(p.name)}</b><span class="t">${r.n ?? r.txt ?? (r.ms ? fmt(r.ms) : r.pct + ' %')}</span><span class="g">${p.bot ? 'bot' : '+' + r.gain}</span></li>`; }).join('')}</ol></section><aside><h2>Premios especiales</h2>${R.fast ? `<div class="aw" style="--i:0">${face(P(R.fast.id))}<div><b>Vuelta rápida</b><span>${esc(P(R.fast.id).name)}, ${fmt(R.fast.ms)}</span></div></div>` : ''}${R.awards.map((a, i) => `<div class="aw" style="--i:${i + 1}">${face(P(a.id))}<div><b>${esc(a.title)}</b><span>${esc(P(a.id).name)}. ${esc(a.why)}</span></div></div>`).join('')}${!R.fast && !R.awards.length ? '<p>Hoy nadie ha hecho méritos.</p>' : ''}</aside>`)) sfx('fin');
 }
 const table = () => S.players.filter(p => !p.bot).sort((a, b) => b.pts - a.pts || b.wins - a.wins);
@@ -111,7 +116,7 @@ const sel = (k, l, o) => `<label>${l}<select data-s="${k}">${o.map(([v, t]) => `
 function bar() {
   const ph = S.phase, any = S.players.some(p => p.on), main = { lobby: ['race', S.round ? 'Siguiente prueba' : 'Empezar'], intro: ['skip', 'Salir ya'], results: ['next', 'Ver clasificación'], ranking: ['race', 'Siguiente prueba'], podium: ['reset', 'Nuevas olimpiadas'], race: ['stop', 'Terminar prueba'] }[ph];
   const h = `<button class="btn main" data-c="${main[0]}"${ph === 'lobby' && !any ? ' disabled' : ''}>${main[1]}</button>${ph === 'ranking' ? '<button class="btn gold" data-c="final">Gran final x2</button><button class="btn alt" data-c="podium">Podio</button>' : ''}${ph === 'ranking' || ph === 'podium' ? '<button class="btn alt" data-c="lobby">Sala y QR</button>' : ''}${ph === 'lobby' && S.round ? '<button class="btn alt" data-c="stop">Clasificación</button>' : ''}
-    ${ph === 'lobby' || ph === 'ranking' ? sel('game', 'Juego', [['azar', 'Alternar'], ['kart', 'Karts'], ['vuelo', 'Vuelo'], ['tio', '¡Que viene el Tió!'], ['geo', '¿Dónde estamos?'], ['precio', '¿Cuánto cuesta?'], ['pintura', 'Guerra de pintura']]) + (ph === 'lobby' ? sel('teams', 'Equipos', [[0, 'No'], [2, '2'], [3, '3'], [4, '4']]) : '') + (ph === 'lobby' && S.set.teams ? '<button class="btn alt" data-c="mix">Mezclar</button>' : '') + '<button class="btn alt" data-u="test">Ajustes y pruebas</button>' : ''}
+    ${ph === 'lobby' || ph === 'ranking' ? sel('game', 'Juego', [['azar', 'Alternar'], ['kart', 'Karts'], ['vuelo', 'Vuelo'], ['tio', '¡Que viene el Tió!'], ['geo', '¿Dónde estamos?'], ['precio', '¿Cuánto cuesta?'], ['trivia', 'Sabelotodo'], ['pintura', 'Guerra de pintura']]) + (ph === 'lobby' ? sel('teams', 'Equipos', [[0, 'No'], [2, '2'], [3, '3'], [4, '4']]) : '') + (ph === 'lobby' && S.set.teams ? '<button class="btn alt" data-c="mix">Mezclar</button>' : '') + '<button class="btn alt" data-u="test">Ajustes y pruebas</button>' : ''}
     <span class="sp"></span><button class="btn alt" data-u="mid">${S.mid ? 'Volver al juego' : 'Campanadas'}</button><button class="btn alt" data-u="mute">${isMuted() ? 'Sin sonido' : 'Sonido'}</button><button class="btn alt" data-u="full">Ampliar</button>`;
   const b = $('#bar'); if (b.h !== h) { b.h = h; b.innerHTML = h; } b.classList.toggle('ghost', ph === 'race' || ph === 'intro' || S.mid);
 }
