@@ -1,10 +1,10 @@
 import { DurableObject } from 'cloudflare:workers';
 import { RaceCore } from '../shared/core.js';
-import { FlyCore } from '../shared/fly.js'; import { PaintCore } from '../shared/paint.js';
+import { FlyCore } from '../shared/fly.js'; import { RunCore } from '../shared/run.js'; import { PaintCore } from '../shared/paint.js';
 import { GeoCore, pick, fresh } from '../shared/geo.js'; import { PriceCore, pickP, startP } from '../shared/price.js';
 import { CIRCUITS } from '../shared/track.js';
 
-const DAY = 864e5, MAX = 40, INTRO = 15000, COUNT = 5500, GAMES = ['kart', 'vuelo', 'geo', 'precio'], LAST = 'pintura';
+const DAY = 864e5, MAX = 40, INTRO = 15000, COUNT = 5500, GAMES = ['kart', 'vuelo', 'geo', 'precio', 'tio'], LAST = 'pintura';
 const id8 = () => crypto.randomUUID().replace(/-/g, '').slice(0, 10);
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const BOTS = ['Rodolfo', 'Paquita', 'Turbo', 'Maruja', 'Chispas', 'Curro', 'Lola', 'Bigotes', 'Nuri', 'Tomate', 'Pepa', 'Rayo'];
@@ -175,7 +175,7 @@ export class Room extends DurableObject {
   }
   mk() {
     const S = this.S, r = S.race;
-    const o = { ids: r.ids, bots: r.ids.filter(i => S.players[i]?.bot), seed: r.seed, circuit: r.circuit, mirror: r.mirror, laps: r.laps, startAt: r.startAt, now: () => Date.now(), emit: m => this.all(m), places: r.places, team: id => S.players[id]?.team ?? -1, keep: r.keep, save: () => { r.keep = this.core.dump(); this.save(); } }; this.core = new ({ vuelo: FlyCore, geo: GeoCore, precio: PriceCore, pintura: PaintCore }[r.game] || RaceCore)(o);
+    const o = { ids: r.ids, bots: r.ids.filter(i => S.players[i]?.bot), seed: r.seed, circuit: r.circuit, mirror: r.mirror, laps: r.laps, startAt: r.startAt, now: () => Date.now(), emit: m => this.all(m), places: r.places, team: id => S.players[id]?.team ?? -1, keep: r.keep, save: () => { r.keep = this.core.dump(); this.save(); } }; this.core = new ({ vuelo: FlyCore, geo: GeoCore, precio: PriceCore, pintura: PaintCore, tio: RunCore }[r.game] || RaceCore)(o);
     clearInterval(this.iv); this.iv = setInterval(() => this.tick(), 100);
   }
   resume() { this.mk(); this.grace = Date.now() + 6000; }

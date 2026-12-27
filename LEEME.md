@@ -1,6 +1,6 @@
 # Uvalimpiadas
 
-Pruebas multijugador para Nochevieja: karts, vuelo entre botellas, adivinar lugares del mundo, acertar precios y una guerra de pintura por la escuela. La tele abre la sala, los invitados entran con el QR y ponen su mote.
+Pruebas multijugador para Nochevieja: karts, vuelo entre botellas, una carrera navideña, adivinar lugares del mundo, acertar precios y una guerra de pintura por la escuela. La tele abre la sala, los invitados entran con el QR y ponen su mote.
 
 ## Publicar en Cloudflare
 
@@ -27,6 +27,8 @@ Sin publicar: `npm run probar` y abre http://localhost:8787 en el ordenador. Con
 En la barra de la tele, **Juego** elige entre alternar o quedarse con uno. Al alternar, la guerra de pintura se guarda para la gran final. Los puntos se suman entre todos.
 
 **Vuelo entre botellas:** cada toque te sube. Hay 3 intentos y dos minutos; cada obstáculo superado es un punto y solo cuenta el mejor intento. A igualdad de obstáculos, gana quien llegó más lejos.
+
+**¡Que viene el Tió!:** 90 segundos corriendo por un pueblo navideño de tres carriles, el mismo recorrido para todo el mundo. Se desliza el dedo: a los lados cambia de carril, arriba salta, abajo se agacha, y en las esquinas hay que deslizar hacia la flecha. Se puede correr por el techo de los trenes subiendo por las rampas. Con 40 cascabeles se vuela en trineo; el imán los atrae y la bola de nieve aguanta un golpe. Quien se cae pierde unos segundos y sigue: gana quien llegue más lejos. En el ordenador, flechas.
 
 **¿Dónde estamos?:** cinco fotos en 360° de sitios reales. Se arrastra la foto para mirar alrededor, se toca el mapa y se confirma. Hay 45 segundos por sitio, o menos si ya ha contestado todo el mundo; si se acaba el tiempo, cuenta la última chincheta puesta. Cada sitio vale más cuanto menor es el error, y el resultado es el porcentaje de puntería. Los sitios no se repiten hasta que salen casi todos.
 
@@ -76,6 +78,7 @@ Durante la carrera la barra de botones se esconde: mueve el ratón para verla. E
 
 - `src/shared/track.js`: circuitos. `src/shared/items.js`: objetos y probabilidades. `src/shared/kart.js`: velocidad y manejo.
 - `src/shared/fly.js`: dificultad del vuelo (intentos, tiempo, huecos, velocidad).
+- `src/shared/run.js`: duración, velocidad, obstáculos y recorrido del Tió. `src/client/runworld.js`: su mundo, pieza a pieza. `node test/run.mjs` comprueba que siempre haya paso y `node test/tio.mjs` juega una carrera con 20 invitados simulados.
 - `src/shared/paint.js`: duración, vida y premios de la guerra de pintura. `src/client/paint.js`: mandos y ayuda al apuntar. `src/client/luz.js`: materiales, brillos, cielo y calle.
 - `src/shared/geo.js`: lugares, tiempo por sitio y puntuación. Para añadir uno, copia una línea de la lista con otra foto esférica (el doble de ancha que de alta) de Wikimedia Commons.
 - `src/shared/prices.js`: lista de precios, con su fuente. Para añadir algo, copia una línea y cambia nombre, detalle, icono, precio, grupo y fuente; si el icono es nuevo, ejecuta `tools/icons.mjs` (Fluent Emoji de Microsoft, licencia MIT).
