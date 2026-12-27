@@ -1,6 +1,6 @@
 # Uvalimpiadas
 
-Pruebas multijugador para Nochevieja: karts, vuelo entre botellas, adivinar lugares del mundo y acertar precios. La tele abre la sala, los invitados entran con el QR y ponen su mote.
+Pruebas multijugador para Nochevieja: karts, vuelo entre botellas, adivinar lugares del mundo, acertar precios y una guerra de pintura por la escuela. La tele abre la sala, los invitados entran con el QR y ponen su mote.
 
 ## Publicar en Cloudflare
 
@@ -24,13 +24,17 @@ Sin publicar: `npm run probar` y abre http://localhost:8787 en el ordenador. Con
 
 ## Los juegos
 
-En la barra de la tele, **Juego** elige entre alternar todos o quedarse con uno. Los puntos se suman entre todos.
+En la barra de la tele, **Juego** elige entre alternar o quedarse con uno. Al alternar, la guerra de pintura se guarda para la gran final. Los puntos se suman entre todos.
 
 **Vuelo entre botellas:** cada toque te sube. Hay 3 intentos y dos minutos; cada obstáculo superado es un punto y solo cuenta el mejor intento. A igualdad de obstáculos, gana quien llegó más lejos.
 
 **¿Dónde estamos?:** cinco fotos en 360° de sitios reales. Se arrastra la foto para mirar alrededor, se toca el mapa y se confirma. Hay 45 segundos por sitio, o menos si ya ha contestado todo el mundo; si se acaba el tiempo, cuenta la última chincheta puesta. Cada sitio vale más cuanto menor es el error, y el resultado es el porcentaje de puntería. Los sitios no se repiten hasta que salen casi todos.
 
 **¿Cuánto cuesta?:** cinco precios por partida, uno de cada tipo (supermercado, calle, casa, cosas de la vida y, para cerrar, uno gordo como un piso o un coche). Se escribe el precio con el teclado y gana quien más se acerque; pasarse vale la mitad, y hasta un 1 % de error cuenta como clavado. Hay 35 segundos por precio. Primero sale siempre lo que no se ha visto, y el ordenador de la tele lo recuerda aunque abras otra sala. La práctica del móvil usa unas pocas cosas fijas para no destripar la partida.
+
+**Guerra de pintura:** tres minutos por las tres plantas de la escuela. Pulgar izquierdo para andar y derecho para mirar; se dispara solo al apuntar a alguien, y también con el botón de la gota. Cuatro bolas manchan a un rival, en la cabeza cuentan doble, y se vuelve a los 3 segundos. La vida se recupera tras 6 segundos sin recibir. Con equipos no hay fuego amigo. Se juega en vertical o en horizontal; en el ordenador, WASD, ratón, espacio y R.
+
+El edificio sale del editor de planos: `node tools/escuela.mjs CARPETA` lo copia (solo medidas y nombres de sala) y después hay que ejecutar `npm run montar`. Con la sala local en marcha, `node test/paint.mjs` juega una partida con 20 invitados simulados.
 
 Las fotos de lugares y de cosas son de Wikimedia Commons, Open Food Facts y Flickr, con licencia libre, y se descargan al jugar: hace falta internet. El autor y la licencia de cada una salen en pantalla.
 
@@ -72,6 +76,7 @@ Durante la carrera la barra de botones se esconde: mueve el ratón para verla. E
 
 - `src/shared/track.js`: circuitos. `src/shared/items.js`: objetos y probabilidades. `src/shared/kart.js`: velocidad y manejo.
 - `src/shared/fly.js`: dificultad del vuelo (intentos, tiempo, huecos, velocidad).
+- `src/shared/paint.js`: duración, vida y premios de la guerra de pintura. `src/client/paint.js`: mandos y ayuda al apuntar.
 - `src/shared/geo.js`: lugares, tiempo por sitio y puntuación. Para añadir uno, copia una línea de la lista con otra foto esférica (el doble de ancha que de alta) de Wikimedia Commons.
 - `src/shared/prices.js`: lista de precios, con su fuente. Para añadir algo, copia una línea y cambia nombre, detalle, icono, precio, grupo y fuente; si el icono es nuevo, ejecuta `tools/icons.mjs` (Fluent Emoji de Microsoft, licencia MIT).
 - `src/shared/price.js`: tiempo, puntuación y reparto de los precios.

@@ -1,6 +1,6 @@
 import './base.css'; import './host.css'; import './geo.css'; import './price.css';
 import qrcode from 'qrcode-generator';
-import { Net, store } from './net.js'; import { drawMap, preload, takeReady, dropReady } from './race.js'; import { Ghosts } from './scene.js'; import { FlyTV, flyIntro } from './fly.js'; import { GeoTV, geoIntro, preGeo } from './geo.js'; import { PriceTV, priceIntro, prePrice } from './price.js';
+import { Net, store } from './net.js'; import { drawMap, preload, takeReady, dropReady } from './race.js'; import { Ghosts } from './scene.js'; import { FlyTV, flyIntro } from './fly.js'; import { GeoTV, geoIntro, preGeo } from './geo.js'; import { PriceTV, priceIntro, prePrice } from './price.js'; import { PaintTV, paintIntro } from './paint.js';
 import { CIRCUITS, buildTrack, at, mod, EDGE } from '../shared/track.js'; import { BotDriver, RaceCore } from '../shared/core.js'; import { ITEMS } from '../shared/items.js';
 import { BUNCH, TEAMS, charSVG, uri, faceURL, colorOf, itemSVG, el, esc, fmt } from './art.js'; import { audioOn, sfx, song, setMute, isMuted } from './audio.js';
 
@@ -12,7 +12,7 @@ const P = id => S.players.find(p => p.id === id) || { id, name: '—', n: 0, av:
 const face = (p, st = '') => `<img class="face" style="--c:${colorOf(p)};${st}" src="${faceURL(p, S.code)}" alt="" data-av="${p.av}">`;
 const cmd = (c, o = {}) => net?.send({ t: 'cmd', c, ...o });
 
-const SONGS = { vuelo: 'fly', geo: 'geo', precio: 'price' };
+const SONGS = { vuelo: 'fly', geo: 'geo', precio: 'price', pintura: 'paint' };
 
 // ---------- Portada ----------
 function cover(msg = '') {
@@ -24,7 +24,7 @@ function enter() { net = new Net(room.code, '?host=' + room.token, onMsg); try {
 function onMsg(m) {
   if (m.t === 'open') $('#off').hidden = true; else if (m.t === 'down') { if (m.n > 1) $('#off').hidden = false; }
   else if (m.t === 'state') { const first = !S; S = m; const ids = new Set(m.players.map(p => p.id)); if (!first) for (const p of m.players) if (!known.has(p.id) && !p.bot) sfx('join'); known = ids; if (tv && S.phase !== 'race') { tv.destroy(); tv = null; race = null; } if (S.phase !== 'intro' && S.phase !== 'race') dropReady(); render(); }
-  else if (m.t === 'race') { race = m; if (m.places) { const v = (store.get('vistos') || []).filter(k => !m.places.includes(k)); store.set('vistos', [...v, ...m.places].slice(-240)); } if (tv) { tv.destroy(); tv = null; } const V = { vuelo: FlyTV, geo: GeoTV, precio: PriceTV }[race.game]; tv = V ? new V(race, { P, now: () => net.now(), send: m => net.send(m), code: S.code, before: $('#bar') }) : new TV(race); if (V) song(SONGS[race.game]); screen = 'race'; }
+  else if (m.t === 'race') { race = m; if (m.places) { const v = (store.get('vistos') || []).filter(k => !m.places.includes(k)); store.set('vistos', [...v, ...m.places].slice(-240)); } if (tv) { tv.destroy(); tv = null; } const V = { vuelo: FlyTV, geo: GeoTV, precio: PriceTV, pintura: PaintTV }[race.game]; tv = V ? new V(race, { P, now: () => net.now(), send: m => net.send(m), code: S.code, before: $('#bar') }) : new TV(race); if (V) song(SONGS[race.game]); screen = 'race'; }
   else if (m.t === 'kicked' || m.t === 'nope') {} else if (tv) tv.msg(m);
 }
 
@@ -61,14 +61,19 @@ function introPrice() {
   const I = S.intro; if (set('intro', `<div class="mapw pv"></div><div><p class="rd">${S.dbl ? 'Gran final: puntos dobles' : 'Prueba ' + S.round}</p><h1>¿Cuánto cuesta?</h1><p class="tg">Gana quien tenga mejor ojo para los precios.</p><div class="its two">${PRICE.map(([a, b]) => `<div><span><b>${a}</b>${b}</span></div>`).join('')}</div><p class="cd"><span>Salimos en</span> <b></b></p></div>`)) { sfx('campana'); priceIntro($('.pv')); prePrice(I.places, 960); }
   tick(I);
 }
+const PAINT = [['Muévete y apunta', 'Joystick a la izquierda; a la derecha, arrastra para mirar'], ['Dispara solo', 'En cuanto tienes a alguien en el punto de mira'], ['Cuatro bolas y a la ducha', 'En la cabeza cuentan doble. Vuelves a los 3 segundos'], ['Tres minutos', 'Gana quien manche a más gente']];
+function introPaint() {
+  const I = S.intro; if (set('intro', `<div class="mapw fv"><canvas></canvas></div><div><p class="rd">${S.dbl ? 'Gran final: puntos dobles' : 'Prueba ' + S.round}</p><h1>Guerra de pintura</h1><p class="tg">Tres plantas, un patio y nadie vigilando el pasillo.</p><div class="its two">${PAINT.map(([a, b]) => `<div><span><b>${a}</b>${b}</span></div>`).join('')}</div><p class="cd"><span>Salimos en</span> <b></b></p></div>`)) { sfx('campana'); paintIntro($('.fv canvas'), S.players.filter(p => p.on), S.code); }
+  tick(I);
+}
 const tick = I => { clearInterval(intro.t); const u = () => { const b = $('.cd b'); if (!b || S.phase !== 'intro') return clearInterval(intro.t); b.textContent = Math.max(0, Math.ceil((I.until - net.now()) / 1000)); }; intro.t = setInterval(u, 200); u(); };
 function intro() {
-  if (S.intro.game === 'vuelo') return introFly(); if (S.intro.game === 'geo') return introGeo(); if (S.intro.game === 'precio') return introPrice();
+  if (S.intro.game === 'vuelo') return introFly(); if (S.intro.game === 'geo') return introGeo(); if (S.intro.game === 'precio') return introPrice(); if (S.intro.game === 'pintura') return introPaint();
   const I = S.intro, c = CIRCUITS.find(q => q.id === I.circuit); if (set('intro', `<div class="mapw"><canvas width="900" height="900"></canvas></div><div><p class="rd">${S.dbl ? 'Gran final: puntos dobles' : 'Prueba ' + S.round}</p><h1>${c.name}${I.mirror ? ' al revés' : ''}</h1><p class="tg">${c.tag}. ${I.laps} ${I.laps === 1 ? 'vuelta' : 'vueltas'}.</p><div class="its">${Object.entries(ITEMS).map(([k, v]) => `<div><i class="${v.kind}">${itemSVG(k)}</i><span><b>${v.verb}</b>${v.hint}</span></div>`).join('')}</div><p class="cd"><span>Salimos en</span> <b></b></p></div>`)) { drawMap($('.mapw canvas'), buildTrack(I.circuit, I.mirror), []); sfx('campana'); setTimeout(() => { if (S.phase === 'intro') preload(I, S.code, true); }, 700); }
   tick(I);
 }
 function results() {
-  const R = S.results, c = CIRCUITS.find(q => q.id === R.circuit), where = c ? 'en ' + c.name.replace(/^(Avenida|Puerto|Muelle)/, m => ({ Avenida: 'la Avenida', Puerto: 'el Puerto', Muelle: 'el Muelle' }[m])) : R.game === 'geo' || R.game === 'precio' ? `con un ${R.rows[0]?.txt || ''}` : `el vuelo con ${R.rows[0]?.txt || ''}`, two = R.rows.length > 10;
+  const R = S.results, c = CIRCUITS.find(q => q.id === R.circuit), where = c ? 'en ' + c.name.replace(/^(Avenida|Puerto|Muelle)/, m => ({ Avenida: 'la Avenida', Puerto: 'el Puerto', Muelle: 'el Muelle' }[m])) : R.game === 'pintura' ? `con ${R.rows[0]?.txt || ''}` : R.game === 'geo' || R.game === 'precio' ? `con un ${R.rows[0]?.txt || ''}` : `el vuelo con ${R.rows[0]?.txt || ''}`, two = R.rows.length > 10;
   if (set('results', `<section><h1>${esc(P(R.rows[0]?.id).name)} gana ${where}</h1><ol class="${two ? 'two' : ''}" style="--r:${two ? Math.ceil(R.rows.length / 2) : R.rows.length};--rh:${Math.min(3.7, 27 / (two ? Math.ceil(R.rows.length / 2) : R.rows.length) - .5).toFixed(2)}rem">${R.rows.map((r, i) => { const p = P(r.id); return `<li style="--i:${i}"><span class="n">${r.pos}</span>${face(p)}<b>${esc(p.name)}</b><span class="t">${r.n ?? r.txt ?? (r.ms ? fmt(r.ms) : r.pct + ' %')}</span><span class="g">${p.bot ? 'bot' : '+' + r.gain}</span></li>`; }).join('')}</ol></section><aside><h2>Premios especiales</h2>${R.fast ? `<div class="aw" style="--i:0">${face(P(R.fast.id))}<div><b>Vuelta rápida</b><span>${esc(P(R.fast.id).name)}, ${fmt(R.fast.ms)}</span></div></div>` : ''}${R.awards.map((a, i) => `<div class="aw" style="--i:${i + 1}">${face(P(a.id))}<div><b>${esc(a.title)}</b><span>${esc(P(a.id).name)}. ${esc(a.why)}</span></div></div>`).join('')}${!R.fast && !R.awards.length ? '<p>Hoy nadie ha hecho méritos.</p>' : ''}</aside>`)) sfx('fin');
 }
 const table = () => S.players.filter(p => !p.bot).sort((a, b) => b.pts - a.pts || b.wins - a.wins);
@@ -101,7 +106,7 @@ const sel = (k, l, o) => `<label>${l}<select data-s="${k}">${o.map(([v, t]) => `
 function bar() {
   const ph = S.phase, any = S.players.some(p => p.on), main = { lobby: ['race', S.round ? 'Siguiente prueba' : 'Empezar'], intro: ['skip', 'Salir ya'], results: ['next', 'Ver clasificación'], ranking: ['race', 'Siguiente prueba'], podium: ['reset', 'Nuevas olimpiadas'], race: ['stop', 'Terminar prueba'] }[ph];
   const h = `<button class="btn main" data-c="${main[0]}"${ph === 'lobby' && !any ? ' disabled' : ''}>${main[1]}</button>${ph === 'ranking' ? '<button class="btn gold" data-c="final">Gran final x2</button><button class="btn alt" data-c="podium">Podio</button>' : ''}${ph === 'ranking' || ph === 'podium' ? '<button class="btn alt" data-c="lobby">Sala y QR</button>' : ''}${ph === 'lobby' && S.round ? '<button class="btn alt" data-c="stop">Clasificación</button>' : ''}
-    ${ph === 'lobby' || ph === 'ranking' ? sel('game', 'Juego', [['azar', 'Alternar'], ['kart', 'Karts'], ['vuelo', 'Vuelo'], ['geo', '¿Dónde estamos?'], ['precio', '¿Cuánto cuesta?']]) + (ph === 'lobby' ? sel('teams', 'Equipos', [[0, 'No'], [2, '2'], [3, '3'], [4, '4']]) : '') + (ph === 'lobby' && S.set.teams ? '<button class="btn alt" data-c="mix">Mezclar</button>' : '') + '<button class="btn alt" data-u="test">Ajustes y pruebas</button>' : ''}
+    ${ph === 'lobby' || ph === 'ranking' ? sel('game', 'Juego', [['azar', 'Alternar'], ['kart', 'Karts'], ['vuelo', 'Vuelo'], ['geo', '¿Dónde estamos?'], ['precio', '¿Cuánto cuesta?'], ['pintura', 'Guerra de pintura']]) + (ph === 'lobby' ? sel('teams', 'Equipos', [[0, 'No'], [2, '2'], [3, '3'], [4, '4']]) : '') + (ph === 'lobby' && S.set.teams ? '<button class="btn alt" data-c="mix">Mezclar</button>' : '') + '<button class="btn alt" data-u="test">Ajustes y pruebas</button>' : ''}
     <span class="sp"></span><button class="btn alt" data-u="mid">${S.mid ? 'Volver al juego' : 'Campanadas'}</button><button class="btn alt" data-u="mute">${isMuted() ? 'Sin sonido' : 'Sonido'}</button><button class="btn alt" data-u="full">Ampliar</button>`;
   const b = $('#bar'); if (b.h !== h) { b.h = h; b.innerHTML = h; } b.classList.toggle('ghost', ph === 'race' || ph === 'intro' || S.mid);
 }
