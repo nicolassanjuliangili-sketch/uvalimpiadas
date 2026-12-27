@@ -109,10 +109,11 @@ export function cabeza(x, color, img) {
 
 // Iconos de las ayudas: los mismos en la calle, en el cartel y en la barra de abajo
 const SV = (b, c = '') => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="256" height="256"${c}>${b}</svg>`;
+const TRINEO = '<path d="M8 14c8 0 10 6 12 14h26c6 0 8-4 8-10h4c0 14-4 24-14 24H22C12 42 10 24 6 20z" fill="#e4412f" stroke="#fff" stroke-width="3" stroke-linejoin="round"/><path d="M8 54h42c6 0 8-4 8-7M22 42v11M42 42v11" fill="none" stroke="#ffd04a" stroke-width="5" stroke-linecap="round"/>';
 export const ICONO = {
-  iman: SV('<path d="M12 8v24a20 20 0 0 0 40 0V8H38v24a6 6 0 0 1-12 0V8z" fill="#ff4d3d" stroke="#fff" stroke-width="4" stroke-linejoin="round"/><path d="M12 8h14v10H12zM38 8h14v10H38z" fill="#fff"/>'),
+  iman: SV(TRINEO),
   escudo: SV('<path d="M32 5l23 8v17c0 15-10 24-23 29C19 54 9 45 9 30V13z" fill="#2f9bf0" stroke="#fff" stroke-width="4" stroke-linejoin="round"/><path d="M32 17l4.600 9.500 10.400 1.500-7.500 7.300 1.800 10.400L32 40.800l-9.300 4.900 1.800-10.400L17 28l10.400-1.500z" fill="#fff"/>'),
-  trineo: SV('<path d="M8 14c8 0 10 6 12 14h26c6 0 8-4 8-10h4c0 14-4 24-14 24H22C12 42 10 24 6 20z" fill="#e4412f" stroke="#fff" stroke-width="3" stroke-linejoin="round"/><path d="M8 54h42c6 0 8-4 8-7M22 42v11M42 42v11" fill="none" stroke="#ffd04a" stroke-width="5" stroke-linecap="round"/>') };
+  trineo: SV(TRINEO) };
 // Cartel que flota sobre cada ayuda: icono en un disco de color y su nombre
 const cartelito = k => { const c = document.createElement('canvas'); c.width = 256; c.height = 320; const x = c.getContext('2d'), t = new T.CanvasTexture(c), bg = k === 'iman' ? ['#ffd9c9', '#a3131a'] : ['#cfeaff', '#134f9c']; t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; const im = new Image(); im.onload = () => { x.beginPath(); x.arc(128, 124, 116, 0, 7); x.fillStyle = '#fff'; x.fill(); x.beginPath(); x.arc(128, 124, 104, 0, 7); x.fillStyle = bg[0]; x.fill(); x.drawImage(im, 48, 44, 160, 160); x.beginPath(); x.roundRect(6, 216, 244, 84, 42); x.fillStyle = '#fff'; x.fill(); x.beginPath(); x.roundRect(14, 224, 228, 68, 34); x.fillStyle = bg[1]; x.fill(); x.fillStyle = '#fff'; x.font = '900 50px "Figtree Variable", sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(k === 'iman' ? 'IMÁN' : 'ESCUDO', 128, 260, 210); t.needsUpdate = true; }; im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(ICONO[k]); return t; };
 

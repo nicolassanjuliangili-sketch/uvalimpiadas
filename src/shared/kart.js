@@ -1,8 +1,10 @@
 // Física del kart. Igual para jugadores y bots.
 import { ROAD, EDGE, kap, mod, rampAt, obstAt } from './track.js';
-export const VMAX = 27;
+// Ritmo general: 1,2 es un 20 % más rápido. Giro, aceleración y gravedad suben a la vez, así las curvas y los saltos se trazan igual
+const Q = 1.2;
+export const VMAX = 27 * Q;
 export const F = { BOOST: 1, SHIELD: 2, SPIN: 4, DRIFTL: 8, DRIFTR: 16, FIN: 32, OFF: 64, ROCKET: 128, SLOW: 256, TRICK: 512 };
-const G = 21, OB = {};
+const G = 21 * Q * Q, OB = {};
 
 export const newKart = (s, d) => ({
   s, d, h: 0, v: 0, st: 0, drift: 0, hold: 0, charge: 0, boost: 0, spin: 0, slow: 0, rocket: 0, shield: 0, safe: 0,
@@ -22,7 +24,7 @@ export function stepKart(k, input, dt, T, now, mult = 1, ev = () => {}, gas = 1,
   // Vuelo desde la botella de cava
   const C = T.cannon;
   if (C && !k.can && k.v > 2 && k.y < 3 && mod(k.s - C.a, T.L) < 3) { k.can = { s: k.s, d: k.d, y: k.y }; k.drift = 0; k.spin = 0; ev('cannon'); }
-  if (k.can) { const len = C.b - C.a, u = Math.min(1, (k.s - k.can.s) / len), e = r => 1 - Math.exp(-dt * r); k.v += (56 - k.v) * e(3); k.s += k.v * dt; k.d += (0 - k.d) * e(2.5) + input * dt * 5; k.d = Math.max(-6, Math.min(6, k.d)); k.h += (input * 0.25 - k.h) * e(6); k.y = Math.sin(Math.PI * Math.pow(u, 0.85)) * C.h; k.air = 1; k.was = brake; if (u >= 1) { k.can = null; k.y = 0; k.vy = 0; k.air = 0; boost(k, 1.1); ev('land'); } return; }
+  if (k.can) { const len = C.b - C.a, u = Math.min(1, (k.s - k.can.s) / len), e = r => 1 - Math.exp(-dt * r); k.v += (56 * Q - k.v) * e(3 * Q); k.s += k.v * dt; k.d += (0 - k.d) * e(2.5) + input * dt * 5; k.d = Math.max(-6, Math.min(6, k.d)); k.h += (input * 0.25 - k.h) * e(6); k.y = Math.sin(Math.PI * Math.pow(u, 0.85)) * C.h; k.air = 1; k.was = brake; if (u >= 1) { k.can = null; k.y = 0; k.vy = 0; k.air = 0; boost(k, 1.1); ev('land'); } return; }
   // En el aire, el botón de freno hace un truco que da turbo al caer
   const press = brake && !k.was; k.was = brake;
   if (k.y > 0.5 && k.air && press && !k.trick && !k.spin) { k.trick = 1; k.lock = true; k.stats.trick++; ev('trick'); }
@@ -54,21 +56,21 @@ export function stepKart(k, input, dt, T, now, mult = 1, ev = () => {}, gas = 1,
   const push = k.boost > 0 || k.rocket > 0;
   if (!push && !k.fin) top *= Math.max(0, gas);
   if (k.spin > 0) k.v += (Math.min(3, Math.max(0, k.v)) - k.v) * Math.min(1, dt * 4);
-  else if (brake && !k.rocket) { k.boost = 0; k.v = k.v > 0 ? Math.max(0, k.v - 40 * dt) : Math.min(0, k.v + 40 * dt); }
-  else if (gas < 0) k.v = Math.max(-9 * Math.min(1, -gas * 1.2), k.v - 15 * dt);
-  else if (k.v < 0) k.v = Math.min(0, k.v + (gas > 0 ? 34 : 14) * dt);
-  else if (k.v < top) k.v = Math.min(top, k.v + (push ? 46 : 17) * dt);
-  else k.v = Math.max(top, k.v - (k.air ? 1 : gas > 0.05 || push ? 20 : 11) * dt);
+  else if (brake && !k.rocket) { k.boost = 0; k.v = k.v > 0 ? Math.max(0, k.v - 40 * Q * Q * dt) : Math.min(0, k.v + 40 * Q * Q * dt); }
+  else if (gas < 0) k.v = Math.max(-9 * Q * Math.min(1, -gas * 1.2), k.v - 15 * Q * Q * dt);
+  else if (k.v < 0) k.v = Math.min(0, k.v + (gas > 0 ? 34 : 14) * Q * Q * dt);
+  else if (k.v < top) k.v = Math.min(top, k.v + (push ? 46 : 17) * Q * Q * dt);
+  else k.v = Math.max(top, k.v - (k.air ? 1 : gas > 0.05 || push ? 20 : 11) * Q * Q * dt);
   if (k.off) k.stats.off += dt;
 
   // Dirección, con una ayuda suave que sigue parte de la curva
   const ds = k.v * Math.cos(k.h) / Math.max(0.35, 1 - k.d * kp) * dt;
-  if (auto) { k.h += (-k.d * 0.05 - k.h) * Math.min(1, dt * 5); }
+  if (auto) { k.h += (-k.d * 0.05 - k.h) * Math.min(1, dt * 5 * Q); }
   else {
-    const grip = Math.max(-0.7, Math.min(1, k.v / 12)), roll = Math.min(1, Math.abs(k.v) / 9);
+    const grip = Math.max(-0.7, Math.min(1, k.v / 12 / Q)), roll = Math.min(1, Math.abs(k.v) / 9 / Q);
     const turn = k.drift ? k.drift * (0.7 + 0.6 * Math.max(-1, Math.min(1, k.st * k.drift))) : k.st * 1.45;
-    k.h += turn * grip * dt * (k.air ? 0.45 : 1) - kp * ds * 0.5;
-    k.h -= k.h * dt * roll * (k.drift ? 0.15 : 2.8 - 2.4 * Math.min(1, Math.abs(input) * 2.5));
+    k.h += turn * grip * Q * dt * (k.air ? 0.45 : 1) - kp * ds * 0.5;
+    k.h -= k.h * Q * dt * roll * (k.drift ? 0.15 : 2.8 - 2.4 * Math.min(1, Math.abs(input) * 2.5));
   }
   k.h = Math.max(-0.95, Math.min(0.95, k.h));
   k.d += k.v * Math.sin(k.h) * dt;
@@ -85,7 +87,7 @@ export function stepKart(k, input, dt, T, now, mult = 1, ev = () => {}, gas = 1,
     const fl = rp ? rp.y : 0; if (k.y <= fl && k.vy < 0) { if (!rp && T.inGap(k.s)) { drop(k, ev); return; } k.y = fl; k.vy = 0; k.air = 0; if (k.trick) { boost(k, 1); k.trick = 0; ev('perfect'); } else ev('land'); }
   } else if (rp) { k.y = rp.y; k.on = rp.r; }
   else if (k.on) { // sale por el borde de la rampa
-    const r = k.on; k.on = null; if (ds > 0 && k.v > (r.big ? 7 : 9) && k.y > r.h * 0.45) { k.air = 1; k.vy = r.big ? 9.6 : 3.4 + k.v * 0.17; if (r.big) k.v = Math.max(k.v, 25); k.drift = 0; k.charge = 0; ev('jump'); } else { k.air = 1; k.vy = 0; } }
+    const r = k.on; k.on = null; if (ds > 0 && k.v > (r.big ? 7 : 9) && k.y > r.h * 0.45) { k.air = 1; k.vy = r.big ? 9.6 * Q : 3.4 * Q + k.v * 0.17; if (r.big) k.v = Math.max(k.v, 25 * Q); k.drift = 0; k.charge = 0; ev('jump'); } else { k.air = 1; k.vy = 0; } }
   else if (T.inGap(k.s)) { drop(k, ev); return; }
   // Obstáculos en movimiento
   for (const o of T.obst) { const g = mod(k.s - o.s + 6, T.L) - 6; if (Math.abs(g) < o.r + 1.1) { obstAt(o, now, OB); if (Math.abs(k.d - OB.d) < o.r + 0.7 && k.y < OB.y + o.r * 2 && OB.y < k.y + 2) { const h = hurt(k); if (h) ev(h === 'ok' ? 'smash' : 'saved'); } } }
