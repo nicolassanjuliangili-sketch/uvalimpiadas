@@ -1,0 +1,2 @@
+// Generado con tools/modelos.sh: no editar a mano
+export const MODELOS = {"arbol":{"v":"2b8d59"},"figura":{"v":"006af3"},"globo":{"v":"fc98f5"},"guitarra":{"v":"92a06f"},"manos":{"v":"1ea7f5"},"microscopio":{"v":"0f4f0a"},"mochila":{"v":"caf07b"},"pc":{"v":"8d318a"},"persona":{"v":"a408ec"},"piano":{"v":"fe59d6"},"pistola":{"v":"e9ee24"},"planta":{"v":"2025a7"},"proyector":{"v":"b83596"},"pupitre":{"v":"9cd171","w":1.2,"d":0.55,"h":0.72},"silla":{"v":"d5bef8"},"taburete":{"v":"fdf5a2"},"tambor":{"v":"370138"}};

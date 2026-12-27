@@ -61,7 +61,7 @@ function introPrice() {
   const I = S.intro; if (set('intro', `<div class="mapw pv"></div><div><p class="rd">${S.dbl ? 'Gran final: puntos dobles' : 'Prueba ' + S.round}</p><h1>¿Cuánto cuesta?</h1><p class="tg">Gana quien tenga mejor ojo para los precios.</p><div class="its two">${PRICE.map(([a, b]) => `<div><span><b>${a}</b>${b}</span></div>`).join('')}</div><p class="cd"><span>Salimos en</span> <b></b></p></div>`)) { sfx('campana'); priceIntro($('.pv')); prePrice(I.places, 960); }
   tick(I);
 }
-const PAINT = [['Muévete y apunta', 'Joystick a la izquierda; a la derecha, arrastra para mirar'], ['Dispara solo', 'En cuanto tienes a alguien en el punto de mira'], ['Cuatro bolas y a la ducha', 'En la cabeza cuentan doble. Vuelves a los 3 segundos'], ['Tres minutos', 'Gana quien manche a más gente']];
+const PAINT = [['Muévete y apunta', 'Joystick izquierdo para andar y derecho para mirar'], ['Dispara solo', 'En cuanto apuntas a alguien o muy cerca'], ['Cuatro bolas y a la ducha', 'En la cabeza cuentan doble. Vuelves a los 3 segundos'], ['Tres minutos', 'Gana quien manche a más gente']];
 function introPaint() {
   const I = S.intro; if (set('intro', `<div class="mapw fv"><canvas></canvas></div><div><p class="rd">${S.dbl ? 'Gran final: puntos dobles' : 'Prueba ' + S.round}</p><h1>Guerra de pintura</h1><p class="tg">Tres plantas, un patio y nadie vigilando el pasillo.</p><div class="its two">${PAINT.map(([a, b]) => `<div><span><b>${a}</b>${b}</span></div>`).join('')}</div><p class="cd"><span>Salimos en</span> <b></b></p></div>`)) { sfx('campana'); paintIntro($('.fv canvas'), S.players.filter(p => p.on), S.code); }
   tick(I);

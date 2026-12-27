@@ -1,0 +1,5 @@
+# Rehace los modelos con Blender y actualiza su lista. sh tools/modelos.sh
+set -e; mkdir -p public/escuela; "${BLENDER:-/Applications/Blender.app/Contents/MacOS/Blender}" --background --factory-startup --python-exit-code 1 --python tools/modelos.py -- public/escuela 2>&1 | grep -E "MODELO|Error|line"
+# Los originales de Meshy pesan 50 MB y no están en el repositorio: MESHY=carpeta sh tools/modelos.sh
+[ -z "$MESHY" ] || "${BLENDER:-/Applications/Blender.app/Contents/MacOS/Blender}" --background --factory-startup --python-exit-code 1 --python tools/meshy.py -- "$MESHY" public/escuela 2>&1 | grep -E "MODELO|PASO|Error|line"
+node -e "const f=require('fs'),c=require('crypto'),o={};for(const n of f.readdirSync('public/escuela').filter(n=>n.endsWith('.glb')))o[n.slice(0,-4)]={v:c.createHash('md5').update(f.readFileSync('public/escuela/'+n)).digest('hex').slice(0,6),...(n=='pupitre.glb'?{w:1.2,d:.55,h:.72}:{})};f.writeFileSync('src/shared/modelos.js','// Generado con tools/modelos.sh: no editar a mano\nexport const MODELOS = '+JSON.stringify(o)+';\n')"
