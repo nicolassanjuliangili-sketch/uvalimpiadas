@@ -4,7 +4,7 @@ import { LIMIT, LIFE, REVIVE, EYE, PaintCore } from '../shared/paint.js';
 import { PaintWorld, Trail, building, roomName, FLOORS, PISO } from './paintworld.js';
 import { PaintBots, box } from './paintphys.js';
 import { colorOf, el, esc, faceURL } from './art.js';
-import { sfx } from './audio.js';
+import { sfx, setMute, isMuted } from './audio.js';
 const buzz = (p) => {
     try {
       navigator.vibrate?.(p);
@@ -44,8 +44,9 @@ export class PaintView {
     this.lk = [0, 0];
     this.touch = matchMedia('(pointer:coarse)').matches;
     this.root = el(
-      `<div class="race pw"><canvas class="gl"></canvas><div class="hurt"></div><i class="x"></i><div class="top"><b class="ck"></b><div class="nr" hidden><i>➤</i><span></span></div></div><div class="kl" hidden><b>0</b><span>manchas</span></div><div class="lf"></div><div class="rm"></div><canvas class="mm" width="200" height="280"></canvas><div class="st"><svg viewBox="0 0 160 160"><circle cx="80" cy="80" r="74"/></svg><i></i></div><div class="st lk"><svg viewBox="0 0 160 160"><circle cx="80" cy="80" r="74"/><circle class="am" cx="80" cy="80" r="74" pathLength="100"/></svg><i><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="13"/><path d="M32 8v14M32 42v14M8 32h14M42 32h14"/></svg></i></div><div class="toast"></div><div class="big"></div><div class="out" hidden></div><div class="done" hidden></div><div class="fps" hidden></div></div>`,
+      `<div class="race pw"><canvas class="gl"></canvas><div class="hurt"></div><i class="x"></i><div class="top"><b class="ck"></b><div class="nr" hidden><i>➤</i><span></span></div></div><div class="kl"><b>0</b><span>manchas</span></div><div class="lf"></div><div class="carga"><b>24</b><span>/ 24</span></div><div class="rm"></div><canvas class="mm" width="200" height="280"></canvas><div class="st"><svg viewBox="0 0 160 160"><circle cx="80" cy="80" r="74"/></svg><i></i></div><div class="st lk"><svg viewBox="0 0 160 160"><circle cx="80" cy="80" r="74"/><circle class="am" cx="80" cy="80" r="74" pathLength="100"/></svg><i><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="13"/><path d="M32 8v14M32 42v14M8 32h14M42 32h14"/></svg></i></div><div class="toast"></div><div class="big"></div><div class="out" hidden></div><div class="done" hidden></div><div class="fps" hidden></div></div>`,
     );
+    this.root.classList.toggle('raton', !this.touch);
     root.append(this.root);
     this.q = (s) => this.root.querySelector(s);
     this.w = new PaintWorld(this.q('.gl'), { code });
@@ -160,6 +161,7 @@ export class PaintView {
         T.set(e.pointerId, { x: e.clientX, y: e.clientY });
         return;
       }
+      if (!this.touch) this.root.classList.remove('raton');
       this.touch = true;
       try {
         R.setPointerCapture(e.pointerId);
@@ -373,7 +375,7 @@ export class PaintView {
     this.fin = true;
     this.big('');
     this.q('.out').hidden = true;
-    for (const s of ['.st', '.lk', '.x', '.top', '.kl', '.lf', '.mm', '.rm']) this.q(s).hidden = true;
+    for (const s of ['.st', '.lk', '.x', '.top', '.kl', '.lf', '.carga', '.mm', '.rm']) this.q(s).hidden = true;
     if (document.pointerLockElement) document.exitPointerLock?.();
     const d = this.q('.done');
     d.hidden = false;
@@ -481,10 +483,18 @@ export class PaintView {
     this.kick = (this.kick || 0) * Math.exp(-dt * 13);
     if (w.gun) {
       const po = w.cam.aspect < 1;
-      w.gun.scale.setScalar(po ? 0.26 : 0.5);
+      // El balanceo es solo visual. La cámara y el punto de mira no se desplazan.
+      const andar = p.on && !this.out ? Math.min(1, Math.hypot(p.vx, p.vz) / 6) : 0;
+      this.paso = (this.paso || 0) + dt * andar * 10;
+      this.balance = (this.balance || 0) + (andar - (this.balance || 0)) * (1 - Math.exp(-dt * 12));
+      const b = this.balance,
+        t = this.paso,
+        rec = this.rl > 0 ? Math.sin((Math.PI * this.rl) / 1.1) : 0;
+      w.gun.rotation.set(0.065 * this.kick - 0.24 * rec, 0.012 * b * Math.sin(t), -0.32 * rec + 0.018 * b * Math.sin(t));
+      w.gun.scale.setScalar(po ? 0.29 : 0.5);
       w.gun.position.set(
-        po ? 0.085 : 0.2,
-        (po ? -0.155 : -0.2) - (this.rl > 0 ? 0.1 : 0),
+        (po ? 0.085 : 0.2) + b * 0.009 * Math.sin(t),
+        (po ? -0.155 : -0.2) - rec * 0.08 + b * 0.006 * Math.sin(t * 2),
         (po ? -0.36 : -0.45) + this.kick * 0.07,
       );
       if (this.fin) w.gun.visible = false;
@@ -512,6 +522,11 @@ export class PaintView {
     const e = this.q('.am');
     e.style.strokeDasharray = `${(this.rl > 0 ? 1 - this.rl / 1.1 : this.ammo / AMMO) * 100} 100`;
     e.classList.toggle('rl', this.rl > 0);
+    const carga = this.q('.carga'),
+      resto = String(this.ammo).padStart(2, '0');
+    if (carga.firstChild.textContent !== resto) carga.firstChild.textContent = resto;
+    carga.classList.toggle('recarga', this.rl > 0);
+    carga.classList.toggle('poca', this.ammo <= 6);
     // Flecha hacia el rival más cercano, para que nadie se pierda por el edificio
     const p = this.p,
       F = this.ph.floor(p.y);
@@ -572,8 +587,8 @@ const minimap = (cv, ph, f, L, cur) => {
   g.clearRect(0, 0, W, H);
   g.lineWidth = 1.5;
   for (const s of ph.W.pisos[f].salas) {
-    g.fillStyle = s === cur ? 'rgba(196,224,90,.85)' : s.fuera ? 'rgba(255,244,220,.2)' : 'rgba(255,244,220,.5)';
-    g.strokeStyle = 'rgba(14,42,34,.7)';
+    g.fillStyle = s === cur ? 'rgba(185,231,84,.95)' : s.fuera ? 'rgba(162,192,201,.33)' : 'rgba(231,241,245,.71)';
+    g.strokeStyle = 'rgba(10,24,31,.91)';
     g.fillRect(X(s.x), Y(s.y1), s.w * k, s.d * k);
     g.strokeRect(X(s.x), Y(s.y1), s.w * k, s.d * k);
   }
@@ -613,6 +628,10 @@ function follow(w, k, dt, c) {
 }
 
 export function practicePaint(root, me, { n = 5, onExit }) {
+  const opciones = new URLSearchParams(location.search);
+  if (opciones.has('visita')) return visita(root, onExit);
+  const silencio = opciones.has('silencio'), previo = isMuted();
+  if (silencio) setMute(true);
   const names = ['Paquita', 'Turbo', 'Curro', 'Lola', 'Chispas', 'Maruja', 'Rayo'],
     bots = names
       .slice(0, n)
@@ -632,10 +651,12 @@ export function practicePaint(root, me, { n = 5, onExit }) {
     stop = (cur.stop = () => {
       clearInterval(iv);
       view.destroy();
+      if (silencio) setMute(previo);
     });
   let iv;
   cur.view = view = new PaintView(root, {
     race: { startAt, ids },
+    debug: opciones.has('fps'),
     players,
     me: 'me',
     now,
@@ -668,6 +689,45 @@ export function practicePaint(root, me, { n = 5, onExit }) {
   cur.core = core;
   cur.bots = bd;
   return cur;
+}
+
+// Recorrido opcional y silencioso. La cámara solo dibuja al cambiar de vista o al cargar los modelos.
+function visita(root, onExit) {
+  const puntos = [
+    ['Patio',9,1.58,-37,25,4,-12],
+    ['Pabellón',8,1.58,-20,16,5,-49],
+    ['Galería',38,1.54,-17,39,1.5,-35],
+    ['Primaria',29.5,1.54,-6.8,24,1.38,-3.6],
+    ['Secundaria',21.7,4.96,-7.42,17,4.63,-4.2],
+    ['Vestíbulo',38,1.57,-7,39,1.82,-13.7],
+    ['Pista',34,5,-36,5,4,-11],
+  ];
+  const panel = el('<div class="race pw visita"><canvas class="gl"></canvas><div class="hurt"></div><nav><button aria-label="Anterior">‹</button><span></span><button aria-label="Siguiente">›</button></nav><button class="quit" aria-label="Salir">×</button></div>');
+  root.append(panel);
+  const w = new PaintWorld(panel.querySelector('canvas'));
+  let i = 0;
+  function ver() {
+    if (w.dead) return;
+    const [nombre,x,y,z,X,Y,Z] = puntos[i];
+    w.cam.position.set(x,y,z);
+    w.cam.lookAt(X,Y,Z);
+    w.ex = null;
+    w.render(0);
+    panel.querySelector('span').textContent = (i+1) + ' / ' + puntos.length + '   ·   ' + nombre;
+  }
+  function stop() {
+    window.removeEventListener('resize',ver);
+    panel.remove();
+    w.dispose();
+  }
+  const [antes, despues, salir] = panel.querySelectorAll('button');
+  antes.onclick = () => { i = (i+puntos.length-1)%puntos.length; ver(); };
+  despues.onclick = () => { i = (i+1)%puntos.length; ver(); };
+  salir.onclick = () => { stop(); onExit(); };
+  window.addEventListener('resize',ver);
+  ver();
+  Promise.all([w.b.O.p, w.b.L.lista]).then(ver);
+  return { stop };
 }
 
 export class PaintTV {

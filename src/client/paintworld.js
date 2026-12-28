@@ -6,7 +6,9 @@ import { PLANTAS } from '../shared/plano.js';
 import { Phys, NORM } from './paintphys.js';
 import { colorOf, faceURL, loadImg } from './art.js';
 import { EYE } from '../shared/paint.js';
-import { vestir, cielo } from './luz.js';
+import { decorar } from './lisieux.js';
+import { vestir } from './luz.js';
+import { cielo } from './ambiente.js';
 import { Objetos, tinte, piezas, persona, tinteTex, modelo } from './objetos.js';
 export { PISO };
 let B = null; // el edificio se monta una vez y sirve para todas las partidas
@@ -16,6 +18,7 @@ export const building = () =>
     const ph = new Phys(W),
       L = vestir(W);
     W.raiz.add(cielo());
+    decorar(W);
     const b = { W, ph, L };
     b.O = new Objetos(b);
     W.raiz.add(b.O.g);
@@ -91,6 +94,16 @@ const mancha = () =>
     g.globalCompositeOperation = 'source-atop';
     g.fillStyle = h;
     g.fillRect(0, 0, 128, 128);
+    // Borde húmedo y pequeñas gotas que reflejan la luz.
+    g.globalCompositeOperation = 'source-over';
+    for (let j = 0; j < 9; j++) {
+      const a = j * 2.39,
+        d = j === 0 ? 0 : 26 + r() * 12;
+      g.beginPath();
+      g.ellipse(54 + Math.cos(a) * d, 49 + Math.sin(a) * d, j === 0 ? 8 : 2.5, j === 0 ? 3 : 1.2, -0.55, 0, 7);
+      g.fillStyle = 'rgba(255,255,255,.72)';
+      g.fill();
+    }
   });
 
 export class PaintWorld {
@@ -99,8 +112,8 @@ export class PaintWorld {
     this.b = building();
     this.ph = this.b.ph;
     const r = (this.r = new T.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' }));
-    this.max = Math.min(devicePixelRatio || 1, tv ? 1.5 : 2);
-    this.pr = this.max;
+    this.tv = tv;
+    this.pr = 1;
     r.setPixelRatio(this.pr);
     this.fc = 0;
     this.cv = cv;
@@ -108,19 +121,23 @@ export class PaintWorld {
     r.toneMappingExposure = 1;
     const S = (this.scene = new T.Scene());
     S.background = new T.Color('#b9d2df');
-    S.fog = new T.Fog('#c9d9e0', 60, 260);
-    const hemi = new T.HemisphereLight(0xffffff, 0x8f8a84, 2.7),
-      key = new T.DirectionalLight(0xfff4e2, 1.5);
-    key.position.set(-0.5, 0.8, 0.4);
+    S.fog = new T.FogExp2('#e7e2d7', 0.0118);
+    const hemi = new T.HemisphereLight(0xd3e7ff, 0xba947b, 2.15),
+      key = new T.DirectionalLight(0xffe6bf, 2.55);
+    key.position.set(-0.52, 0.74, 0.43);
     S.add(this.b.W.raiz, hemi, key);
     this.cam = new T.PerspectiveCamera(75, 1, 0.05, 420);
     this.cam.rotation.order = 'YXZ';
     S.add(this.cam);
     this.k = new Map();
+    this.frustum = new T.Frustum();
+    this.proyeccion = new T.Matrix4();
+    this.volumen = new T.Sphere(new T.Vector3(), 1.55);
     this.mat = new T.MeshLambertMaterial({ vertexColors: true });
     const im = (g, n, o = {}) => {
       const m = new T.InstancedMesh(g, new T.MeshBasicMaterial(o), n);
       m.frustumCulled = false;
+      m.count = 0;
       const z = new T.Matrix4().makeScale(0, 0, 0);
       for (let i = 0; i < n; i++) {
         m.setMatrixAt(i, z);
@@ -136,11 +153,37 @@ export class PaintWorld {
       polygonOffset: true,
       polygonOffsetFactor: -3,
     });
+    this.spl.material.onBeforeCompile = (shader) => {
+      shader.fragmentShader = shader.fragmentShader.replace(
+        '#include <color_fragment>',
+        '#include <color_fragment>\n diffuseColor.rgb += vec3(0.52)*smoothstep(0.62,0.75,diffuseColor.a)*(1.0-smoothstep(0.78,0.91,diffuseColor.a));',
+      );
+    };
     this.si = 0;
     this.balls = im(new T.SphereGeometry(0.055, 7, 5), 70);
+    for (const m of [this.balls, this.spl]) {
+      const previo = m.material.onBeforeCompile;
+      m.material.onBeforeCompile = (s) => {
+        previo.call(m.material, s);
+        s.vertexShader = s.vertexShader
+          .replace('#include <common>', '#include <common>\nvarying vec3 vBrillo;')
+          .replace('#include <project_vertex>', `#include <project_vertex>
+            vec3 N = normalize(mat3(modelViewMatrix)*mat3(instanceMatrix)*normal);
+            vec3 R = reflect(normalize(mvPosition.xyz),N);
+            vec3 L = mat3(viewMatrix)*vec3(-.52,.74,.43);
+            vBrillo = vec3(.84,.91,1.) * (.085 * max(0.,R.y) + .75 * pow(max(0.,dot(R,L)),12.));`);
+        s.fragmentShader = s.fragmentShader
+          .replace('#include <common>', '#include <common>\nvarying vec3 vBrillo;')
+          .replace('#include <opaque_fragment>', 'outgoingLight += vBrillo;\n#include <opaque_fragment>');
+      };
+      m.material.customProgramCacheKey = () => m === this.spl ? 'pintura' : 'bola';
+    }
     this.bl = Array(70).fill(null);
     this.bi = 0;
     this.M = new T.Matrix4();
+    this.centro = new T.Vector3();
+    this.escala = new T.Vector3();
+    this.rotacion = new T.Quaternion();
     this.C = new T.Color();
     this.dots = im(new T.SphereGeometry(0.05, 5, 4), 120);
     this.dl = Array(120).fill(null);
@@ -160,30 +203,32 @@ export class PaintWorld {
     if (w === this.w && h === this.h) return;
     this.w = w;
     this.h = h;
-    this.r.setSize(w, h, false);
+    // Presupuesto en píxeles físicos. Los menús y el visor mantienen resolución nativa.
+    const limite = this.tv ? 2400000 : 2100000;
+    this.max = Math.min(devicePixelRatio || 1, this.tv ? 1.5 : 2, Math.sqrt(limite / (w*h)));
+    this.min = Math.min(this.max, Math.max(.62, this.max * .58));
+    this.pr = this.max;
+    this.fc = this.lento = this.rapido = 0;
+    this.r.setDrawingBufferSize(w, h, this.pr);
     const a = (this.cam.aspect = w / h);
     this.cam.fov = a < 1 ? Math.min(92, 2 * Math.atan(Math.tan(0.5) / a) * 57.3) : 66;
     this.cam.updateProjectionMatrix();
   }
   pace(dt) {
-    if (dt > 0.4) return;
-    this.ft = (this.ft || 16) * 0.95 + dt * 50;
-    if (++this.fc < 70 || this.lock) return;
+    if (dt <= 0 || dt > .25) return;
+    this.ft = (this.ft || 16.67) * .94 + dt * 60;
+    // Evita reaccionar a la compilación inicial, a un fotograma suelto o al cambio de pestaña.
+    if (++this.fc < 45) return;
+    this.lento = this.ft > 23 ? this.lento + dt : 0;
+    this.rapido = this.ft < 18.5 ? this.rapido + dt : 0;
+    let pr = this.pr;
+    if (this.lento > .68) pr = Math.max(this.min, pr * .85);
+    if (this.rapido > 4) pr = Math.min(this.max, pr * 1.085);
+    if (pr === this.pr) return;
+    this.lento = this.rapido = 0;
     this.fc = 0;
-    if (this.try) {
-      if (this.ft > this.try * 0.9) {
-        this.pr = this.old;
-        this.lock = true;
-        this.r.setPixelRatio(this.pr);
-      }
-      this.try = 0;
-    }
-    if (this.ft > 20 && this.pr > 1 && !this.lock) {
-      this.old = this.pr;
-      this.try = this.ft;
-      this.pr = Math.max(1, this.pr * 0.78);
-      this.r.setPixelRatio(this.pr);
-    }
+    this.pr = pr;
+    this.r.setPixelRatio(pr);
   }
   weapon(c) {
     const g = mergeGeometries(gun(c, 0, 0, 0));
@@ -193,8 +238,8 @@ export class PaintWorld {
     Promise.all([modelo('pistola'), piezas('manos')]).then(([p, q]) => {
       if (!p || !q || this.dead) return;
       const col = new T.Color(c),
-        a = tinteTex(new T.MeshLambertMaterial(), false, col, 0.086),
-        m = tinte(new T.MeshLambertMaterial({ vertexColors: true }), false, col);
+        a = tinteTex(new T.MeshPhongMaterial({ specular: 0x696b70, shininess: 37 }), false, col, 0.086),
+        m = tinte(new T.MeshPhongMaterial({ vertexColors: true, specular: 0x3e3531, shininess: 14 }), false, col);
       a.color = m.color = this.mat.color;
       this.gun.geometry.dispose();
       this.gun.geometry = new T.BufferGeometry();
@@ -342,13 +387,16 @@ export class PaintWorld {
     correr.setEffectiveWeight(m * c);
     andar.setEffectiveTimeScale((k.dir || 1) * Math.max(0.6, s / 1.5));
     correr.setEffectiveTimeScale((k.dir || 1) * Math.max(0.7, s / 4.2));
-    if (k.g.visible) k.r.mx.update(dt);
+    // Se acumula el tiempo entre poses sin saltar pasos de la simulación.
+    k.pendiente = Math.min(.12, (k.pendiente || 0) + dt);
   }
   ball(o, f, n, c) {
     const l = Math.hypot(f[0] - o[0], f[1] - o[1], f[2] - o[2]);
+    if (!this.balls.count) this.bi = 0;
     this.bl[this.bi] = { o, f, n, c, t: 0, T: Math.max(0.03, l / 75) };
     this.balls.setColorAt(this.bi, this.C.set(c));
     this.balls.instanceColor.needsUpdate = true;
+    this.balls.count = Math.max(this.balls.count, this.bi + 1);
     this.bi = (this.bi + 1) % 70;
   }
   splat(f, n, c) {
@@ -370,15 +418,18 @@ export class PaintWorld {
       P.z += f[2];
       this.spl.setMatrixAt(this.si, this.M.compose(P, q, new T.Vector3(k, k, k)));
       this.spl.setColorAt(this.si, col);
+      this.spl.count = Math.max(this.spl.count, this.si + 1);
       this.si = (this.si + 1) % 520;
     }
     this.spl.instanceMatrix.needsUpdate = true;
     this.spl.instanceColor.needsUpdate = true;
   }
   burst(f, c, n) {
+    if (!this.dots.count) this.di = 0;
     for (let i = 0; i < n; i++) {
       this.dl[this.di] = { p: [...f], v: [(Math.random() - 0.5) * 4, Math.random() * 3.4, (Math.random() - 0.5) * 4], t: 0 };
       this.dots.setColorAt(this.di, this.C.set(c));
+      this.dots.count = Math.max(this.dots.count, this.di + 1);
       this.di = (this.di + 1) % 120;
     }
     this.dots.instanceColor.needsUpdate = true;
@@ -392,7 +443,8 @@ export class PaintWorld {
   }
   render(dt) {
     let z = false;
-    for (let i = 0; i < 70; i++) {
+    let activas = 0;
+    for (let i = 0; i < this.balls.count; i++) {
       const b = this.bl[i];
       if (!b) continue;
       z = true;
@@ -402,12 +454,23 @@ export class PaintWorld {
         this.bl[i] = null;
         this.M.makeScale(0, 0, 0);
         this.splat(b.f, b.n, b.c);
-      } else this.M.makeTranslation(...b.o.map((v, j) => v + (b.f[j] - v) * u));
+        if (b.n && this.cam.position.distanceToSquared(this.centro.set(...b.f)) < 225) this.burst(b.f, b.c, 4);
+      } else {
+        activas = i + 1;
+        const [x,y,z] = b.o, dx=b.f[0]-x, dy=b.f[1]-y, dz=b.f[2]-z;
+        // Estela corta del color del jugador en la dirección real de la bola.
+        const k = Math.min(3.4, dt * 160);
+        this.centro.set(dx,dy,dz).normalize();
+        this.M.makeRotationFromQuaternion(this.rotacion.setFromUnitVectors(UP,this.centro));
+        this.M.scale(this.escala.set(1,1,1+k)).setPosition(x+dx*u,y+dy*u,z+dz*u);
+      }
       this.balls.setMatrixAt(i, this.M);
     }
     if (z) this.balls.instanceMatrix.needsUpdate = true;
     z = false;
-    for (let i = 0; i < 120; i++) {
+    this.balls.count = activas;
+    activas = 0;
+    for (let i = 0; i < this.dots.count; i++) {
       const d = this.dl[i];
       if (!d) continue;
       z = true;
@@ -416,6 +479,7 @@ export class PaintWorld {
         this.dl[i] = null;
         this.M.makeScale(0, 0, 0);
       } else {
+        activas = i + 1;
         d.v[1] -= 10 * dt;
         for (let j = 0; j < 3; j++) d.p[j] += d.v[j] * dt;
         const s = 1.3 - d.t;
@@ -423,12 +487,30 @@ export class PaintWorld {
       }
       this.dots.setMatrixAt(i, this.M);
     }
+    this.dots.count = activas;
     if (z) this.dots.instanceMatrix.needsUpdate = true;
     this.size();
     this.expo(dt);
     this.cam.updateMatrixWorld();
+    this.frustum.setFromProjectionMatrix(this.proyeccion.multiplyMatrices(this.cam.projectionMatrix, this.cam.matrixWorldInverse));
+    for (const k of this.k.values()) {
+      if (!k.g.visible) continue;
+      this.volumen.center.set(k.x,k.y+.91,k.z);
+      if (!this.frustum.intersectsSphere(this.volumen)) {
+        k.fuera = true;
+        k.g.visible = false;
+        continue;
+      }
+      if (!k.r) continue;
+      const lejos = this.cam.position.distanceToSquared(this.volumen.center) > 400;
+      if (!lejos || k.pendiente >= .04) {
+        k.r.mx.update(k.pendiente || 0);
+        k.pendiente = 0;
+      }
+    }
     this.b.O.ver(this.cam, this.b.L.en, this.b.L.sondas.v || 0);
     this.r.render(this.scene, this.cam);
+    for (const k of this.k.values()) if (k.fuera) { k.g.visible = true; k.fuera = false; }
   }
   // El ojo se adapta al pasar del patio al pasillo
   expo(dt) {
