@@ -6,6 +6,7 @@ import { PLANTAS } from '../shared/plano.js';
 import { Phys, NORM } from './paintphys.js';
 import { colorOf, faceURL, loadImg } from './art.js';
 import { EYE } from '../shared/paint.js';
+import { decorar } from './lisieux.js';
 import { vestir, cielo } from './luz.js';
 import { Objetos, tinte, piezas, persona, tinteTex, modelo } from './objetos.js';
 export { PISO };
@@ -16,6 +17,7 @@ export const building = () =>
     const ph = new Phys(W),
       L = vestir(W);
     W.raiz.add(cielo());
+    decorar(W);
     const b = { W, ph, L };
     b.O = new Objetos(b);
     W.raiz.add(b.O.g);
@@ -91,6 +93,16 @@ const mancha = () =>
     g.globalCompositeOperation = 'source-atop';
     g.fillStyle = h;
     g.fillRect(0, 0, 128, 128);
+    // Borde húmedo y pequeñas gotas que reflejan la luz.
+    g.globalCompositeOperation = 'source-over';
+    for (let j = 0; j < 9; j++) {
+      const a = j * 2.39,
+        d = j === 0 ? 0 : 26 + r() * 12;
+      g.beginPath();
+      g.ellipse(54 + Math.cos(a) * d, 49 + Math.sin(a) * d, j === 0 ? 8 : 2.5, j === 0 ? 3 : 1.2, -0.55, 0, 7);
+      g.fillStyle = 'rgba(255,255,255,.72)';
+      g.fill();
+    }
   });
 
 export class PaintWorld {
@@ -108,9 +120,9 @@ export class PaintWorld {
     r.toneMappingExposure = 1;
     const S = (this.scene = new T.Scene());
     S.background = new T.Color('#b9d2df');
-    S.fog = new T.Fog('#c9d9e0', 60, 260);
-    const hemi = new T.HemisphereLight(0xffffff, 0x8f8a84, 2.7),
-      key = new T.DirectionalLight(0xfff4e2, 1.5);
+    S.fog = new T.Fog('#d3e2ed', 19, 122);
+    const hemi = new T.HemisphereLight(0xe2edff, 0xac9383, 2.45),
+      key = new T.DirectionalLight(0xffedcd, 1.9);
     key.position.set(-0.5, 0.8, 0.4);
     S.add(this.b.W.raiz, hemi, key);
     this.cam = new T.PerspectiveCamera(75, 1, 0.05, 420);
@@ -136,11 +148,18 @@ export class PaintWorld {
       polygonOffset: true,
       polygonOffsetFactor: -3,
     });
+    this.spl.material.onBeforeCompile = (shader) => {
+      shader.fragmentShader = shader.fragmentShader.replace(
+        '#include <color_fragment>',
+        '#include <color_fragment>\n diffuseColor.rgb += vec3(0.52)*smoothstep(0.62,0.75,diffuseColor.a)*(1.0-smoothstep(0.78,0.91,diffuseColor.a));',
+      );
+    };
     this.si = 0;
     this.balls = im(new T.SphereGeometry(0.055, 7, 5), 70);
     this.bl = Array(70).fill(null);
     this.bi = 0;
     this.M = new T.Matrix4();
+    this.centro = new T.Vector3();
     this.C = new T.Color();
     this.dots = im(new T.SphereGeometry(0.05, 5, 4), 120);
     this.dl = Array(120).fill(null);
@@ -402,6 +421,7 @@ export class PaintWorld {
         this.bl[i] = null;
         this.M.makeScale(0, 0, 0);
         this.splat(b.f, b.n, b.c);
+        if (b.n && this.cam.position.distanceToSquared(this.centro.set(...b.f)) < 225) this.burst(b.f, b.c, 4);
       } else this.M.makeTranslation(...b.o.map((v, j) => v + (b.f[j] - v) * u));
       this.balls.setMatrixAt(i, this.M);
     }
