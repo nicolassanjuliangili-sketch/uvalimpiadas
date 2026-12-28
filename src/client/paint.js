@@ -44,7 +44,7 @@ export class PaintView {
     this.lk = [0, 0];
     this.touch = matchMedia('(pointer:coarse)').matches;
     this.root = el(
-      `<div class="race pw"><canvas class="gl"></canvas><div class="hurt"></div><i class="x"></i><div class="top"><b class="ck"></b><div class="nr" hidden><i>➤</i><span></span></div></div><div class="kl" hidden><b>0</b><span>manchas</span></div><div class="lf"></div><div class="rm"></div><canvas class="mm" width="200" height="280"></canvas><div class="st"><svg viewBox="0 0 160 160"><circle cx="80" cy="80" r="74"/></svg><i></i></div><div class="st lk"><svg viewBox="0 0 160 160"><circle cx="80" cy="80" r="74"/><circle class="am" cx="80" cy="80" r="74" pathLength="100"/></svg><i><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="13"/><path d="M32 8v14M32 42v14M8 32h14M42 32h14"/></svg></i></div><div class="toast"></div><div class="big"></div><div class="out" hidden></div><div class="done" hidden></div><div class="fps" hidden></div></div>`,
+      `<div class="race pw"><canvas class="gl"></canvas><div class="hurt"></div><i class="x"></i><div class="top"><b class="ck"></b><div class="nr" hidden><i>➤</i><span></span></div></div><div class="kl" hidden><b>0</b><span>manchas</span></div><div class="lf"></div><div class="carga"><b>24</b><span>/ 24</span></div><div class="rm"></div><canvas class="mm" width="200" height="280"></canvas><div class="st"><svg viewBox="0 0 160 160"><circle cx="80" cy="80" r="74"/></svg><i></i></div><div class="st lk"><svg viewBox="0 0 160 160"><circle cx="80" cy="80" r="74"/><circle class="am" cx="80" cy="80" r="74" pathLength="100"/></svg><i><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="13"/><path d="M32 8v14M32 42v14M8 32h14M42 32h14"/></svg></i></div><div class="toast"></div><div class="big"></div><div class="out" hidden></div><div class="done" hidden></div><div class="fps" hidden></div></div>`,
     );
     root.append(this.root);
     this.q = (s) => this.root.querySelector(s);
@@ -373,7 +373,7 @@ export class PaintView {
     this.fin = true;
     this.big('');
     this.q('.out').hidden = true;
-    for (const s of ['.st', '.lk', '.x', '.top', '.kl', '.lf', '.mm', '.rm']) this.q(s).hidden = true;
+    for (const s of ['.st', '.lk', '.x', '.top', '.kl', '.lf', '.carga', '.mm', '.rm']) this.q(s).hidden = true;
     if (document.pointerLockElement) document.exitPointerLock?.();
     const d = this.q('.done');
     d.hidden = false;
@@ -481,10 +481,18 @@ export class PaintView {
     this.kick = (this.kick || 0) * Math.exp(-dt * 13);
     if (w.gun) {
       const po = w.cam.aspect < 1;
-      w.gun.scale.setScalar(po ? 0.26 : 0.5);
+      // El balanceo es solo visual. La cámara y el punto de mira no se desplazan.
+      const andar = p.on && !this.out ? Math.min(1, Math.hypot(p.vx, p.vz) / 6) : 0;
+      this.paso = (this.paso || 0) + dt * andar * 10;
+      this.balance = (this.balance || 0) + (andar - (this.balance || 0)) * (1 - Math.exp(-dt * 12));
+      const b = this.balance,
+        t = this.paso,
+        rec = this.rl > 0 ? Math.sin((Math.PI * this.rl) / 1.1) : 0;
+      w.gun.rotation.set(0.065 * this.kick - 0.24 * rec, 0.012 * b * Math.sin(t), -0.32 * rec + 0.018 * b * Math.sin(t));
+      w.gun.scale.setScalar(po ? 0.29 : 0.5);
       w.gun.position.set(
-        po ? 0.085 : 0.2,
-        (po ? -0.155 : -0.2) - (this.rl > 0 ? 0.1 : 0),
+        (po ? 0.085 : 0.2) + b * 0.009 * Math.sin(t),
+        (po ? -0.155 : -0.2) - rec * 0.08 + b * 0.006 * Math.sin(t * 2),
         (po ? -0.36 : -0.45) + this.kick * 0.07,
       );
       if (this.fin) w.gun.visible = false;
@@ -512,6 +520,11 @@ export class PaintView {
     const e = this.q('.am');
     e.style.strokeDasharray = `${(this.rl > 0 ? 1 - this.rl / 1.1 : this.ammo / AMMO) * 100} 100`;
     e.classList.toggle('rl', this.rl > 0);
+    const carga = this.q('.carga'),
+      resto = String(this.ammo).padStart(2, '0');
+    if (carga.firstChild.textContent !== resto) carga.firstChild.textContent = resto;
+    carga.classList.toggle('recarga', this.rl > 0);
+    carga.classList.toggle('poca', this.ammo <= 6);
     // Flecha hacia el rival más cercano, para que nadie se pierda por el edificio
     const p = this.p,
       F = this.ph.floor(p.y);
@@ -572,8 +585,8 @@ const minimap = (cv, ph, f, L, cur) => {
   g.clearRect(0, 0, W, H);
   g.lineWidth = 1.5;
   for (const s of ph.W.pisos[f].salas) {
-    g.fillStyle = s === cur ? 'rgba(196,224,90,.85)' : s.fuera ? 'rgba(255,244,220,.2)' : 'rgba(255,244,220,.5)';
-    g.strokeStyle = 'rgba(14,42,34,.7)';
+    g.fillStyle = s === cur ? 'rgba(185,231,84,.95)' : s.fuera ? 'rgba(162,192,201,.33)' : 'rgba(231,241,245,.71)';
+    g.strokeStyle = 'rgba(10,24,31,.91)';
     g.fillRect(X(s.x), Y(s.y1), s.w * k, s.d * k);
     g.strokeRect(X(s.x), Y(s.y1), s.w * k, s.d * k);
   }

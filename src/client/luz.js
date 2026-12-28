@@ -55,7 +55,7 @@ const tiles = (b) =>
   });
 const terrazo = () =>
   cv(1024, 1024, (g) => {
-    g.fillStyle = '#7d4a41';
+    g.fillStyle = '#764e45';
     g.fillRect(0, 0, 1024, 1024);
     const L = ['#99655a', '#633831', '#b08a7b', '#6f4239', '#8d5a4e', '#cdb09f', '#54302a'];
     for (let i = 0; i < 9000; i++) {
@@ -173,7 +173,7 @@ const paves = () =>
   });
 const pista = () =>
   cv(512, 512, (g) => {
-    g.fillStyle = '#87443f';
+    g.fillStyle = '#a66051';
     g.fillRect(0, 0, 512, 512);
     grain(g, 512, 512, 16000, 0.05);
     for (let i = 0; i < 16; i++) {
@@ -216,8 +216,8 @@ const gloss = (m, [f0, bump]) => {
       )
       .replace(
         'vec3 outgoingLight = reflectedLight.indirectDiffuse;',
-        `vec3 outgoingLight = reflectedLight.indirectDiffuse; { vec3 n=normalize(vN), V=normalize(vW-cameraPosition); vec3 c=floor((vW+n*.004)*25.); vec3 j=vec3(h1(c),h1(c+7.),h1(c+13.))-.5; float far=smoothstep(14.,3.,distance(vW,cameraPosition)); vec3 r=reflect(V,normalize(n+j*uG.y*(.35+.65*far))); float fr=uG.x+(1.-uG.x)*pow(1.-clamp(dot(-V,n),0.,1.),5.)*.75; vec3 lm=reflectedLight.indirectDiffuse/max(diffuseColor.rgb,vec3(.04)); float L=dot(lm,vec3(.33)); vec3 sp=lm*.5;
-      float f=floor(vW.y/${PISO.toFixed(2)}+.02); if(r.y>.02){ float t=(f*${PISO.toFixed(2)}+3.1-vW.y)/r.y; vec2 p=(vW.xz+r.xz*t-uBox.xy)/uBox.zw; vec3 a=texture2D(uLamps,vec2(p.x,1.-p.y),clamp(1.6+t*.14+uG.y*50.,0.,3.6)).rgb; float q=f<.5?a.r:f<1.5?a.g:a.b; sp+=vec3(1.,.98,.92)*q*(uG.y>0.?1.9:2.4)*smoothstep(20.,5.,t)*smoothstep(.03,.2,L); } outgoingLight+=sp*fr; }`,
+        `vec3 outgoingLight = reflectedLight.indirectDiffuse; { vec3 n=normalize(vN), V=normalize(vW-cameraPosition); vec3 c=floor((vW+n*.004)*25.); vec3 j=vec3(h1(c),h1(c+7.),h1(c+13.))-.5; float far=(1.-smoothstep(3.,14.,distance(vW,cameraPosition))); vec3 r=reflect(V,normalize(n+j*uG.y*(.35+.65*far))); float fr=uG.x+(1.-uG.x)*pow(1.-clamp(dot(-V,n),0.,1.),5.)*.75; vec3 lm=reflectedLight.indirectDiffuse/max(diffuseColor.rgb,vec3(.04)); float L=dot(lm,vec3(.33)); vec3 sp=lm*.5;
+      float f=floor(vW.y/${PISO.toFixed(2)}+.02); if(r.y>.02){ float t=(f*${PISO.toFixed(2)}+3.1-vW.y)/r.y; vec2 p=(vW.xz+r.xz*t-uBox.xy)/uBox.zw; vec3 a=texture2D(uLamps,vec2(p.x,1.-p.y),clamp(1.6+t*.14+uG.y*50.,0.,3.6)).rgb; float q=f<.5?a.r:f<1.5?a.g:a.b; sp+=vec3(1.,.98,.92)*q*(uG.y>0.?1.9:2.4)*(1.-smoothstep(5.,20.,t))*smoothstep(.03,.2,L); } outgoingLight+=sp*fr; }`,
       );
   };
   m.customProgramCacheKey = () => 'brillo';
@@ -241,8 +241,8 @@ export function vestir(W) {
     base = tex(L0),
     wood = {};
   const maps = {
-      mosaico: () => tex(tiles('#93b592')),
-      mosaicoAzul: () => tex(tiles('#92b7b1')),
+      mosaico: () => tex(tiles('#85a888')),
+      mosaicoAzul: () => tex(tiles('#79a59e')),
       terrazo: () => tex(terrazo()),
       aula: () => tex(aula()),
       paves: () => tex(paves()),
@@ -296,6 +296,22 @@ export function vestir(W) {
       );
       t.repeat.set(90, 90);
       m.material = new T.MeshBasicMaterial({ map: t });
+    }
+    // La pintura verde va debajo de las líneas originales, sobre su misma luz.
+    if (m.userData.cara !== undefined && W.caras[m.userData.cara].n[1] === 1) {
+      const c = m.material.map.image,
+        q = c.getContext('2d');
+      q.save();
+      q.globalCompositeOperation = 'destination-over';
+      q.fillStyle = '#568f7c';
+      q.fillRect(50, 85, c.width - 100, c.height * 0.34);
+      q.fillRect(50, c.height * 0.58, c.width - 100, c.height * 0.34);
+      q.restore();
+      q.save();
+      q.globalCompositeOperation = 'source-atop';
+      grain(q, c.width, c.height, 22000, 0.065);
+      q.restore();
+      m.material.map.needsUpdate = true;
     }
     if (!m.material.transparent) m.matrixAutoUpdate = false;
     m.updateMatrix();
@@ -381,8 +397,8 @@ export function cielo() {
         map: tex(
           cv(1024, 512, (q, w, h) => {
             const l = q.createLinearGradient(0, 0, 0, h * 0.55);
-            l.addColorStop(0, '#2f77c4');
-            l.addColorStop(0.6, '#83b8e4');
+            l.addColorStop(0, '#2468ad');
+            l.addColorStop(0.6, '#73b4eb');
             l.addColorStop(1, '#e6eef0');
             q.fillStyle = l;
             q.fillRect(0, 0, w, h);
@@ -411,61 +427,5 @@ export function cielo() {
   dome.position.set(20, 0, -38);
   dome.renderOrder = -10;
   g.add(dome);
-  // Bloques del Eixample alrededor
-  const fac = [
-      ['#d8c3a0', '#b98d6a'],
-      ['#c9b79c', '#8f7a66'],
-      ['#c48b67', '#a4644a'],
-      ['#ded6c6', '#a7a196'],
-    ].map(
-      ([a, b]) =>
-        new T.MeshBasicMaterial({
-          map: tex(
-            cv(256, 256, (q) => {
-              q.fillStyle = a;
-              q.fillRect(0, 0, 256, 256);
-              for (let i = 0; i < 2; i++)
-                for (let j = 0; j < 2; j++) {
-                  const x = i * 128,
-                    y = j * 128;
-                  q.fillStyle = b;
-                  q.fillRect(x, y + 118, 128, 10);
-                  q.fillStyle = '#3d4a52';
-                  q.fillRect(x + 34, y + 24, 56, 88);
-                  q.fillStyle = i ^ j ? '#7f9b86' : '#93a9b4';
-                  q.fillRect(x + 37, y + 27, 50, 38 + i * 20);
-                  q.fillStyle = 'rgba(30,30,30,.55)';
-                  for (let k = 0; k < 14; k++) q.fillRect(x + 20 + k * 6.6, y + 84, 1.6, 34);
-                  q.fillRect(x + 18, y + 82, 92, 3);
-                }
-            }),
-          ),
-        }),
-    ),
-    top = new T.MeshBasicMaterial({ color: '#a08f80' });
-  for (const [x, z, w, d, h, k] of [
-    [-34, -20, 24, 40, 22, 0],
-    [-34, -64, 24, 40, 25, 2],
-    [78, -18, 24, 34, 24, 1],
-    [78, -58, 24, 40, 21, 3],
-    [-6, 34, 30, 20, 23, 3],
-    [26, 35, 32, 20, 26, 2],
-    [60, 34, 30, 20, 21, 0],
-    [0, -108, 40, 24, 24, 1],
-    [44, -108, 40, 24, 27, 0],
-  ]) {
-    const G = new T.BoxGeometry(w, h, d),
-      u = G.attributes.uv;
-    for (let i = 0; i < 24; i++) {
-      const s = i < 8 ? d : w;
-      u.setXY(i, u.getX(i) * Math.round(s / 6), u.getY(i) * Math.round(h / 6.4));
-    }
-    const m = new T.Mesh(
-      G,
-      [0, 1, 2, 3, 4, 5].map((i) => (i === 2 || i === 3 ? top : fac[k])),
-    );
-    m.position.set(x, h / 2 - 2, z);
-    g.add(m);
-  }
   return g;
 }

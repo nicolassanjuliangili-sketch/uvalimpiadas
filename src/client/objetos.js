@@ -103,6 +103,17 @@ export class Objetos {
     this.B = B;
     this.g = new T.Group();
     this.L = [];
+    // Se tiñen solo las partes claras de los pupitres y las sillas.
+    const paleta = (o) => {
+      if (o.tipo !== 'pupitre' && o.tipo !== 'silla') return TINTE[o.c] || '#fff';
+      const f = Math.round(o.y / PISO),
+        sala = B.W.pisos[f]?.en(o.x, -o.z);
+      if (sala?.t !== 'aula') return TINTE[o.c] || '#fff';
+      const mesa = o.tipo === 'pupitre';
+      if (!f) return mesa ? '#fadd49' : '#f1ce32';
+      if (f === 1) return mesa ? (sala.x < 25 ? '#eff4eb' : '#d6ecac') : '#357998';
+      return mesa ? '#e4bf87' : '#c9995d';
+    };
     const G = {};
     for (const o of B.W.objetos) (G[o.tipo] ||= []).push(o);
     const c = new T.Color(),
@@ -140,7 +151,7 @@ export class Objetos {
           geo.setAttribute('aT', aT);
           im.count = 0;
           this.g.add(im);
-          this.L.push({ im, base, k, aT, t: base.map((b) => new T.Color(TINTE[b.o.c] || '#fff')), far: LEJOS[k] || 30 });
+          this.L.push({ im, base, k, aT, t: base.map((b) => new T.Color(paleta(b.o))), far: LEJOS[k] || 30 });
           B.W.raiz.children.forEach((x) => {
             if (x.userData.tipo === k) x.visible = false;
           });
