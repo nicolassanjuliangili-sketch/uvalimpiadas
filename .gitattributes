@@ -1,0 +1,2 @@
+# Código generado: si choca, no se mezcla línea a línea. Se vuelve a crear con «npm run montar»
+public/build/** -diff -merge linguist-generated=true

@@ -12,6 +12,10 @@ Para probar los juegos con un solo móvil, sin sala ni tele, añade `/solo` al f
 
 Para publicar a mano desde el Terminal (Node 22 o posterior): `npm install`, `npx wrangler login` y `npm run publicar`.
 
+## Trabajar con varias IA
+
+ChatGPT, Claude y Gemini siguen la misma guía, `AGENTS.md`, y cada juego grande tiene la suya en `docs/`. Cada IA trabaja en su rama y abre una pull request: ahí aparece un enlace para probar su versión en el móvil sin tocar la web de la fiesta. Lo que juntas en `main` se publica.
+
 ## Hacer pruebas
 
 En la sala, el botón **Ajustes y pruebas** de la tele permite, además de elegir vueltas, circuito y bots:

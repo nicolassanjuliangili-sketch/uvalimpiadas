@@ -6,6 +6,7 @@
     "probar": "wrangler dev",
     "montar": "node build.mjs",
     "publicar": "wrangler deploy",
+    "comprobar": "node test/comprobar.mjs",
     "test": "node test/sim.mjs && node test/thumbs.mjs"
   },
   "dependencies": {

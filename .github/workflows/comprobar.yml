@@ -1,0 +1,30 @@
+name: Comprobar
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+  pull-requests: write
+jobs:
+  comprobar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - name: Enlace para probar en el móvil
+        if: github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          printf '**[Probar esta versión en el móvil](https://raw.githack.com/%s/%s/public/solo.html)**\n\nEs solo para probar: no cambia la web de la fiesta. Elige «Guerra de pintura».\n' "$GITHUB_REPOSITORY" "$SHA" > enlace.md
+          gh pr comment "$PR" --edit-last --body-file enlace.md || gh pr comment "$PR" --body-file enlace.md
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run comprobar
