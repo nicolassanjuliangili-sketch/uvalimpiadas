@@ -1,5 +1,4 @@
 // Aspecto de la escuela: luz ya calculada (tools/luz.mjs), azulejo y terrazo que brillan, cielo y calle
-import { RAIZ } from './base.js';
 import * as T from 'three';
 import { LUZ } from '../shared/luz.js';
 import { PISO } from './mundo.js';
@@ -329,7 +328,7 @@ export function vestir(W) {
   const sondas = { d: null };
   if (ok)
     luzReady.p = Promise.all([
-      new T.TextureLoader().loadAsync(RAIZ + 'escuela/luz.webp?' + LUZ.v).then((t) => {
+      new T.TextureLoader().loadAsync('/escuela/luz.webp?' + LUZ.v).then((t) => {
         t.colorSpace = T.SRGBColorSpace;
         t.flipY = false;
         t.channel = 1;
@@ -337,7 +336,7 @@ export function vestir(W) {
         t.minFilter = t.magFilter = T.LinearFilter;
         for (const m of mats) m.lightMap = t;
       }),
-      fetch(RAIZ + 'escuela/sondas.bin?' + LUZ.v)
+      fetch('/escuela/sondas.bin?' + LUZ.v)
         .then((r) => r.arrayBuffer())
         .then((b) => {
           sondas.d = new Uint8Array(b);

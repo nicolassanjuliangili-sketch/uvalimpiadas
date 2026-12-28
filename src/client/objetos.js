@@ -1,5 +1,4 @@
 // Muebles y personajes con modelo (public/escuela/*.glb): se cargan aparte y sustituyen a los provisionales
-import { RAIZ } from './base.js';
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
@@ -27,7 +26,7 @@ const load = () =>
     const L = new GLTFLoader(),
       o = {};
     for (const [k, v] of Object.entries(MODELOS))
-      o[k] = L.loadAsync(`${RAIZ}escuela/${k}.glb?${v.v}`).catch((e) => {
+      o[k] = L.loadAsync(`/escuela/${k}.glb?${v.v}`).catch((e) => {
         console.error(k, e);
         return null;
       });

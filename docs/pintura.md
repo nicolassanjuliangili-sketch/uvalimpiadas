@@ -67,7 +67,7 @@ Del servidor a todos:
 ## Cómo probarlo
 
 - En el ordenador: `npm run probar`, abrir http://localhost:8787/solo y elegir Guerra de pintura.
-- En el móvil, sin publicar: cada pull request recibe un comentario con un enlace a esa versión.
+- En el móvil, sin publicar: en cada pull request, Cloudflare deja un comentario con la dirección de una copia completa de la web con ese cambio. Tiene sus propias salas y no toca la web de la fiesta. Se añade `/solo` al final para jugar sin tele.
 - Las simulaciones no dicen si es divertido ni si va fluido en un móvil de verdad. Eso lo prueba Nico.
 
 ## Historial

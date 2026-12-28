@@ -8,7 +8,7 @@ const flags = location.search.slice(1).toUpperCase().split('&').slice(1), test =
 const store = test ? { get: k => { try { return JSON.parse(sessionStorage.getItem('uva:' + k)); } catch { return mem[k] ?? null; } }, set: (k, v) => { mem[k] = v; try { v == null ? sessionStorage.removeItem('uva:' + k) : sessionStorage.setItem('uva:' + k, JSON.stringify(v)); } catch {} } } : disk;
 // El gesto de volver atrás del borde no debe sacarte de la carrera
 try { history.pushState(1, ''); addEventListener('popstate', () => history.pushState(1, '')); } catch {}
-const app = document.getElementById('app'); const code = /\/solo(\.html)?\/?$/.test(location.pathname) ? 'SOLO' : (decodeURIComponent(location.search.slice(1)).split('&')[0] || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
+const app = document.getElementById('app'); const code = /^\/solo/.test(location.pathname) ? 'SOLO' : (decodeURIComponent(location.search.slice(1)).split('&')[0] || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
 // /solo: todos los juegos en un único móvil, sin sala ni tele, contra rivales de mentira
 const solo = code === 'SOLO';
 const SOLO = [['kart', 'Karts', 'Una carrera de dos vueltas', '🏎️'], ['vuelo', 'Vuelo entre botellas', 'Tres intentos, cuenta el mejor', '🍾'], ['tio', '¡Que viene el Tió!', 'Corre hasta que te atrape', '🎅'], ['geo', '¿Dónde estamos?', 'Cinco lugares en 360°', '🌍'], ['precio', '¿Cuánto cuesta?', 'Cinco precios', '🏷️'], ['trivia', 'Sabelotodo', 'Cultura general', '🧠'], ['pintura', 'Guerra de pintura', 'Dos minutos por la escuela', '🎨']];

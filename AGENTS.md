@@ -15,7 +15,7 @@ Habla con Nico en español y sin jerga. Los textos del juego, los comentarios y 
 3. Mira las pull requests abiertas. Si otra IA está tocando los mismos archivos, no los toques: dilo.
 4. Haz un solo cambio con sentido por pull request. Pequeño gana a perfecto.
 5. Ejecuta `npm run comprobar` y no abras la pull request si falla.
-6. Abre la pull request contra `main` con la plantilla. **La junta Nico, después de probarla en su móvil.**
+6. Abre la pull request contra `main` con la plantilla. Cloudflare deja ahí la dirección de una copia de la web con tu cambio, y **la junta Nico, después de probarla en su móvil.** Dile en dos frases qué mirar.
 7. Si cambias una regla o una decisión, apúntalo en el documento del juego (`docs/`) en la misma pull request. Así la siguiente IA no lo deshace.
 
 **Fechas:** los cambios se cierran el 30 de diciembre. El día 31 no se junta nada: una publicación puede cortar una partida.

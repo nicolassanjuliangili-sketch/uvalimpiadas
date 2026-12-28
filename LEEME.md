@@ -14,7 +14,7 @@ Para publicar a mano desde el Terminal (Node 22 o posterior): `npm install`, `np
 
 ## Trabajar con varias IA
 
-ChatGPT, Claude y Gemini siguen la misma guía, `AGENTS.md`, y cada juego grande tiene la suya en `docs/`. Cada IA trabaja en su rama y abre una pull request: ahí aparece un enlace para probar su versión en el móvil sin tocar la web de la fiesta. Lo que juntas en `main` se publica.
+ChatGPT, Claude y Gemini siguen la misma guía, `AGENTS.md`, y cada juego grande tiene la suya en `docs/`. Cada IA trabaja en su rama y abre una pull request: ahí Cloudflare deja la dirección de una copia de la web con ese cambio, para probarla en el móvil sin tocar la de la fiesta. Lo que juntas en `main` se publica.
 
 ## Hacer pruebas
 
