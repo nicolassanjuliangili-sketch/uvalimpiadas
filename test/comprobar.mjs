@@ -1,0 +1,37 @@
+// Todo lo que debe cumplirse antes de juntar un cambio: npm run comprobar
+import { spawn, spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { existsSync, readFileSync, rmSync } from 'node:fs';
+
+const FILES = ['host.css', 'host.js', 'player.css', 'player.js'].map((f) => 'public/build/' + f);
+const huella = () => FILES.map((f) => (existsSync(f) ? createHash('sha256').update(readFileSync(f)).digest('hex') : '')).join();
+const fin = (m) => {
+  console.error('\nFALLA: ' + m);
+  process.exit(1);
+};
+
+const antes = huella();
+const m = spawnSync(process.execPath, ['build.mjs'], { stdio: 'inherit' });
+rmSync('public/build/demo.js', { force: true });
+rmSync('public/build/demo.css', { force: true });
+if (m.status) fin('el juego no se monta');
+if (antes !== huella()) fin('public/build no estaba al día. Ya está montado de nuevo: súbelo con el commit y repite');
+console.log('bien  public/build está al día');
+
+const W = spawn('npx', ['wrangler', 'dev', '--port', '8787', '--ip', '127.0.0.1'], { stdio: 'ignore', detached: true });
+const cerrar = () => {
+  try {
+    process.kill(-W.pid);
+  } catch {}
+};
+process.on('exit', cerrar);
+let ok = false;
+for (let i = 0; i < 60 && !ok; i++) {
+  await new Promise((r) => setTimeout(r, 500));
+  ok = await fetch('http://127.0.0.1:8787/solo').then((r) => r.ok, () => false);
+}
+if (!ok) fin('la web no arranca en local');
+const t = spawnSync(process.execPath, ['test/paint.mjs', '25'], { stdio: 'inherit', timeout: 120000 });
+if (t.status) fin('la guerra de pintura con 20 invitados');
+console.log('\nTodo bien');
+process.exit(0);
