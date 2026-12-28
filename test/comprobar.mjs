@@ -18,6 +18,8 @@ if (m.status) fin('el juego no se monta');
 if (antes !== huella()) fin('public/build no estaba al día. Ya está montado de nuevo: súbelo con el commit y repite');
 console.log('bien  public/build está al día');
 
+for (const f of ['trivia', 'cole']) if (spawnSync(process.execPath, [`test/${f}.mjs`, '--banco'], { stdio: 'inherit' }).status) fin(`las reglas de test/${f}.mjs`);
+
 const W = spawn('npx', ['wrangler', 'dev', '--port', '8787', '--ip', '127.0.0.1'], { stdio: 'ignore', detached: true });
 const cerrar = () => {
   try {

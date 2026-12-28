@@ -19,7 +19,7 @@ export default {
     if (!m) return env.ASSETS.fetch(req);
     if (!m[1]) {
       if (req.method !== 'POST') return json({ error: 'método' }, 405);
-      const token = crypto.randomUUID(); let seen = []; try { const b = await req.json(); if (Array.isArray(b.seen)) seen = b.seen.filter(k => typeof k === 'string' && k.length < 20).slice(-400); } catch {}
+      const token = crypto.randomUUID(); let seen = []; try { const b = await req.json(); if (Array.isArray(b.seen)) seen = b.seen.filter(k => typeof k === 'string' && k.length < 20).slice(-460); } catch {}
       for (let i = 0; i < 6; i++) { const c = code(); if (await env.ROOM.get(env.ROOM.idFromName(c)).create(c, token, seen)) return json({ code: c, token }); }
       return json({ error: 'No se pudo crear la sala' }, 500);
     }
