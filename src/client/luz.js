@@ -1,6 +1,7 @@
 // Aspecto de la escuela: luz ya calculada (tools/luz.mjs), azulejo y terrazo que brillan, cielo y calle
 import * as T from 'three';
 import { LUZ } from '../shared/luz.js';
+import { contactos, superficie, cristal } from './ambiente.js';
 import { PISO } from './mundo.js';
 const cv = (w, h, f) => {
   const c = document.createElement('canvas');
@@ -12,7 +13,7 @@ const cv = (w, h, f) => {
 const tex = (c, rep = true) => {
   const t = new T.CanvasTexture(c);
   t.colorSpace = T.SRGBColorSpace;
-  t.anisotropy = 8;
+  t.anisotropy = 4;
   if (rep) t.wrapS = t.wrapT = T.RepeatWrapping;
   return t;
 };
@@ -55,7 +56,7 @@ const tiles = (b) =>
   });
 const terrazo = () =>
   cv(1024, 1024, (g) => {
-    g.fillStyle = '#764e45';
+    g.fillStyle = '#79574b';
     g.fillRect(0, 0, 1024, 1024);
     const L = ['#99655a', '#633831', '#b08a7b', '#6f4239', '#8d5a4e', '#cdb09f', '#54302a'];
     for (let i = 0; i < 9000; i++) {
@@ -173,7 +174,7 @@ const paves = () =>
   });
 const pista = () =>
   cv(512, 512, (g) => {
-    g.fillStyle = '#a66051';
+    g.fillStyle = '#b45d43';
     g.fillRect(0, 0, 512, 512);
     grain(g, 512, 512, 16000, 0.05);
     for (let i = 0; i < 16; i++) {
@@ -192,7 +193,13 @@ const MADERA = { madera: '#c79a5b', maderaOsc: '#5a3422' },
   GLOSS = {
     mosaico: [0.1, 0.028],
     mosaicoAzul: [0.1, 0.028],
-    terrazo: [0.1, 0],
+    terrazo: [0.094, 0.016],
+    pista: [0.033, 0.095],
+    extra: [0.033, 0.095],
+    paves: [0.16, 0.045],
+    pavesT: [0.12, 0.045],
+    metal: [0.12, 0.04],
+    blancoMet: [0.07, 0.02],
     limaSuelo: [0.09, 0.008],
     pizarra: [0.03, 0.02],
     espejo: [0.6, 0],
@@ -201,30 +208,9 @@ const MADERA = { madera: '#c79a5b', maderaOsc: '#5a3422' },
     pantalla: [0.05, 0.01],
     negro: [0.06, 0.02],
   };
-let shared;
-const uni = () => (shared ||= { lamps: { value: null }, box: { value: new T.Vector4(LUZ.x0, LUZ.z0, LUZ.nx, LUZ.nz) } });
-const gloss = (m, [f0, bump]) => {
-  m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, { uLamps: uni().lamps, uBox: uni().box, uG: { value: new T.Vector2(f0, bump) } });
-    s.vertexShader = s.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vW; varying vec3 vN;')
-      .replace('#include <project_vertex>', '#include <project_vertex>\nvW=(modelMatrix*vec4(position,1.)).xyz; vN=normal;');
-    s.fragmentShader = s.fragmentShader
-      .replace(
-        '#include <common>',
-        '#include <common>\nvarying vec3 vW; varying vec3 vN; uniform sampler2D uLamps; uniform vec4 uBox; uniform vec2 uG; float h1(vec3 p){p=fract(p*vec3(.1031,.103,.0973));p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);}',
-      )
-      .replace(
-        'vec3 outgoingLight = reflectedLight.indirectDiffuse;',
-        `vec3 outgoingLight = reflectedLight.indirectDiffuse; { vec3 n=normalize(vN), V=normalize(vW-cameraPosition); vec3 c=floor((vW+n*.004)*25.); vec3 j=vec3(h1(c),h1(c+7.),h1(c+13.))-.5; float far=(1.-smoothstep(3.,14.,distance(vW,cameraPosition))); vec3 r=reflect(V,normalize(n+j*uG.y*(.35+.65*far))); float fr=uG.x+(1.-uG.x)*pow(1.-clamp(dot(-V,n),0.,1.),5.)*.75; vec3 lm=reflectedLight.indirectDiffuse/max(diffuseColor.rgb,vec3(.04)); float L=dot(lm,vec3(.33)); vec3 sp=lm*.5;
-      float f=floor(vW.y/${PISO.toFixed(2)}+.02); if(r.y>.02){ float t=(f*${PISO.toFixed(2)}+3.1-vW.y)/r.y; vec2 p=(vW.xz+r.xz*t-uBox.xy)/uBox.zw; vec3 a=texture2D(uLamps,vec2(p.x,1.-p.y),clamp(1.6+t*.14+uG.y*50.,0.,3.6)).rgb; float q=f<.5?a.r:f<1.5?a.g:a.b; sp+=vec3(1.,.98,.92)*q*(uG.y>0.?1.9:2.4)*(1.-smoothstep(5.,20.,t))*smoothstep(.03,.2,L); } outgoingLight+=sp*fr; }`,
-      );
-  };
-  m.customProgramCacheKey = () => 'brillo';
-  return m;
-};
 export const luzReady = { p: null };
 export function vestir(W) {
+  const mapas = { lamps: { value: null }, box: { value: new T.Vector4(LUZ.x0, LUZ.z0, LUZ.nx, LUZ.nz) }, contactos: { value: contactos(W) } };
   const ok = LUZ.caras === W.caras.length && LUZ.w === W.LW && LUZ.h === W.LH;
   if (!ok) console.warn('La luz no es de este plano: ejecuta node tools/luz.mjs');
   const flat = tex(
@@ -262,30 +248,26 @@ export function vestir(W) {
     };
     let m;
     if (k === 'luz') return new T.MeshBasicMaterial({ color: new T.Color(3.4, 3.3, 3.1) });
-    if (k === 'ventana') return new T.MeshBasicMaterial({ color: new T.Color(1.25, 1.4, 1.5) });
-    if (k === 'vidrio') {
-      m = new T.MeshBasicMaterial({ color: '#cfe8ea', transparent: true, opacity: 0.16, depthWrite: false, side: T.DoubleSide });
-      return m;
-    }
+    if (k === 'ventana' || k === 'vidrio') return cristal(k === 'ventana');
     const t = k === 'pavesT' ? 'paves' : k;
     if (maps[t]) m = new T.MeshBasicMaterial({ ...p, map: (made[t] ||= maps[t]()) });
     else if (MADERA[k]) m = new T.MeshBasicMaterial({ ...p, map: (wood[k] ||= tex(madera(MADERA[k]))) });
     else m = new T.MeshBasicMaterial({ ...p, map: o.map || base, color: o.map ? '#fff' : o.color });
     if (k === 'pavesT') {
-      m.opacity = 0.86;
+      m.opacity = 0.76;
     }
     if (k.startsWith('paves')) {
       m.color.setScalar(1.15);
     }
     mats.push(m);
-    return GLOSS[k] ? gloss(m, GLOSS[k]) : m;
+    return superficie(m, k, GLOSS[k], mapas);
   };
   // el tamaño de las texturas nuevas es el mismo en metros que el de las antiguas
   W.raiz.traverse((m) => {
     if (!m.isMesh) return;
     m.castShadow = m.receiveShadow = false;
     if (m.name) m.material = make(m.name, m.material);
-    else if (m.userData.cara !== undefined) m.material = make('extra', m.material);
+    else if (m.userData.cara !== undefined) m.material = make(W.caras[m.userData.cara].n[1] === 1 ? 'extra' : 'cartel', m.material);
     else {
       const t = tex(
         cv(256, 256, (g) => {
@@ -303,7 +285,7 @@ export function vestir(W) {
         q = c.getContext('2d');
       q.save();
       q.globalCompositeOperation = 'destination-over';
-      q.fillStyle = '#568f7c';
+      q.fillStyle = '#347a71';
       q.fillRect(50, 85, c.width - 100, c.height * 0.34);
       q.fillRect(50, c.height * 0.58, c.width - 100, c.height * 0.34);
       q.restore();
@@ -317,7 +299,7 @@ export function vestir(W) {
     m.updateMatrix();
   });
   // Mapa de fluorescentes por planta (rojo, verde y azul) para los reflejos del suelo
-  uni().lamps.value = (() => {
+  mapas.lamps.value = (() => {
     const k = 1024 / LUZ.nz,
       c = cv(Math.round((LUZ.nx * k) / 2) * 2, 1024, (g, w, h) => {
         g.fillStyle = '#000';
@@ -383,49 +365,5 @@ export function vestir(W) {
       for (let k = 0; k < 3; k++) q[k] += DEC[d[(B + p + r * LUZ.nx) * 3 + k]] * w;
     return o.setRGB(q[0], q[1], q[2]);
   };
-  return { en, sondas };
-}
-export function cielo() {
-  const g = new T.Group(),
-    dome = new T.Mesh(
-      new T.SphereGeometry(190, 24, 14),
-      new T.MeshBasicMaterial({
-        side: T.BackSide,
-        depthWrite: false,
-        fog: false,
-        toneMapped: false,
-        map: tex(
-          cv(1024, 512, (q, w, h) => {
-            const l = q.createLinearGradient(0, 0, 0, h * 0.55);
-            l.addColorStop(0, '#2468ad');
-            l.addColorStop(0.6, '#73b4eb');
-            l.addColorStop(1, '#e6eef0');
-            q.fillStyle = l;
-            q.fillRect(0, 0, w, h);
-            for (let i = 0; i < 26; i++) {
-              const x = rnd() * w,
-                y = h * (0.2 + rnd() * 0.24),
-                s = 12 + rnd() * 30;
-              for (let k = 0; k < 16; k++) {
-                const a = x + (rnd() - 0.5) * s * 6,
-                  b = y + (rnd() - 0.5) * s * 0.7,
-                  r = s * (0.4 + rnd() * 0.7);
-                for (const o of [0, w, -w]) {
-                  const z = q.createRadialGradient(a + o, b, 0, a + o, b, r);
-                  z.addColorStop(0, 'rgba(255,255,255,.17)');
-                  z.addColorStop(1, 'rgba(255,255,255,0)');
-                  q.fillStyle = z;
-                  q.fillRect(a + o - r, b - r, r * 2, r * 2);
-                }
-              }
-            }
-          }),
-          false,
-        ),
-      }),
-    );
-  dome.position.set(20, 0, -38);
-  dome.renderOrder = -10;
-  g.add(dome);
-  return g;
+  return { en, sondas, lista: luzReady.p };
 }

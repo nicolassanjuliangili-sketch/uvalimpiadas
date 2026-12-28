@@ -295,6 +295,22 @@ function laminas() {
     for (let i = 0; i < 35; i++) rect(0, i * 8, 512, 1, '#69544336');
     rect(0, 245, 512, 9, '#847d72');
   });
+  // La última casilla es una rama recortada con luces en el borde de las hojas.
+  ficha('fulles', () => {
+    for (let i = 0; i < 21; i++) {
+      const t = i * 2.4, d = Math.sqrt(i / 21);
+      const x = 256 + Math.sin(t) * d * 189, y = 131 + Math.cos(t) * d * 69;
+      line(252, 221, x, y, '#53472f', 3);
+      for (let j = 0; j < 220; j++) {
+        const a = r() * 6.28, b = Math.sqrt(r()), u = x + Math.cos(a)*b*60, v = y + Math.sin(a)*b*43;
+        const l = Math.floor(19 + (1 - v / 256) * 21 + r() * 15 - (v - y) * .25);
+        g.fillStyle = 'hsl(' + (66 + 32*r()) + ' 38% ' + l + '%)';
+        g.beginPath();
+        g.ellipse(u,v,2+r()*4,1+r()*2,a,0,Math.PI*2);
+        g.fill();
+      }
+    }
+  });
   return { c, uv };
 }
 
@@ -595,6 +611,40 @@ function pati(W, hoja) {
   }
   for (let i = 0; i < 7; i++) caja(10.36 + i * 4.08, 6.77, -13.14, 0.14, 6.64, 0.18, '#eee8df');
   for (let i = 0; i < 8; i++) caja(34.85, 6.77, -15.08 - i * 4.3, 0.16, 6.64, 0.14, '#eee8df');
+  // Vierteaguas y sombra de las cornisas. La barandilla se recorta contra el cielo.
+  for (const [x, z, longitud, dir] of [[22.55, -13.27, 24.9, PI], [34.7,-30.3,30.85,O]]) {
+    const lado = dir === O;
+    const perfil = (h, saliente, alto, ancho, largo, c, dx = 0) => {
+      caja(x + (lado ? -saliente : dx), h, z + (lado ? dx : -saliente),
+        lado ? ancho : largo, alto, lado ? largo : ancho, c);
+    };
+    for (const h of [3.36,6.76,10.16]) {
+      perfil(h-.13,0,.085,.075,longitud,'#424e50');
+      perfil(h,.035,.16,.28,longitud,'#dbd0b6');
+      perfil(h+.078,.095,.044,.23,longitud,'#566263');
+    }
+    for (const h of [10.59,10.94,11.31]) perfil(h,0,.038,.045,longitud,'#455153');
+    for (let i = 0; i <= 16; i++) perfil(10.78,0,1.08,.054,.054,'#455153',longitud*(i/16-.5));
+    for (let i = 1; i < 5; i++) {
+      const a = longitud*(i/5-.5);
+      perfil(6.8,.14,6.82,.1,.115,'#737e7b',a);
+      for (let j = 0; j < 6; j++) perfil(3.69+j*1.22,.14,.042,.125,.146,'#41494b',a);
+    }
+  }
+  // Celosías del pabellón y focos de la pista.
+  for (let i = 0; i < 10; i++) {
+    const x = 2.57+i*4.54;
+    caja(x,10.67,-52.24,4.52,.11,.44,'#4e585b');
+    for (let j=0;j<4;j++) caja(x,10.39-.33*j,-52.32,4.4,.046,.18,'#c7c8bc');
+  }
+  for (const x of [6.8,29.9]) {
+    caja(x,12.85,-52.16,.11,3.8,.12,'#515961');
+    caja(x,14.61,-52.14,2.4,.095,.12,'#30373b');
+    for (const dx of [-.88,-.29,.29,.88]) {
+      caja(x+dx,14.68,-52.02,.52,.42,.18,'#26343c');
+      cara('liso',x+dx,14.68,-51.92,.43,.33,0,'#fff6dc',false,2.2);
+    }
+  }
   // Banderines entre las columnas de la pasarela.
   for (let j = 0; j < 5; j++) {
     const x = 7.25 + 5 * j;
@@ -608,6 +658,25 @@ function pati(W, hoja) {
   }
   cerrar();
 }
+// Arbolado fuera del terreno de juego. Una sola malla, sin transparencias ordenadas.
+function arbolado(W, hoja) {
+  const { caja, cara, cerrar } = lote(hoja, W.raiz);
+  let seed = 113;
+  const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 15; i++) {
+    const x = i < 7 ? -3.1-r()*2.3 : 1+6*(i-7), z = i < 7 ? -17-i*5.2 : 18+r()*2;
+    const h = 6.1+r()*3.5;
+    caja(x,h*.38,z,.36,h*.79,.39,'#544337');
+    for (let j = 0; j < 17; j++) {
+      const a=j*2.4, d=Math.sqrt(j/17), y=h+2.2-4.1*d*d+r()*1.25;
+      cara('fulles',x+Math.cos(a)*2.65*d,y,z+Math.sin(a)*2.65*d,4.6+r(),2.3+r(),a+r(), '#fff',false,1.5-.85*d);
+    }
+  }
+  const arboles = cerrar();
+  arboles.material = new T.MeshBasicMaterial({
+    map: hoja.material.map, vertexColors: true, alphaTest: .39, side: T.DoubleSide, alphaToCoverage: true,
+  });
+}
 export function decorar(W) {
   const hoja = laminas(),
     map = new T.CanvasTexture(hoja.c);
@@ -617,4 +686,5 @@ export function decorar(W) {
   W.pisos.forEach((p, f) => planta(W, hoja, p, f));
   barrio(W, hoja);
   pati(W, hoja);
+  arbolado(W, hoja);
 }
