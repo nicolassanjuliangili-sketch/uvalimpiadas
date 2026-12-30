@@ -30,6 +30,7 @@ Tres minutos por las tres plantas de una escuela, en primera persona, hasta 20 j
 | `src/client/paintphys.js` | Movimiento, choques, rayos, reapariciones y bots |
 | `src/client/paintworld.js` | Dibujo: personajes, bolas, manchas y calidad automática |
 | `src/client/luz.js` | Materiales, reflejos, cielo y calle |
+| `src/client/lisieux.js` | Decoración agrupada de las aulas, el patio y las calles de Les Corts |
 | `src/client/objetos.js` | Carga de muebles y personajes con modelo (`public/escuela/*.glb`) |
 | `src/client/paint.css` | Pantalla del juego |
 | `test/paint.mjs` | Partida por red con 20 invitados simulados |
@@ -74,6 +75,13 @@ Del servidor a todos:
 
 Lo más nuevo, arriba. Una línea por decisión: fecha, quién y qué.
 
+- 28 dic 2026, ChatGPT: detalles de cada edad y del barrio en una textura generada al arrancar. Se conserva el plano con su luz. El balanceo de la marcadora no mueve la mira.
 - 28 dic 2026, Claude: código repartido en líneas normales, sin cambiar el juego, y versiones de prueba sin publicar.
 - 27 dic 2026, Claude: luz calculada de antemano, modelos de muebles y personajes, y dos joysticks con disparo automático.
 - 27 dic 2026, Claude: primera versión, con tele, bots, práctica y hasta 20 jugadores.
+
+### Luz y rendimiento en la copia de Lisieux
+
+- `src/client/ambiente.js` crea el cielo, el relieve, el reflejo del vidrio y las sombras de contacto. Reutiliza el mapa de luz y la dirección del sol originales. El arbolado exterior usa la última casilla del atlas de decoración.
+- Se limita la resolución del mundo 3D a 2,1 millones de píxeles en el jugador y 2,4 en la tele. Se reduce si los fotogramas tardan más de 23 ms de forma sostenida y se recupera por pasos tras 4 s por debajo de 18,5 ms. El visor sigue a resolución nativa. Se omiten las poses fuera de cámara y se espacian las de rivales a más de 20 m.
+- En `/solo?visita`, pulsa Guerra de pintura para inspeccionar siete vistas sin partida. En `/solo?silencio&fps`, el mismo botón inicia la práctica sin sonido con tiempos y carga de dibujo. En `/solo` se mantiene la práctica normal.
