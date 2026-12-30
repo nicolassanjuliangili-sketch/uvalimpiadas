@@ -1,7 +1,7 @@
 // Todo lo que debe cumplirse antes de juntar un cambio: npm run comprobar
 import { spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 
 const FILES = ['host.css', 'host.js', 'host.en.js', 'player.css', 'player.js', 'player.en.js'].map((f) => 'public/build/' + f);
 const huella = () => FILES.map((f) => (existsSync(f) ? createHash('sha256').update(readFileSync(f)).digest('hex') : '')).join();
@@ -19,6 +19,15 @@ if (m.status) fin('el juego no se monta');
 for (const [a, b] of [['preguntas', 'preguntas.en'], ['prices', 'precios.en']]) if ((await import(`../src/shared/${a}.js`)).RAW.length !== (await import(`../src/i18n/${b}.js`)).default.length) fin(`src/i18n/${b}.js no tiene las mismas líneas que src/shared/${a}.js`);
 if (antes !== huella()) fin('public/build no estaba al día. Ya está montado de nuevo: súbelo con el commit y repite');
 console.log('bien  public/build está al día');
+
+// Todas las hojas de estilo acaban juntas: dos archivos no pueden usar el mismo nombre para animaciones o variables registradas
+const vistos = {};
+for (const f of readdirSync('src/client').filter((x) => x.endsWith('.css') && x !== 'demo.css')) {
+  const c = readFileSync('src/client/' + f, 'utf8');
+  for (const [, k, v] of c.matchAll(/@keyframes ([\w-]+)\s*(\{(?:[^{}]|\{[^{}]*\})*\})/g)) if (((vistos[k] ||= v) !== v)) fin(`dos animaciones distintas se llaman «${k}» (${f})`);
+  for (const [, k] of c.matchAll(/@property (--[\w-]+)/g)) if (readdirSync('src/client').some((g) => g !== f && /\.css$/.test(g) && new RegExp(k + '\\s*:').test(readFileSync('src/client/' + g, 'utf8')))) fin(`la variable ${k} de ${f} ya la usa otro archivo`);
+}
+console.log('bien  los estilos no se pisan entre juegos');
 
 for (const f of ['trivia', 'mates']) if (spawnSync(process.execPath, [`test/${f}.mjs`, '--banco'], { stdio: 'inherit' }).status) fin(`las reglas de test/${f}.mjs`);
 
