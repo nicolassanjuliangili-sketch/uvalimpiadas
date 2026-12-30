@@ -1,6 +1,6 @@
 # Uvalimpiadas
 
-Pruebas multijugador para Nochevieja: karts, vuelo entre botellas, una carrera navideña, adivinar lugares del mundo, acertar precios, un concurso de preguntas, cuentas contrarreloj y una guerra de pintura por la escuela. La tele abre la sala, los invitados entran con el QR y ponen su mote.
+Pruebas multijugador para Nochevieja: karts, vuelo entre botellas, una carrera navideña, adivinar lugares del mundo, acertar precios, un concurso de preguntas para pensar, cuentas contrarreloj y una guerra de pintura por la escuela. La tele abre la sala, los invitados entran con el QR y ponen su mote.
 
 ## Publicar en Cloudflare
 
@@ -32,13 +32,13 @@ En la barra de la tele, **Juego** elige entre alternar o quedarse con uno. Al al
 
 **Vuelo entre botellas:** cada toque te sube. Hay 3 intentos y dos minutos; cada obstáculo superado es un punto y solo cuenta el mejor intento. A igualdad de obstáculos, gana quien llegó más lejos.
 
-**¡Que viene el Tió!:** carrera sin tiempo por un pueblo navideño de tres carriles, siempre recta y con el mismo recorrido para todo el mundo. Se desliza el dedo: a los lados cambia de carril, arriba salta y abajo se agacha. Se puede correr por el techo de los trenes subiendo por las rampas. Cada vez va más deprisa: a los dos minutos es dificilísimo y llegar a tres es casi imposible. Un solo choque y el Tió te atrapa. Gana quien llegue más lejos. El imán atrae los cascabeles y con la barra llena se vuela en trineo. En el ordenador, flechas.
+**¡Que viene el Tió!:** carrera sin tiempo por un pueblo navideño de tres carriles, siempre recta y con el mismo recorrido para todo el mundo. Se desliza el dedo: a los lados cambia de carril, arriba salta y abajo se agacha. Se puede correr por el techo de los trenes subiendo por las rampas. Sale ya rápido (unos 80 km/h) y cada vez va más deprisa: a los dos minutos es dificilísimo y llegar a tres es casi imposible. Un solo choque y el Tió te atrapa. Gana quien llegue más lejos. El imán atrae los cascabeles y con la barra llena se vuela en trineo. En el ordenador, flechas.
 
 **¿Dónde estamos?:** cinco fotos en 360° de sitios reales. Se arrastra la foto para mirar alrededor, se toca el mapa y se confirma. Hay 45 segundos por sitio, o menos si ya ha contestado todo el mundo; si se acaba el tiempo, cuenta la última chincheta puesta. Cada sitio vale más cuanto menor es el error, y el resultado es el porcentaje de puntería. Los sitios no se repiten hasta que salen casi todos.
 
 **¿Cuánto cuesta?:** cinco precios por partida, uno de cada tipo (supermercado, calle, casa, cosas de la vida y, para cerrar, uno gordo como un piso o un coche). Se escribe el precio con el teclado y gana quien más se acerque; pasarse vale la mitad, y hasta un 1 % de error cuenta como clavado. Hay 35 segundos por precio. Primero sale siempre lo que no se ha visto, y el ordenador de la tele lo recuerda aunque abras otra sala. La práctica del móvil usa unas pocas cosas fijas para no destripar la partida.
 
-**Sabelotodo:** diez preguntas de cultura general con cuatro opciones, para gente de 25 a 30 años. Hay una fácil, siete intermedias y dos difíciles, sin decir nunca cuál es cuál. 20 segundos por pregunta, un solo toque, y gana quien más acierte; a igualdad de aciertos, quien los haya acertado más deprisa. Primero sale lo que no se ha visto, como en los precios, y la práctica usa unas pocas preguntas fijas. Están en `src/shared/preguntas.js`: para añadir una, copia una línea.
+**Sabelotodo:** seis preguntas de lógica, sentido común y con trampa, con cuatro opciones. Ninguna depende de saberse un dato de memoria: es lo que pidió Nico (antes era cultura general). Hay una para calentar, tres intermedias y dos difíciles, sin decir nunca cuál es cuál. 35 segundos por pregunta, un solo toque, y gana quien más acierte; a igualdad de aciertos, quien los haya acertado más deprisa. Primero sale lo que no se ha visto, como en los precios, y la práctica usa unas pocas preguntas fijas. Están en `src/shared/preguntas.js`: para añadir una, copia una línea.
 
 **Sin calculadora:** 90 segundos de cuentas, cada cual a su ritmo. Todo el mundo recibe las mismas y en el mismo orden: operaciones, series, porcentajes y, una de cada cuatro, algo de la vida real (repartir una cena, una rebaja, los minutos que faltan para las doce). Se escribe el resultado y se corrige solo al rellenar las casillas; si está mal, se vuelve a probar, y «Paso» enseña la solución y cuesta un segundo y medio. Gana quien más acierte; a igualdad, quien llegó antes. La tele solo dice quién acaba de acertar, y al final cuenta las columnas a la vez. Las cuentas se inventan en cada partida (`src/shared/mates.js`).
 
