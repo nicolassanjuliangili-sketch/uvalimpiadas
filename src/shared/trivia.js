@@ -10,11 +10,12 @@ export const orden = (k, seed) => { let h = (seed | 0) ^ 0x9e3779b9; for (const 
 function draw(pool, used) {
   const tema = {}, out = {};
   for (const n of mix([1, 2, 3, 4, 5])) { out[n] = []; for (let z = 0; z < CUPO[n]; z++) { const L = mix(pool.filter(t => t.n === n && !out[n].includes(t.k))), nw = L.filter(t => !used.includes(t.k)), t = nw.length ? nw.sort((a, b) => (tema[a.g] || 0) - (tema[b.g] || 0))[0] : L.sort((a, b) => used.indexOf(a.k) - used.indexOf(b.k))[0]; tema[t.g] = (tema[t.g] || 0) + 1; out[n].push(t.k); const i = used.indexOf(t.k); if (i >= 0) used.splice(i, 1); used.push(t.k); } }
-  return [1, 2, 3, 4, 5].flatMap(n => out[n]);
+  // El orden cambia en cada partida, y nunca se abre con una de las fáciles
+  const L = [1, 2, 3, 4, 5].flatMap(n => out[n]); do mix(L); while (BYT[L[0]].n < 3); return L;
 }
 export const pickT = used => draw(ASK, used);
 // La práctica del móvil usa siempre las mismas, y la partida de verdad las deja para el final
-const cu = {}; export const DEMO_T = ASK.filter(t => (cu[t.n] = (cu[t.n] || 0) + 1) % 6 === 2);
+const cu = {}; export const DEMO_T = ASK.filter(t => (cu[t.n] = (cu[t.n] || 0) + 1) % 4 === 2);
 export const pickDemoT = used => draw(DEMO_T, used);
 export const startT = seen => { const s = [...new Set(seen || [])].filter(k => BYT[k]); return [...DEMO_T.map(t => t.k).filter(k => !s.includes(k)), ...s]; };
 

@@ -1,6 +1,6 @@
 // Sabelotodo: partida del móvil, práctica y retransmisión en la tele
 import './trivia.css'; import { BYT, TriviaCore, pickDemoT, DEMO_T, orden } from '../shared/trivia.js';
-import { colorOf, faceURL, el, esc } from './art.js'; import { sfx } from './audio.js'; import { DEC } from '../shared/idioma.js';
+import { colorOf, faceURL, el, esc } from './art.js'; import { sfx } from './audio.js'; import { store } from './net.js'; import { DEC } from '../shared/idioma.js';
 const buzz = p => { try { navigator.vibrate?.(p); } catch {} }, ABCD = ['A', 'B', 'C', 'D'];
 const segs = ms => (ms / 1000).toFixed(1).replace('.', DEC) + ' s';
 const opts = (t, seed, tag = 'button') => orden(t.k, seed).map((v, i) => `<${tag} class="op o${i}" data-v="${v}"><em>${ABCD[i]}</em><span>${esc(t.o[v])}</span></${tag}>`).join('');
@@ -34,8 +34,8 @@ export class TriviaView {
     const g = this.q('.gt'), s = Math.max(0, Math.ceil((this.until - now) / 1000)), on = this.ph === 'look' && now >= this.from && t >= 0; if (g.hidden === on) g.hidden = !on; if (on && this.sec !== s) { this.sec = s; g.textContent = s; g.classList.toggle('hot', s <= 5); if (s <= 5 && s > 0 && !this.sent) sfx('beep'); } if (this.dbg && this.ping) this.q('.fps').textContent = Math.round(this.ping()) + ' ms';
   }
 }
-export function practiceTrivia(root, me, { onExit }) {
-  const bots = ['Paquita', 'Turbo', 'Curro'].map((name, i) => ({ id: 'b' + i, name, av: (i * 5 + 3 + (me.av || 0)) % 12, n: i + 1, team: -1, bot: true })), players = [...bots, { ...me, id: 'me', n: 0, team: -1 }], ids = players.map(p => p.id), places = pickDemoT(practiceTrivia.used ||= []), seed = Math.random() * 1e9 | 0, startAt = Date.now() + 3300, now = () => Date.now(); let view;
+export function practiceTrivia(root, me, { onExit }) { // recuerda en este móvil lo que ya ha salido
+  const bots = ['Paquita', 'Turbo', 'Curro'].map((name, i) => ({ id: 'b' + i, name, av: (i * 5 + 3 + (me.av || 0)) % 12, n: i + 1, team: -1, bot: true })), players = [...bots, { ...me, id: 'me', n: 0, team: -1 }], ids = players.map(p => p.id), used = store.get('pt') || [], places = pickDemoT(used), seed = Math.random() * 1e9 | 0, startAt = Date.now() + 3300, now = () => Date.now(); let view; store.set('pt', used);
   const core = new TriviaCore({ ids, bots: bots.map(b => b.id), places, startAt, now, emit() {} }), cur = {}, stop = cur.stop = () => { clearInterval(iv); view.destroy(); };
   cur.view = view = new TriviaView(root, { race: { startAt, ids, places, seed }, players, me: 'me', now, send: m => core.handle('me', m), onEnd: a => { stop(); onExit(a === 'again'); } }); view.msg(core.snap(true)); const iv = setInterval(() => { if (core.over(now(), () => true)) { clearInterval(iv); view.final(); return; } const s = core.snap(); if (s) view.msg(s); }, 100);
   const x = el('<button class="quit" aria-label="Salir">×</button>'); x.onclick = () => { stop(); onExit(); }; view.root.append(x); view.core = core; return cur;
