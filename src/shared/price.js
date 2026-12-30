@@ -4,8 +4,8 @@ export const LOOK_P = 35e3, SHOW_P = 11e3, GROUPS = ['s', 'c', 'h', 'v', 'g'];
 const key = n => { let h = 5381; for (const c of n) h = (h * 33 ^ c.codePointAt(0)) >>> 0; return h.toString(36); };
 export const THINGS = RAW.map(([n, d, ic, p, g, src, u = '']) => ({ k: key(n), n, d, ic, p, g, src, u, f: PHOTOS[n] })), BYP = Object.fromEntries(THINGS.map(t => [t.k, t]));
 export const icons = ic => [...new Intl.Segmenter('es', { granularity: 'grapheme' }).segment(ic)].map(({ segment: s }) => `/p/${[...s].map(c => c.codePointAt(0).toString(16)).filter(x => x !== 'fe0f').join('-')}.webp`);
-// La foto original en pequeño (500, móvil) o en grande (960, tele)
-export const thingURL = (k, w) => { const f = BYP[k]?.f; if (!f) return null; const [s, W] = f; if (s.startsWith('off:')) return `https://images.openfoodfacts.org/images/products/${s.slice(4)}.${w > 500 ? 'full' : '400'}.jpg`; if (s.startsWith('https:')) return s; const r = 'https://upload.wikimedia.org/wikipedia/commons/'; return W > w ? `${r}thumb/${s}/${w}px-${s.split('/')[2]}` : r + s; };
+// La foto original en pequeño (500, móvil) o en grande (960, tele). Las de Open Food Facts, siempre en 400: la grande tarda demasiado
+export const thingURL = (k, w) => { const f = BYP[k]?.f; if (!f) return null; const [s, W] = f; if (s.startsWith('off:')) return `https://images.openfoodfacts.org/images/products/${s.slice(4)}.400.jpg`; if (s.startsWith('https:')) return s; const r = 'https://upload.wikimedia.org/wikipedia/commons/'; return W > w ? `${r}thumb/${s}/${w}px-${s.split('/')[2]}` : r + s; };
 // 1234.5 → «1234,50»; 435280 → «435.280»
 export const eur = v => { const r = Math.round(v * 100) / 100, i = Math.trunc(r), c = Math.round((r - i) * 100); return nf(i) + (c && i < 1e4 ? ',' + String(c).padStart(2, '0') : ''); };
 // Desvío como proporción: -0,2 es un 20 % por debajo; 0,5, un 50 % por encima. Hasta un 1 % cuenta como clavado
