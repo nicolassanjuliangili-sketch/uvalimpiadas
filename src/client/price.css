@@ -26,3 +26,6 @@
 @media (max-height:700px){.price .what:has(.ph) h2{font-size:21px}.price .what:has(.ph) p{font-size:14px}.price .what .pic.ph{margin-bottom:6px}.price:has(.what .ph) .keys button{height:42px}}
 .say{flex-wrap:wrap}.say .un{flex-basis:100%;text-align:right;font:800 14px/1 var(--body);margin:-14px 0 4px;color:#7a2a1c}.say .un:empty{display:none}.price .what p{text-wrap:balance;max-width:34em}
 .ptv .cost small{text-align:center}.ptv .cost small em{display:block;font:400 2.3rem/1.1 var(--disp);color:var(--uva);margin-top:.5rem}.ptv .what p{text-wrap:balance}
+
+.pista{font:800 18px/1 var(--body);background:var(--uva);color:var(--ink);border-radius:99px;padding:8px 16px;margin-top:6px}.show .pista{display:none}.ptv .pista{font-size:2rem;padding:.7rem 1.6rem;margin-top:1rem}
+@media (max-height:700px){.price .pista{font-size:15px;padding:5px 12px;margin-top:0}.price .what:has(.pista) .pic.ph{min-height:56px}.price:has(.pista) .keys button{height:38px}.price:has(.pista){gap:7px}}
