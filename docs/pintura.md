@@ -33,7 +33,7 @@ Tres minutos por las tres plantas de una escuela, en primera persona, hasta 20 j
 | `src/client/tropa.js` | Jugadores animados, brazos y marcadora en primera persona, reflejos |
 | `src/client/efectos.js` | Pintura mojada, neblina de los impactos y polvo en el aire |
 | `src/shared/cobertura.js` | Parapetos del patio y objetos de los pasillos: dónde están y con qué se choca |
-| `src/client/atrezo.js` | Dibujo de esos objetos, sus sombras y el dron |
+| `src/client/atrezo.js` | Dibujo de esos objetos, sus sombras y la red de las porterías |
 | `src/client/barrio.js`, `src/client/calles.js` | Les Corts alrededor del colegio, con edificios y árboles en su sitio real |
 | `src/client/fotos.js` | Carga de las fotos de los materiales y descarga por adelantado |
 | `src/client/luz.js`, `src/client/ambiente.js` | Qué foto lleva cada material, luz calculada, reflejos, cielo y charcos |
@@ -42,7 +42,9 @@ Tres minutos por las tres plantas de una escuela, en primera persona, hasta 20 j
 | `src/client/paint.css` | Pantalla del juego |
 | `test/paint.mjs` | Partida por red con 20 invitados simulados |
 
-**No se editan a mano:** `src/client/mundo.js`, `src/shared/plano.js`, `src/shared/luz.js`, `src/shared/modelos.js` y `public/escuela`. El plano original del edificio no está en este repositorio, así que mover paredes o cambiar salas hay que pedírselo a Nico. Si se movieran, habría que recalcular la luz con `tools/luz.mjs`.
+`src/client/mundo.js` levanta el edificio a partir del plano. Desde el 30 de diciembre tiene cambios propios (pasarela unida al porche norte, baños, porterías y marcos de ventana), así que ya no se puede pisar con `tools/escuela.mjs`. Tras tocarlo: `node tools/luz.mjs 200` (unos minutos).
+
+**No se editan a mano:** `src/shared/plano.js`, `src/shared/luz.js`, `src/shared/modelos.js` y `public/escuela`. El plano original del edificio no está en este repositorio, así que mover paredes o cambiar salas hay que pedírselo a Nico. Si se movieran, habría que recalcular la luz con `tools/luz.mjs`.
 
 ## Cómo encaja con la sala
 
@@ -78,6 +80,10 @@ Del servidor a todos:
 - En el móvil, sin publicar: en cada pull request, Cloudflare deja un comentario con la dirección de una copia completa de la web con ese cambio. Tiene sus propias salas y no toca la web de la fiesta. Se añade `/solo` al final para jugar sin tele.
 - Las simulaciones no dicen si es divertido ni si va fluido en un móvil de verdad. Eso lo prueba Nico.
 
+## Lo que Nico no quiere en el patio
+
+Ni autobús o furgoneta en el centro ni dron volando (30 dic). El círculo central queda despejado.
+
 ## Rehacer lo que no es código
 
 Los originales no están en el repositorio por peso; estos programas dicen cómo se hizo cada cosa.
@@ -91,6 +97,7 @@ Los originales no están en el repositorio por peso; estos programas dicen cómo
 
 Lo más nuevo, arriba. Una línea por decisión: fecha, quién y qué.
 
+- 30 dic 2026, Claude: baños completos (cabinas, sanitarios, espejos y luz), porterías con red de verdad, pasarela del segundo piso unida al techo del porche norte, regleta de informática cortada en la puerta, y fuera el autobús y el dron.
 - 30 dic 2026, Claude: aspecto realista de arriba abajo (materiales de foto, cielo real, barrio real, brazos y marcadora nuevos, jugadores animados, parapetos en el patio, objetos en los pasillos, pintura mojada y portada de carga). Las reglas y los mandos no cambian. Parte del trabajo de ChatGPT en `chatgpt/lisieux-color`.
 
 - 28 dic 2026, ChatGPT: detalles de cada edad y del barrio en una textura generada al arrancar. Se conserva el plano con su luz. El balanceo de la marcadora no mueve la mira.

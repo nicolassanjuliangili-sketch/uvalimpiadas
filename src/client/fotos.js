@@ -1,6 +1,6 @@
 // Fotos de los materiales realistas (public/real). Se ve un color liso hasta que cada una llega
 import * as T from 'three';
-export const V = 1;
+export const V = 2;
 const C = new Map(), L = new T.TextureLoader();
 export const pendientes = [];
 // Descarga por adelantado todo lo de la guerra de pintura, sin montar nada: queda en la caché del navegador
