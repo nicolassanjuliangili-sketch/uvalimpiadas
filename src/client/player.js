@@ -1,5 +1,5 @@
 import './base.css'; import './race.css'; import './player.css';
-import './geo.css'; import { FlyView, practiceFly } from './fly.js'; import { GeoView, practiceGeo, preGeo } from './geo.js'; import './price.css'; import { PriceView, practicePrice, prePrice } from './price.js'; import { PaintView, practicePaint, prePaint } from './paint.js'; import { RunView, practiceRun } from './run.js'; import { TriviaView, practiceTrivia } from './trivia.js'; import { MatesView, practiceMates } from './mates.js';
+import './geo.css'; import { FlyView, practiceFly } from './fly.js'; import { GeoView, practiceGeo, preGeo } from './geo.js'; import './price.css'; import { PriceView, practicePrice, prePrice } from './price.js'; import { PaintView, practicePaint, prePaint, bajaPintura } from './paint.js'; import { RunView, practiceRun } from './run.js'; import { TriviaView, practiceTrivia } from './trivia.js'; import { MatesView, practiceMates } from './mates.js';
 import { Net, store as disk } from './net.js'; import { RaceView, practice, preload, dropReady } from './race.js';
 import { CHARS, charSVG, uri, faceURL, colorOf, el, esc, fmt, BUNCH, TEAMS } from './art.js'; import { CIRCUITS } from '../shared/track.js'; import { audioOn, sfx } from './audio.js';
 
@@ -63,7 +63,7 @@ function onMsg(m) {
   const off = document.getElementById('off');
   if (m.t === 'open') { off.hidden = true; if (id) net.send({ t: 'join', id: id.id, k: id.k, back: true }); else if (form.sent) net.send({ t: 'join', name: form.name, av: form.av }); }
   else if (m.t === 'down') { if (m.n > 1) off.hidden = false; if (m.n === 4 && !S) check(); }
-  else if (m.t === 'you') { me = m.id; id = { id: m.id, k: m.k }; store.set('p:' + code, id); awake(); if (form.photo?.blob) upload(); render(); if (view?.finMsg) net.send(view.finMsg); if (view?.lastCrash) net.send(view.lastCrash); }
+  else if (m.t === 'you') { me = m.id; id = { id: m.id, k: m.k }; store.set('p:' + code, id); awake(); setTimeout(bajaPintura, 5000); if (form.photo?.blob) upload(); render(); if (view?.finMsg) net.send(view.finMsg); if (view?.lastCrash) net.send(view.lastCrash); }
   else if (m.t === 'nope') { id = null; me = null; store.set('p:' + code, null); joinForm(); }
   else if (m.t === 'full') { alertBox('La sala está llena.'); form.sent = false; const g = $('.go'); if (g) g.disabled = false; }
   else if (m.t === 'kicked') { id = me = null; form.sent = false; store.set('p:' + code, null); endRace(); endPrac(); joinForm(); alertBox('Te han sacado de la sala. Puedes volver a entrar.'); }

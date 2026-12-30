@@ -1,10 +1,12 @@
 // Guerra de pintura: partida del móvil, práctica y retransmisión en la tele
 import './paint.css';
 import { LIMIT, LIFE, REVIVE, EYE, PaintCore } from '../shared/paint.js';
+import { pendientes, baja, V } from './fotos.js';
+import { real } from './tropa.js';
 import { PaintWorld, Trail, building, roomName, FLOORS, PISO } from './paintworld.js';
 import { PaintBots, box } from './paintphys.js';
 import { colorOf, el, esc, faceURL } from './art.js';
-import { sfx } from './audio.js';
+import { sfx, setMute, isMuted } from './audio.js';
 const buzz = (p) => {
     try {
       navigator.vibrate?.(p);
@@ -20,9 +22,26 @@ const buzz = (p) => {
 export const prePaint = () => {
   try {
     building();
+    real('persona');
+    real('brazos');
   } catch (e) {
     console.error(e);
   }
+};
+export { baja as bajaPintura };
+// Espera a que esté todo descargado y va contando lo que lleva
+const preparada = (cb) => {
+  prePaint();
+  const b = building(), L = [...pendientes, real('persona'), real('brazos'), b.A.p, b.O.p, b.L.lista];
+  let n = 0;
+  L.forEach((p) => Promise.resolve(p).catch(() => {}).then(() => cb(++n / L.length)));
+  return Promise.race([Promise.allSettled(L), new Promise((r) => setTimeout(r, 30000))]);
+};
+const TRUCOS = ['Asómate y vuelve a cubrirte: los sacos paran la pintura', 'En la cabeza cuenta doble', 'La flecha de arriba señala al rival más cercano', 'Desde el segundo piso se ve todo el patio', 'La marcadora dispara sola cuando apuntas a alguien', 'La marcadora se recarga sola cuando no tienes a nadie cerca'];
+const portada = (root) => {
+  const e = el(`<div class="prep"><img src="/real/portada.webp?${V}" alt=""><div><small>El cole, Les Corts</small><b>Guerra de pintura</b><p>${TRUCOS[(Math.random() * TRUCOS.length) | 0]}</p><i><s></s></i><em>Vista aérea y edificios: ICGC (CC BY 4.0)</em></div></div>`);
+  root.append(e);
+  return { e, va: (n) => (e.querySelector('s').style.width = n * 100 + '%'), fuera: () => { e.classList.add('va'); setTimeout(() => e.remove(), 600); } };
 };
 
 export class PaintView {
@@ -44,8 +63,9 @@ export class PaintView {
     this.lk = [0, 0];
     this.touch = matchMedia('(pointer:coarse)').matches;
     this.root = el(
-      `<div class="race pw"><canvas class="gl"></canvas><div class="hurt"></div><i class="x"></i><div class="top"><b class="ck"></b><div class="nr" hidden><i>➤</i><span></span></div></div><div class="kl" hidden><b>0</b><span>manchas</span></div><div class="lf"></div><div class="rm"></div><canvas class="mm" width="200" height="280"></canvas><div class="st"><svg viewBox="0 0 160 160"><circle cx="80" cy="80" r="74"/></svg><i></i></div><div class="st lk"><svg viewBox="0 0 160 160"><circle cx="80" cy="80" r="74"/><circle class="am" cx="80" cy="80" r="74" pathLength="100"/></svg><i><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="13"/><path d="M32 8v14M32 42v14M8 32h14M42 32h14"/></svg></i></div><div class="toast"></div><div class="big"></div><div class="out" hidden></div><div class="done" hidden></div><div class="fps" hidden></div></div>`,
+      `<div class="race pw"><canvas class="gl"></canvas><div class="hurt"></div><i class="x"></i><div class="top"><b class="ck"></b><div class="nr" hidden><i>➤</i><span></span></div></div><div class="kl"><b>0</b><span>manchas</span></div><div class="lf"></div><div class="carga"><b>24</b><span>/ 24</span></div><div class="rm"></div><canvas class="mm" width="200" height="280"></canvas><div class="st"><svg viewBox="0 0 160 160"><circle cx="80" cy="80" r="74"/></svg><i></i></div><div class="st lk"><svg viewBox="0 0 160 160"><circle cx="80" cy="80" r="74"/><circle class="am" cx="80" cy="80" r="74" pathLength="100"/></svg><i><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="13"/><path d="M32 8v14M32 42v14M8 32h14M42 32h14"/></svg></i></div><div class="toast"></div><div class="big"></div><div class="out" hidden></div><div class="done" hidden></div><div class="fps" hidden></div></div>`,
     );
+    this.root.classList.toggle('raton', !this.touch);
     root.append(this.root);
     this.q = (s) => this.root.querySelector(s);
     this.w = new PaintWorld(this.q('.gl'), { code });
@@ -62,6 +82,10 @@ export class PaintView {
     if (debug) this.debug();
     this.lives();
     this.controls();
+    // Mientras llega lo que falte se ve la portada, como mucho hasta que empieza la partida
+    const pt = portada(this.root);
+    this.tapa = () => { if (!pt.ido) { pt.ido = true; pt.fuera(); } };
+    preparada(pt.va).then(() => setTimeout(this.tapa, 900));
     this.w.r.compile(this.w.scene, this.w.cam);
     this.w.r.setAnimationLoop(() => this.frame());
   }
@@ -160,6 +184,7 @@ export class PaintView {
         T.set(e.pointerId, { x: e.clientX, y: e.clientY });
         return;
       }
+      if (!this.touch) this.root.classList.remove('raton');
       this.touch = true;
       try {
         R.setPointerCapture(e.pointerId);
@@ -264,7 +289,7 @@ export class PaintView {
     const b = this.w.muzzle();
     this.send({ t: 'd', f: m.f.map((v) => Math.round(v * 100) / 100), n: m.n, a: m.k?.id || 0, cab: m.head ? 1 : 0 });
     this.w.ball(b, m.f, m.n, this.col);
-    this.kick = 1;
+    this.w.gun.dispara();
     sfx('paint');
     if (m.k) {
       const x = this.q('.x');
@@ -284,6 +309,7 @@ export class PaintView {
       d = this.q('.out');
     d.hidden = false;
     d.innerHTML = `${p ? `<img src="${faceURL(p, this.w.code)}" style="--c:${colorOf(p)}" alt=""><b>${esc(p.name)}</b><span>te ha puesto perdido</span>` : '<b>¡Al agua!</b>'}<p></p>`;
+    this.w.cine.dano = 1;
     this.splash(p ? colorOf(p) : '#fff', 7);
     this.w.gun.visible = false;
     sfx('hurt');
@@ -335,6 +361,7 @@ export class PaintView {
         else if (n) this.w.splat([x, y, z], n, c);
         if (a === this.me && !this.out) {
           this.splash(c, 2);
+          this.w.cine.dano = Math.max(this.w.cine.dano, 0.45);
           sfx('block');
           buzz(60);
           this.from = { id, t: performance.now() };
@@ -373,7 +400,7 @@ export class PaintView {
     this.fin = true;
     this.big('');
     this.q('.out').hidden = true;
-    for (const s of ['.st', '.lk', '.x', '.top', '.kl', '.lf', '.mm', '.rm']) this.q(s).hidden = true;
+    for (const s of ['.st', '.lk', '.x', '.top', '.kl', '.lf', '.carga', '.mm', '.rm']) this.q(s).hidden = true;
     if (document.pointerLockElement) document.exitPointerLock?.();
     const d = this.q('.done');
     d.hidden = false;
@@ -398,6 +425,7 @@ export class PaintView {
       T = t * 1000 - LAG;
     const left = Math.max(0, Math.ceil(-t));
     if (left !== this.count) {
+      if (left <= 2) this.tapa();
       if (left <= 3 && left > 0) {
         this.big(left);
         sfx('beep');
@@ -478,15 +506,14 @@ export class PaintView {
       w.cam.position.set(p.x, this.eye + EYE - dn * 1.15, p.z);
       w.cam.rotation.set(p.b, p.a, dn * 0.5);
     }
-    this.kick = (this.kick || 0) * Math.exp(-dt * 13);
     if (w.gun) {
-      const po = w.cam.aspect < 1;
-      w.gun.scale.setScalar(po ? 0.26 : 0.5);
-      w.gun.position.set(
-        po ? 0.085 : 0.2,
-        (po ? -0.155 : -0.2) - (this.rl > 0 ? 0.1 : 0),
-        (po ? -0.36 : -0.45) + this.kick * 0.07,
-      );
+      const andar = p.on && !this.out ? Math.min(1, Math.hypot(p.vx, p.vz) / 6) : 0;
+      this.paso = (this.paso || 0) + dt * andar * 9.4;
+      this.balance = (this.balance || 0) + (andar - (this.balance || 0)) * (1 - Math.exp(-dt * 12));
+      const dx = wrap(p.a - (this.ga ?? p.a)), dy = p.b - (this.gb ?? p.b);
+      this.ga = p.a;
+      this.gb = p.b;
+      w.gun.mueve({ asp: w.cam.aspect, dt, anda: this.balance, paso: this.paso, dx: dx / Math.max(dt, 0.008) * 0.05, dy: dy / Math.max(dt, 0.008) * 0.05, rec: this.rl > 0 ? 1 - this.rl / 1.1 : 0 });
       if (this.fin) w.gun.visible = false;
     }
     w.render(dt);
@@ -494,7 +521,7 @@ export class PaintView {
     this.hud(t, pn);
     if (this.dbg)
       this.q('.fps').textContent =
-        `${Math.round(1000 / (w.ft || 16))} fps · x${w.pr.toFixed(2)} · ${w.r.info.render.calls} dib · ${Math.round(w.r.info.render.triangles / 1000)}k${this.ping ? ' · ' + Math.round(this.ping()) + ' ms' : ''}`;
+        `${Math.round(1000 / (w.ft || 16))} fps · x${w.pr.toFixed(2)} · ${w.cine.info.calls} dib · ${Math.round(w.cine.info.triangles / 1000)}k${this.ping ? ' · ' + Math.round(this.ping()) + ' ms' : ''}`;
   }
   spectate(dt) {
     const o = this.fo && this.w.k.get(this.fo);
@@ -512,6 +539,11 @@ export class PaintView {
     const e = this.q('.am');
     e.style.strokeDasharray = `${(this.rl > 0 ? 1 - this.rl / 1.1 : this.ammo / AMMO) * 100} 100`;
     e.classList.toggle('rl', this.rl > 0);
+    const carga = this.q('.carga'),
+      resto = String(this.ammo).padStart(2, '0');
+    if (carga.firstChild.textContent !== resto) carga.firstChild.textContent = resto;
+    carga.classList.toggle('recarga', this.rl > 0);
+    carga.classList.toggle('poca', this.ammo <= 6);
     // Flecha hacia el rival más cercano, para que nadie se pierda por el edificio
     const p = this.p,
       F = this.ph.floor(p.y);
@@ -572,8 +604,8 @@ const minimap = (cv, ph, f, L, cur) => {
   g.clearRect(0, 0, W, H);
   g.lineWidth = 1.5;
   for (const s of ph.W.pisos[f].salas) {
-    g.fillStyle = s === cur ? 'rgba(196,224,90,.85)' : s.fuera ? 'rgba(255,244,220,.2)' : 'rgba(255,244,220,.5)';
-    g.strokeStyle = 'rgba(14,42,34,.7)';
+    g.fillStyle = s === cur ? 'rgba(185,231,84,.95)' : s.fuera ? 'rgba(162,192,201,.33)' : 'rgba(231,241,245,.71)';
+    g.strokeStyle = 'rgba(10,24,31,.91)';
     g.fillRect(X(s.x), Y(s.y1), s.w * k, s.d * k);
     g.strokeRect(X(s.x), Y(s.y1), s.w * k, s.d * k);
   }
@@ -596,6 +628,8 @@ const minimap = (cv, ph, f, L, cur) => {
 };
 // Cámara a la espalda de alguien, sin atravesar paredes
 function follow(w, k, dt, c) {
+  w.sigue = k.id;
+  k.h.visible = false;
   const e = c.id === k.id ? Math.min(1, dt * 6) : 1;
   c.a = c.id === k.id ? c.a + wrap(k.a - c.a) * Math.min(1, dt * 3.5) : k.a;
   c.id = k.id;
@@ -612,7 +646,18 @@ function follow(w, k, dt, c) {
   w.cam.lookAt(c.x - Math.sin(c.a) * 5, c.y + 1.25, c.z - Math.cos(c.a) * 5);
 }
 
-export function practicePaint(root, me, { n = 5, onExit }) {
+export function practicePaint(root, me, o) {
+  if (new URLSearchParams(location.search).has('visita')) return visita(root, o.onExit);
+  const cur = {}, pt = portada(root);
+  let ya = false;
+  cur.stop = () => { ya = true; pt.e.remove(); };
+  preparada(pt.va).then(() => { if (!ya) { practica(root, me, o, cur); setTimeout(() => pt.e.remove(), 60); } });
+  return cur;
+}
+function practica(root, me, { n = 5, onExit }, cur) {
+  const opciones = new URLSearchParams(location.search);
+  const silencio = opciones.has('silencio'), previo = isMuted();
+  if (silencio) setMute(true);
   const names = ['Paquita', 'Turbo', 'Curro', 'Lola', 'Chispas', 'Maruja', 'Rayo'],
     bots = names
       .slice(0, n)
@@ -621,8 +666,7 @@ export function practicePaint(root, me, { n = 5, onExit }) {
     ids = players.map((p) => p.id),
     startAt = Date.now() + 3600,
     now = () => Date.now(),
-    limit = 120,
-    cur = {};
+    limit = 120;
   let view, bd;
   const all = (m) => {
       view.msg(m);
@@ -632,10 +676,12 @@ export function practicePaint(root, me, { n = 5, onExit }) {
     stop = (cur.stop = () => {
       clearInterval(iv);
       view.destroy();
+      if (silencio) setMute(previo);
     });
   let iv;
   cur.view = view = new PaintView(root, {
     race: { startAt, ids },
+    debug: opciones.has('fps'),
     players,
     me: 'me',
     now,
@@ -668,6 +714,45 @@ export function practicePaint(root, me, { n = 5, onExit }) {
   cur.core = core;
   cur.bots = bd;
   return cur;
+}
+
+// Recorrido opcional y silencioso. La cámara solo dibuja al cambiar de vista o al cargar los modelos.
+function visita(root, onExit) {
+  const puntos = [
+    ['Patio',9,1.58,-37,25,4,-12],
+    ['Pabellón',8,1.58,-20,16,5,-49],
+    ['Galería',38,1.54,-17,39,1.5,-35],
+    ['Primaria',29.5,1.54,-6.8,24,1.38,-3.6],
+    ['Secundaria',21.7,4.96,-7.42,17,4.63,-4.2],
+    ['Vestíbulo',38,1.57,-7,39,1.82,-13.7],
+    ['Pista',34,5,-36,5,4,-11],
+  ];
+  const panel = el('<div class="race pw visita"><canvas class="gl"></canvas><div class="hurt"></div><nav><button aria-label="Anterior">‹</button><span></span><button aria-label="Siguiente">›</button></nav><button class="quit" aria-label="Salir">×</button></div>');
+  root.append(panel);
+  const w = new PaintWorld(panel.querySelector('canvas'));
+  let i = 0;
+  function ver() {
+    if (w.dead) return;
+    const [nombre,x,y,z,X,Y,Z] = puntos[i];
+    w.cam.position.set(x,y,z);
+    w.cam.lookAt(X,Y,Z);
+    w.ex = null;
+    w.render(0);
+    panel.querySelector('span').textContent = (i+1) + ' / ' + puntos.length + '   ·   ' + nombre;
+  }
+  function stop() {
+    window.removeEventListener('resize',ver);
+    panel.remove();
+    w.dispose();
+  }
+  const [antes, despues, salir] = panel.querySelectorAll('button');
+  antes.onclick = () => { i = (i+puntos.length-1)%puntos.length; ver(); };
+  despues.onclick = () => { i = (i+1)%puntos.length; ver(); };
+  salir.onclick = () => { stop(); onExit(); };
+  window.addEventListener('resize',ver);
+  ver();
+  Promise.all([w.b.O.p, w.b.L.lista]).then(ver);
+  return { stop };
 }
 
 export class PaintTV {
