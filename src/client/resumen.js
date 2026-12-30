@@ -14,7 +14,7 @@ class Historia {
   }
   ir(n) { const j = this.i + n; if (j < 0) return this.ver(0); if (j >= this.L.length) { if (!this.fin) { this.fin = true; this.alFin?.(); } return; } this.ver(j); }
   ver(j) {
-    this.limpia?.(); this.limpia = null; this.i = j; this.t = 0; const p = this.L[j], F = FONDOS[(p.f ?? j) % FONDOS.length]; this.r.style.setProperty('--a', F[0]); this.r.style.setProperty('--b', F[1]); this.r.querySelectorAll('.segs u').forEach((u, i) => u.style.transform = `scaleX(${i < j ? 1 : 0})`); const h = this.q('.hoj'); h.className = 'hoj ' + (p.c || ''); h.innerHTML = p.h; void h.offsetWidth; h.classList.add('in');
+    this.limpia?.(); this.limpia = null; this.i = j; this.t = 0; const p = this.L[j], F = FONDOS[(p.f ?? j) % FONDOS.length]; this.r.style.setProperty('--fon1', F[0]); this.r.style.setProperty('--fon2', F[1]); this.r.querySelectorAll('.segs u').forEach((u, i) => u.style.transform = `scaleX(${i < j ? 1 : 0})`); const h = this.q('.hoj'); h.className = 'hoj ' + (p.c || ''); h.innerHTML = p.h; void h.offsetWidth; h.classList.add('in');
     h.querySelectorAll('[data-n]').forEach(e => cuenta(e, +e.dataset.n)); this.limpia = p.al?.(h) || null; if (!p.mudo) sfx(j ? 'giro' : 'campana'); this.r.dataset.i = j;
   }
   stop() { if (this.m) return; this.m = true; this.limpia?.(); cancelAnimationFrame(this.raf); this.r.remove(); }
