@@ -30,7 +30,7 @@ export const prePaint = () => {
 };
 export { baja as bajaPintura };
 // Espera a que esté todo descargado y va contando lo que lleva
-const preparada = (cb) => {
+export const preparada = (cb) => {
   prePaint();
   const b = building(), L = [...pendientes, real('persona'), real('brazos'), b.A.p, b.O.p, b.L.lista];
   let n = 0;
@@ -38,6 +38,40 @@ const preparada = (cb) => {
   return Promise.race([Promise.allSettled(L), new Promise((r) => setTimeout(r, 30000))]);
 };
 const TRUCOS = ['Asómate y vuelve a cubrirte: los sacos paran la pintura', 'En la cabeza cuenta doble', 'La flecha de arriba señala al rival más cercano', 'Desde el segundo piso se ve todo el patio', 'La marcadora dispara sola cuando apuntas a alguien', 'La marcadora se recarga sola cuando no tienes a nadie cerca'];
+// La presentación y la partida comparten el mismo mundo: así el colegio solo se monta una vez
+let lista = null;
+const abre = (stage, code, tv) => {
+  if (!lista) {
+    const cv = el('<canvas class="gl"></canvas>');
+    stage.prepend(cv);
+    lista = { cv, w: new PaintWorld(cv, { code, tv }) };
+  } else stage.prepend(lista.cv);
+  return lista.w;
+};
+export const sueltaPintura = () => {
+  if (!lista) return;
+  lista.w.r.setAnimationLoop(null);
+  lista.w.dispose();
+  lista.cv.remove();
+  lista = null;
+};
+// Se lo queda la partida, limpio de manchas y sin quien no juegue
+const toma = (viejo, ids, me) => {
+  if (!lista) return null;
+  const { cv, w } = lista;
+  lista = null;
+  viejo.replaceWith(cv);
+  w.r.setAnimationLoop(null);
+  for (const [id, k] of [...w.k]) if (id === me || !ids.includes(id)) { w.scene.remove(k.g); w.k.delete(id); } else k.g.visible = false;
+  w.spl.count = w.balls.count = w.dots.count = 0;
+  w.bl.fill(null);
+  w.dl.fill(null);
+  w.sigue = null;
+  w.ex = null;
+  w.w = 0;
+  w.size();
+  return w;
+};
 const portada = (root) => {
   const e = el(`<div class="prep"><img src="/real/portada.webp?${V}" alt=""><div><small>El cole, Les Corts</small><b>Guerra de pintura</b><p>${TRUCOS[(Math.random() * TRUCOS.length) | 0]}</p><i><s></s></i><em>Vista aérea y edificios: ICGC (CC BY 4.0)</em></div></div>`);
   root.append(e);
@@ -68,9 +102,9 @@ export class PaintView {
     this.root.classList.toggle('raton', !this.touch);
     root.append(this.root);
     this.q = (s) => this.root.querySelector(s);
-    this.w = new PaintWorld(this.q('.gl'), { code });
+    this.w = toma(this.q('.gl'), this.ids, me) || new PaintWorld(this.q('.gl'), { code });
     this.ph = this.w.ph;
-    for (const id of this.ids) if (id !== me) this.w.person(this.P.get(id));
+    for (const id of this.ids) if (id !== me && !this.w.k.has(id)) this.w.person(this.P.get(id));
     this.col = colorOf(this.P.get(me) || { team: -1, n: 0 });
     this.w.weapon(this.col);
     this.p = { x: 35, y: 0.02, z: -8, vx: 0, vy: 0, vz: 0, a: 0, b: 0, on: true };
@@ -763,8 +797,8 @@ export class PaintTV {
     );
     document.body.insertBefore(this.root, before);
     this.q = (s) => this.root.querySelector(s);
-    this.w = new PaintWorld(this.q('.gl'), { code, tv: true });
-    for (const id of r.ids) this.w.person(P(id));
+    this.w = toma(this.q('.gl'), r.ids) || new PaintWorld(this.q('.gl'), { code, tv: true });
+    for (const id of r.ids) if (!this.w.k.has(id)) this.w.person(P(id));
     this.w.r.compile(this.w.scene, this.w.cam);
     this.c3 = {};
     this.until = 0;
@@ -900,21 +934,105 @@ const orbit = (w, t) => {
   w.cam.position.set(20 + Math.cos(a) * 52, 34, -38 + Math.sin(a) * 58);
   w.cam.lookAt(20, 2, -36);
 };
-export function paintIntro(cv, ps, code) {
-  const w = new PaintWorld(cv, { code, tv: true });
-  let l = performance.now();
-  w.r.setAnimationLoop(() => {
-    if (!cv.isConnected) {
-      w.r.setAnimationLoop(null);
-      w.dispose();
-      return;
+// Presentación: vista de satélite, vuelo alrededor del colegio y una escaramuza de verdad
+const ZONAS = [['Patio', 15, 1.5, -36], ['Galería', 38, 3, -20], ['Segunda planta', 20, 6.6, -6], ['Tercera planta', 24, 10.4, -8]];
+export class Operacion {
+  constructor(stage, players, me, code, tv) {
+    this.w = abre(stage, code, tv);
+    this.tv = tv;
+    this.modo = -1;
+    this.t = 0;
+    this.tm = 0;
+    this.c3 = {};
+    this.tr = new Trail();
+    this.hot = new Map();
+    const w = this.w, L = players.filter((p) => p.id !== me).slice(0, tv ? 12 : 6), fijos = ['Paquita', 'Turbo', 'Curro', 'Lola', 'Chispas'];
+    for (let i = 0; L.length < 5; i++) L.push({ id: 'x' + i, name: fijos[i], av: (i * 5 + 3) % 12, n: i + 4, team: -1 });
+    this.L = L;
+    for (const p of L) if (!w.k.has(p.id)) w.person(p);
+    this.zonas = el(`<div class="zonas">${ZONAS.map(([n]) => `<span><i></i><b>${n}</b></span>`).join('')}</div>`);
+    stage.append(this.zonas);
+    let l = performance.now();
+    w.r.setAnimationLoop(() => {
+      const p = performance.now(), raw = (p - l) / 1000;
+      l = p;
+      this.frame(Math.min(0.1, raw), raw);
+    });
+  }
+  // La escaramuza: los mismos rivales de mentira de la práctica, con las caras de la sala y todos en el patio
+  pelea() {
+    const ids = this.L.map((p) => p.id), now = () => Date.now(), t0 = now() - 4000, P = new Map(this.L.map((p) => [p.id, p])), w = this.w,
+      ve = (m) => {
+        if (m.t !== 's') { if (m.f === 'cae') { const k = w.k.get(m.id); if (k) w.burst([k.x, k.y + 1.1, k.z], colorOf(P.get(m.by)), 26); } return; }
+        this.tr.push(m.k);
+        this.bd.see(m.k);
+        for (const [id, x, y, z, n] of m.d || []) {
+          const k = w.k.get(id);
+          this.hot.set(id, (this.hot.get(id) || 0) + 1);
+          if (k?.on) w.ball([k.x - Math.sin(k.a) * 0.8, k.y + 1.3, k.z - Math.cos(k.a) * 0.8], [x, y, z], n, colorOf(P.get(id)));
+          if (id === this.c3.id) sfx('paint');
+        }
+      };
+    this.core = new PaintCore({ ids, bots: ids, startAt: t0, now, emit: ve, limit: 999 });
+    this.bd = new PaintBots(w.ph, this.L, { now, startAt: t0, limit: 999, n: ids.length, send: (id, m) => this.core.handle(id, m), foe: () => true });
+    const sitios = [[12, -40], [20, -30], [9, -28], [24, -38], [15, -24], [27, -29], [7, -36], [18, -44]];
+    this.bd.b.forEach((b, i) => { const s = sitios[i % 8]; Object.assign(b, { x: s[0], y: 0.02, z: s[1], cd: 0.3 }); });
+    let last = now(), c = 0;
+    this.iv = setInterval(() => {
+      const t = now();
+      this.bd.step(Math.min(0.2, (t - last) / 1000));
+      last = t;
+      if (++c % 3 === 0) { for (const [id, ...k] of this.bd.pack()) this.core.pos(id, k); ve(this.core.snap()); }
+    }, 33);
+  }
+  paso(i) {
+    this.modo = i;
+    this.tm = 0;
+    this.c3 = {};
+    if (i === 0) this.pelea();
+    this.zonas.classList.toggle('on', i === 0);
+    sfx(i ? 'boom' : 'puff');
+  }
+  frame(dt, raw) {
+    const w = this.w, cam = w.cam, v = (this.v ||= cam.position.clone());
+    this.t += dt;
+    this.tm += dt;
+    const tm = this.tm;
+    if (this.bd) for (const p of this.L) w.move(p.id, this.tr.at(p.id, Date.now() - (this.core.startAt || 0) - LAG), dt);
+    for (const [id, h] of this.hot) this.hot.set(id, h * Math.exp(-dt / 2));
+    if (this.modo < 0) {
+      // Satélite: baja en picado mientras gira
+      const a = -0.5 + this.t * 0.16, h = 205 - 112 * (1 - (1 - Math.min(1, this.t / 3.6)) ** 3);
+      cam.position.set(20 + Math.sin(a) * 9, h, -34 + Math.cos(a) * 9);
+      cam.up.set(-Math.sin(a), 0, -Math.cos(a));
+      cam.lookAt(20, 0, -34);
+    } else if (this.modo === 0) {
+      const a = 2.35 + tm * 0.2, r = this.tv ? 56 : 74;
+      cam.up.set(0, 1, 0);
+      cam.position.set(20 + Math.cos(a) * r, 34 - tm * 1.7, -34 + Math.sin(a) * r);
+      cam.lookAt(20, 3, -32);
+      ZONAS.forEach(([, x, y, z], i) => {
+        const e = this.zonas.children[i];
+        v.set(x, y, z).project(cam);
+        e.style.transform = `translate(${(v.x * 0.5 + 0.5) * w.w}px,${(0.5 - v.y * 0.5) * w.h}px)`;
+        e.classList.toggle('iz', v.x > (this.tv ? 0.6 : 0.2));
+      });
+    } else {
+      cam.up.set(0, 1, 0);
+      const cur = w.k.get(this.c3.id), L = [...w.k.values()].filter((k) => k.on);
+      if (!cur || !cur.on || tm > (this.corte || 0)) {
+        const b = L.filter((k) => k !== cur).sort((a, z) => (this.hot.get(z.id) || 0) - (this.hot.get(a.id) || 0))[0];
+        if (b) { this.c3 = {}; follow(w, b, dt, this.c3); this.corte = tm + 2.4; }
+      } else follow(w, cur, dt, this.c3);
     }
-    const p = performance.now(),
-      d = Math.min(0.1, (p - l) / 1000);
-    l = p;
-    orbit(w, p / 1000);
-    w.render(d);
-  });
-  void ps;
+    w.render(dt);
+    w.pace(raw);
+  }
+  stop() {
+    clearInterval(this.iv);
+    this.w.r.setAnimationLoop(null);
+    this.w.cam.up.set(0, 1, 0);
+    this.zonas.remove();
+  }
 }
 void PISO;

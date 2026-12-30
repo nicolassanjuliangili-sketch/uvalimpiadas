@@ -4,13 +4,14 @@ export const PLAY_T = 90e3;
 export const SHOW_M = 11e3;
 export const TOTAL = 70;
 
+import { MIL } from './idioma.js';
 const rng = seed => () => {
   seed = (seed + 0x6d2b79f5) | 0;
   let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
   t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 };
-const mil = n => String(n).replace(/\B(?=(\d{3})+$)/g, '.');
+const mil = n => String(n).replace(/\B(?=(\d{3})+$)/g, MIL);
 const hhmm = m => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`;
 
 // Cada familia devuelve [pregunta, resultado, unidad]. n(a, b) es un entero entre a y b; de(...) elige uno

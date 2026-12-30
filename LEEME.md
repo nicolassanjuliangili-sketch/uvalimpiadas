@@ -97,3 +97,9 @@ Durante la carrera la barra de botones se esconde: mueve el ratón para verla. E
 - `src/server/room.js`: sala, puntos y premios.
 
 Tras cambiar algo de `src/client` o `src/shared`: `npm run montar` y subir los cambios a `main`.
+
+## Idiomas, presentaciones y resumen
+
+- **Idioma:** al entrar por primera vez, cada móvil elige español o inglés, y se puede cambiar arriba a la derecha. La tele tiene el suyo, en la portada y en «Ajustes y pruebas».
+- **Presentaciones:** antes de cada prueba sale una animación de 17 segundos que explica el juego. Se puede saltar con «Salir ya».
+- **Resumen de la noche:** «Terminar y ver el resumen» enseña en la tele los números, el mejor de cada juego, la evolución de los puestos, las distinciones y el podio. Al acabar, cada móvil enseña el suyo, que se puede guardar o compartir como imagen. En «Ajustes y pruebas» y en `/solo` hay uno de ejemplo.

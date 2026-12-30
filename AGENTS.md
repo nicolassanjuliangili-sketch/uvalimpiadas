@@ -41,6 +41,7 @@ No hace falta internet salvo para `npm ci`.
 |---|---|
 | Guerra de pintura | Lista en `docs/pintura.md`. La han hecho ChatGPT y Claude: antes de tocarla, mira qué ramas hay abiertas |
 | Karts | Lista en `docs/karts.md`. Los lleva Claude |
+| Presentaciones, resumen e idiomas | `src/client/presenta.*`, `src/client/resumen.*`, `src/shared/resumen.js`, `src/i18n`. Los lleva Claude |
 | Los demás juegos, sala, tele y puntos | El resto de `src`. Los lleva Claude |
 | Compartidos | `src/client/player.js`, `src/client/host.js`, `src/client/audio.js`, `src/server/room.js`. Cambia solo las líneas que necesites y dilo en la pull request |
 
@@ -52,6 +53,8 @@ No hace falta internet salvo para `npm ci`.
 - Se juega bien en vertical y con los pulgares.
 - Va fluido en móviles normales: nada de aumentar mucho el peso de las descargas ni los dibujos por fotograma.
 - Todo se puede probar en solitario desde `/solo`.
+- La web está en español y en inglés (hay invitados ingleses). Se escribe solo en español: `build.mjs` crea la versión en inglés cambiando los textos por los de `src/i18n/en.ui.js`. Si añades o cambias un texto, tradúcelo ahí; si tocas preguntas o precios, cambia también la misma línea de `src/i18n/preguntas.en.js` o `precios.en.js`. `npm run comprobar` avisa si falta algo.
+- Antes de cada prueba sale una presentación de 17 segundos (`src/client/presenta.js`) y al terminar la noche, el resumen (`src/client/resumen.js`, cuentas en `src/shared/resumen.js`).
 
 ## Cuidado con
 

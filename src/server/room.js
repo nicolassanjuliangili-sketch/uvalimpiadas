@@ -3,9 +3,9 @@ import { RaceCore } from '../shared/core.js';
 import { FlyCore } from '../shared/fly.js'; import { RunCore } from '../shared/run.js'; import { PaintCore } from '../shared/paint.js';
 import { GeoCore, pick, fresh } from '../shared/geo.js'; import { PriceCore, pickP, startP } from '../shared/price.js'; import { TriviaCore, pickT, startT } from '../shared/trivia.js';
 import { MatesCore } from '../shared/mates.js';
-import { CIRCUITS } from '../shared/track.js';
+import { CIRCUITS } from '../shared/track.js'; import { DURA } from '../shared/tiempos.js';
 
-const DAY = 864e5, MAX = 40, INTRO = 15000, COUNT = 5500, GAMES = ['kart', 'vuelo', 'geo', 'precio', 'tio', 'trivia', 'mates'], LAST = 'pintura';
+const DAY = 864e5, MAX = 40, INTRO = DURA, COUNT = 5500, GAMES = ['kart', 'vuelo', 'geo', 'precio', 'tio', 'trivia', 'mates'], LAST = 'pintura';
 const id8 = () => crypto.randomUUID().replace(/-/g, '').slice(0, 10);
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const BOTS = ['Rodolfo', 'Paquita', 'Turbo', 'Maruja', 'Chispas', 'Curro', 'Lola', 'Bigotes', 'Nuri', 'Tomate', 'Pepa', 'Rayo'];
@@ -40,7 +40,7 @@ export class Room extends DurableObject {
     if (u.searchParams.get('host') === this.S.token) b.serializeAttachment({ host: true });
     else b.serializeAttachment({});
     b.send(JSON.stringify({ t: 'hi', T: Date.now(), host: !!this.att(b).host }));
-    b.send(JSON.stringify(this.pub())); this.sendRace(b);
+    b.send(JSON.stringify(this.pub())); this.sendRace(b); if (this.S.phase === 'podium') this.historia().then(h => b.send(h)).catch(() => {});
     return new Response(null, { status: 101, webSocket: a });
   }
   async photo(req, u) {
@@ -56,7 +56,7 @@ export class Room extends DurableObject {
   }
   pub() {
     const s = this.S, now = Date.now();
-    return { t: 'state', T: now, code: s.code, phase: s.phase, round: s.round, set: s.set, mid: s.mid, intro: s.intro || null, results: s.results || null, dbl: !!s.dbl,
+    return { t: 'state', T: now, code: s.code, phase: s.phase, round: s.round, set: s.set, mid: s.mid, intro: s.intro || null, results: s.results || null, dbl: !!s.dbl, listo: !!s.listo,
       host: this.ctx.getWebSockets().some(w => this.att(w).host),
       players: Object.values(s.players).map(({ token, ...p }) => p) };
   }
@@ -77,7 +77,7 @@ export class Room extends DurableObject {
     if (A.host && m.t === 'bots' && this.core) { for (const [id, ...k] of m.k || []) if (this.core.bots.has(id)) this.core.pos(id, k); return; }
     if (A.host && m.t === 'bot' && this.core) { if (this.core.bots.has(m.id)) this.core.handle(m.id, m.m || {}); return; }
     const p = this.S.players[A.id];
-    if (m.t === 'cmd' && (A.host || (p && p.cap && ['next', 'race', 'final', 'skip'].includes(m.c)))) return this.cmd(m);
+    if (m.t === 'cmd' && (A.host || (p && p.cap && ['next', 'race', 'final', 'skip', 'podium'].includes(m.c)))) return this.cmd(m);
     if (!p) return;
     if (m.t === 'look') { this.look(p, m); return this.push(); }
     if (m.t === 'leave') { this.kick(p.id); return; }
@@ -146,14 +146,19 @@ export class Room extends DurableObject {
       case 'race': case 'final': if (S.phase !== 'race' && S.phase !== 'intro') this.intro(m.c === 'final'); return;
       case 'skip': if (S.phase === 'intro') this.start(); return;
       case 'next': if (S.phase === 'results') S.phase = 'ranking'; else if (S.phase === 'podium') S.phase = 'ranking'; break;
-      case 'podium': if (S.phase !== 'race' && S.phase !== 'intro') S.phase = 'podium'; break;
+      // Fin de la noche: la tele cuenta el resumen y avisa («listo») para que cada móvil enseñe el suyo
+      case 'podium': if (S.phase === 'race' || S.phase === 'intro' || !S.round) return; S.phase = 'podium'; S.listo = false; this.push(); this.historia().then(h => { for (const w of this.ctx.getWebSockets()) try { w.send(h); } catch {} }); return;
+      case 'listo': if (S.phase !== 'podium' || S.listo) return; S.listo = true; break;
       case 'stop': if (S.phase === 'race') { this.finish(); return; } S.phase = S.round ? 'ranking' : 'lobby'; clearTimeout(this.to); break;
       case 'lobby': if (S.phase !== 'race') S.phase = 'lobby'; break;
-      case 'reset': if (S.phase === 'race') return; S.round = 0; S.results = null; S.dbl = false; S.phase = 'lobby'; Object.values(S.players).forEach(p => { p.pts = 0; p.last = 0; p.played = 0; p.wins = 0; }); break;
+      case 'reset': if (S.phase === 'race') return; S.round = 0; S.hn = 0; S.t0 = 0; this.ctx.storage.list({ prefix: 'h:' }).then(L => L.size && this.ctx.storage.delete([...L.keys()])); S.results = null; S.dbl = false; S.phase = 'lobby'; Object.values(S.players).forEach(p => { p.pts = 0; p.last = 0; p.played = 0; p.wins = 0; }); break;
       default: return;
     }
     this.push();
   }
+
+  // Lo que ha pasado en cada prueba, para el resumen del final. Cada una va en su propia casilla
+  async historia() { const L = await this.ctx.storage.list({ prefix: 'h:' }); return JSON.stringify({ t: 'resumen', t0: this.S.t0 || 0, H: [...L.values()] }); }
 
   // ---------- Carrera ----------
   intro(dbl) {
@@ -162,7 +167,7 @@ export class Room extends DurableObject {
     const game = S.set.game !== 'azar' ? S.set.game : dbl ? LAST : (S.gbag = S.gbag?.length ? S.gbag : shuffle([...GAMES]).sort(a => a === S.lastG ? 1 : -1)).shift(); S.lastG = game;
     if (!S.bag.length) S.bag = shuffle(CIRCUITS.flatMap(c => [{ id: c.id, m: false }, { id: c.id, m: true }])).sort((a, b) => a.m - b.m);
     let c = {}; if (game !== 'kart') {} else if (S.set.circuit === 'azar') { let i = S.bag.findIndex(x => x.id !== S.lastC); c = S.bag.splice(Math.max(0, i), 1)[0]; } else c = { id: S.set.circuit, m: Math.random() < 0.35 };
-    if (c.id) S.lastC = c.id; S.dbl = dbl; S.round++; S.phase = 'intro'; S.intro = { game, seed: Math.random() * 1e9 | 0, circuit: c.id, mirror: c.m, until: Date.now() + INTRO, laps: S.set.laps, places: game === 'geo' ? pick(S.places ||= []) : game === 'precio' ? pickP(S.used ||= startP()) : game === 'trivia' ? pickT(S.tq ||= startT()) : undefined };
+    if (c.id) S.lastC = c.id; S.dbl = dbl; S.t0 ||= Date.now(); S.round++; S.phase = 'intro'; S.intro = { game, seed: Math.random() * 1e9 | 0, circuit: c.id, mirror: c.m, until: Date.now() + INTRO, laps: S.set.laps, places: game === 'geo' ? pick(S.places ||= []) : game === 'precio' ? pickP(S.used ||= startP()) : game === 'trivia' ? pickT(S.tq ||= startT()) : undefined };
     this.ctx.storage.setAlarm(Date.now() + DAY); this.push(); this.arm();
   }
   arm() { clearTimeout(this.to); if (this.S.phase === 'intro') this.to = setTimeout(() => this.start(), Math.max(0, this.S.intro.until - Date.now())); }
@@ -200,6 +205,7 @@ export class Room extends DurableObject {
     const lastE = hum.at(-1); if (N > 2 && lastE && !used.has(lastE.id) && aw.length < 4) aw.push({ id: lastE.id, title: 'Farolillo rojo', why: res.last });
     const fast = hum.filter(r => r.best > 5000).sort((a, b) => a.best - b.best)[0];
     S.results = { round: S.round, game: S.race.game, circuit: C.circuit, dbl: !!S.dbl, rows, awards: aw, fast: fast ? { id: fast.id, ms: fast.best } : null };
+    if (hum.some(r => r.ok)) { S.hn = (S.hn || 0) + 1; const R = new Set(hum.filter(r => r.ok).map(r => r.id)); this.ctx.storage.put('h:' + String(S.hn).padStart(3, '0'), { g: S.race.game, c: C.circuit, x: S.dbl ? 1 : 0, t: Date.now(), r: rows.filter(r => R.has(r.id)).map(r => [r.id, r.gain, r.txt || '', r.ms || 0, r.best || 0]), a: aw.map(a => [a.id, a.title, a.why]) }); }
     S.phase = 'results'; S.race = null; this.push();
   }
 }

@@ -1,3 +1,4 @@
+import { MIL } from './idioma.js';
 // ¿Dónde estamos?: cinco sitios reales en 360°, una chincheta en el mapa y gana quien se quede más cerca
 export const N = 5, LOOK = 45e3, SHOW = 10e3;
 // Fotos de Wikimedia Commons con licencia libre: [clave, sitio, país, código, lat, lon, ancho original, archivo, autor, licencia, dato]
@@ -46,7 +47,7 @@ const R = Math.PI / 180;
 export const km = (a, b, c, d) => { const x = Math.sin((c - a) * R / 2) ** 2 + Math.cos(a * R) * Math.cos(c * R) * Math.sin((d - b) * R / 2) ** 2; return 12742 * Math.asin(Math.min(1, Math.sqrt(x))); };
 export const score = d => d == null ? 0 : Math.min(5000, Math.round(5000 * Math.exp(-Math.max(0, d - 25) / 2000)));
 export const dtxt = d => d < 1 ? 'en el sitio exacto' : `a ${nf(d < 100 ? Math.round(d) : Math.round(d / 10) * 10)} km`;
-export const nf = n => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, n < 1e4 ? '' : '.');
+export const nf = n => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, n < 1e4 ? '' : MIL);
 // Cinco sitios de países distintos, gastando la bolsa para no repetir entre partidas
 export const fresh = seen => { const a = PLACES.map(p => p.k).filter(k => !seen?.includes(k)); for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
 export function pick(bag, rnd = Math.random) {

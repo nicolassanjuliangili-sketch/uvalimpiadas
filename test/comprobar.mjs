@@ -3,7 +3,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, rmSync } from 'node:fs';
 
-const FILES = ['host.css', 'host.js', 'player.css', 'player.js'].map((f) => 'public/build/' + f);
+const FILES = ['host.css', 'host.js', 'host.en.js', 'player.css', 'player.js', 'player.en.js'].map((f) => 'public/build/' + f);
 const huella = () => FILES.map((f) => (existsSync(f) ? createHash('sha256').update(readFileSync(f)).digest('hex') : '')).join();
 const fin = (m) => {
   console.error('\nFALLA: ' + m);
@@ -11,10 +11,12 @@ const fin = (m) => {
 };
 
 const antes = huella();
-const m = spawnSync(process.execPath, ['build.mjs'], { stdio: 'inherit' });
+const m = spawnSync(process.execPath, ['build.mjs', '--estricto'], { stdio: 'inherit' });
 rmSync('public/build/demo.js', { force: true });
 rmSync('public/build/demo.css', { force: true });
+if (m.status === 2) fin('hay textos sin traducir al inglés: añádelos en src/i18n/en.ui.js');
 if (m.status) fin('el juego no se monta');
+for (const [a, b] of [['preguntas', 'preguntas.en'], ['prices', 'precios.en']]) if ((await import(`../src/shared/${a}.js`)).RAW.length !== (await import(`../src/i18n/${b}.js`)).default.length) fin(`src/i18n/${b}.js no tiene las mismas líneas que src/shared/${a}.js`);
 if (antes !== huella()) fin('public/build no estaba al día. Ya está montado de nuevo: súbelo con el commit y repite');
 console.log('bien  public/build está al día');
 
