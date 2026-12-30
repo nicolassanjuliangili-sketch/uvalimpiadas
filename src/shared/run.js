@@ -1,9 +1,9 @@
 // ¡Que viene el Tió!: carrera de tres carriles, siempre recta y sin tiempo. Cada vez va más deprisa y hay menos hueco; un solo choque y te atrapa. Gana quien llegue más lejos.
 // s: metros recorridos · x: a los lados · y: altura. Velocidad y dificultad dependen solo de s: el mismo sitio es igual de difícil para todo el mundo.
 export const LANE = 2.4, TOP = 2.3, RAMP = 5.5, G = 27, JUMP = 9.5, SLIDE = 0.62, SLED = 3.2, SKY = 4.4, END = 11000, MAG = 8, CAP = 330;
-// V0: velocidad de salida en m/s (Nico pidió salir bastante más rápido: antes 14). VB: la velocidad con la que se ajustaron los gestos, no cambia al tocar V0
-const V0 = 23, VB = 14, ACE = 0.2335, VK = 0.6;
-// 37 m/s al minuto, 51 a los dos y 65 a los tres
+// V0: velocidad de salida en m/s (66 km/h, a petición de Nico). ACE: lo que gana cada segundo, para llegar a 51 m/s al minuto y medio. VB: la velocidad con la que se ajustaron los gestos, no cambia al tocar V0
+const V0 = 66 / 3.6, VB = 14, ACE = (51 - V0) / 90, VK = 0.6;
+// 40 m/s al minuto, 51 al minuto y medio y 62 a los dos
 export const cruise = s => Math.sqrt(V0 * V0 + 2 * ACE * Math.max(0, s));
 // Los saltos y los cambios de carril también se aceleran, para que siempre exista un camino
 export const tempo = s => Math.pow(cruise(s) / VB, 0.6);
