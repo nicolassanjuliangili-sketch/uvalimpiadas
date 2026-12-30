@@ -139,7 +139,7 @@ export class RaceView {
     const br = !!(k0.air && k0.y > .5 && !k0.trick && !k0.can); if (this.br !== br) { this.br = br; this.q('.brake').classList.toggle('air', br); }
     // En la primera vuelta el botón avisa de que toca derrapar
     if (this.T.agarre) { const dr = !k0.air && !k0.drift && !k0.fin && this.lap < 1 && k0.v > 20 && [12, 18, 24].some(j => Math.abs(this.T.k[Math.floor(k0.s + j + this.T.L) % this.T.L]) > .045); if (this.dA !== dr) { this.dA = dr; this.q('.brake').classList.toggle('dr', dr); } const on = !!k0.drift; if (this.dO !== on) { this.dO = on; this.q('.brake').classList.toggle('lado', on); } } if (!this.spect) drawMap(this.q('.map'), this.T, [[this.me, this.k.s, 0, '#e4412f']], this.me);
-    this.q('.lap u').style.transform = `scaleX(${Math.max(0, Math.min(1, this.k.s / this.goal))})`; this.q('.warn').hidden = !this.inc.length; if (this.dbg) this.q('.fps').textContent = `${Math.round(1000 / (this.w.ft || 16))} fps · x${this.w.pr.toFixed(2)} · ${this.w.r.info.render.calls} pasos${this.ping ? ' · ' + Math.round(this.ping()) + ' ms' : ''}`;
+    this.q('.lap u').style.transform = `scaleX(${Math.max(0, Math.min(1, this.k.s / this.goal))})`; this.q('.warn').hidden = !this.inc.length; if (this.dbg) this.q('.fps').textContent = `${Math.round(1000 / (this.w.ft || 16))} fps · x${this.w.pr.toFixed(2)} · ${(this.w.cine?.info || this.w.r.info.render).calls} pasos${this.ping ? ' · ' + Math.round(this.ping()) + ' ms' : ''}`;
   }
   draw(dt, now, live) {
     const w = this.w, k = this.k, T = this.T, t = this.t, me = this.me, e = r => 1 - Math.exp(-dt * r), u = live ? Math.min(1, this.acc * 60) : 1, v = this.pv;
