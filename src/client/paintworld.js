@@ -163,8 +163,8 @@ export class PaintWorld {
     this.escala = new T.Vector3();
     this.rotacion = new T.Quaternion();
     this.C = new T.Color();
-    this.dots = im(new T.SphereGeometry(0.05, 5, 4), 120);
-    this.dl = Array(120).fill(null);
+    this.dots = im(new T.SphereGeometry(0.026, 8, 6), 160);
+    this.dl = Array(160).fill(null);
     this.di = 0;
     this.bajo = new T.MeshBasicMaterial({
       map: sombra(),
@@ -334,6 +334,10 @@ export class PaintWorld {
     k.g.rotation.x = 0;
     k.body.rotation.x = k.r ? 0 : -1.5 * k.fall;
     k.h.position.y = 2.12 - 1.3 * k.fall;
+    // De cerca, la cara no tapa la pantalla; la de quien sigue la cámara no se dibuja
+    const lejos = this.cam.position.distanceTo(k.g.position), e = 0.6 * Math.min(1, Math.max(0.16, lejos / 3.2));
+    k.h.scale.set(e, e, 1);
+    k.h.visible = this.sigue !== k.id;
     k.gone = q.v ? 0 : (k.gone || 0) + dt;
     k.g.visible = !k.hide && k.gone < 2.3 && (!q.safe || ((performance.now() / 110) | 0) % 2 === 0);
   }
@@ -419,7 +423,7 @@ export class PaintWorld {
       this.dl[this.di] = { p: [...f], v: [(Math.random() - 0.5) * 4, Math.random() * 3.4, (Math.random() - 0.5) * 4], t: 0 };
       this.dots.setColorAt(this.di, this.C.set(c));
       this.dots.count = Math.max(this.dots.count, this.di + 1);
-      this.di = (this.di + 1) % 120;
+      this.di = (this.di + 1) % 160;
     }
     this.dots.instanceColor.needsUpdate = true;
   }
@@ -446,7 +450,7 @@ export class PaintWorld {
         this.bl[i] = null;
         this.M.makeScale(0, 0, 0);
         this.splat(b.f, b.n, b.c);
-        if (b.n && this.cam.position.distanceToSquared(this.centro.set(...b.f)) < 225) this.burst(b.f, b.c, 4);
+        if (b.n && this.cam.position.distanceToSquared(this.centro.set(...b.f)) < 225) this.burst(b.f, b.c, 5);
       } else {
         activas = i + 1;
         const [x,y,z] = b.o, dx=b.f[0]-x, dy=b.f[1]-y, dz=b.f[2]-z;
@@ -474,7 +478,7 @@ export class PaintWorld {
         activas = i + 1;
         d.v[1] -= 10 * dt;
         for (let j = 0; j < 3; j++) d.p[j] += d.v[j] * dt;
-        const s = 1.3 - d.t;
+        const s = (1.35 - d.t * 1.3) * (0.55 + ((i * 7) % 10) / 9);
         this.M.makeScale(s, s, s).setPosition(...d.p);
       }
       this.dots.setMatrixAt(i, this.M);

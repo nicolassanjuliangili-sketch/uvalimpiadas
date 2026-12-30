@@ -18,7 +18,7 @@ Tres minutos por las tres plantas de una escuela, en primera persona, hasta 20 j
 - **Dos joysticks:** el izquierdo anda y el derecho mira. Sin botón de disparar, de saltar ni de recargar.
 - **Dispara y recarga solo:** al apuntar a alguien o muy cerca de él.
 - Se juega en vertical y en horizontal. En el ordenador: WASD, ratón y R para recargar.
-- Es pintura y broma: nada de sangre ni armas realistas.
+- **Aspecto de paintball táctico realista** (30 dic): personajes, marcadora y colegio realistas, como un juego de consola. Siempre dispara pintura y nunca hay sangre. El color y la cara de cada jugador se tienen que ver.
 - Durante la partida cada uno ve sus manchas, pero no la clasificación.
 
 ## Archivos
@@ -29,8 +29,15 @@ Tres minutos por las tres plantas de una escuela, en primera persona, hasta 20 j
 | `src/client/paint.js` | Partida del móvil (`PaintView`), práctica (`practicePaint`), tele (`PaintTV`) y presentación (`paintIntro`) |
 | `src/client/paintphys.js` | Movimiento, choques, rayos, reapariciones y bots |
 | `src/client/paintworld.js` | Dibujo: personajes, bolas, manchas y calidad automática |
-| `src/client/luz.js` | Materiales, reflejos, cielo y calle |
-| `src/client/lisieux.js` | Decoración agrupada de las aulas, el patio y las calles de Les Corts |
+| `src/client/cine.js` | Imagen final: resplandor, curva de película, color, grano y daño |
+| `src/client/tropa.js` | Jugadores animados, brazos y marcadora en primera persona, reflejos |
+| `src/client/efectos.js` | Pintura mojada, neblina de los impactos y polvo en el aire |
+| `src/shared/cobertura.js` | Parapetos del patio y objetos de los pasillos: dónde están y con qué se choca |
+| `src/client/atrezo.js` | Dibujo de esos objetos, sus sombras y el dron |
+| `src/client/barrio.js`, `src/client/calles.js` | Les Corts alrededor del colegio, con edificios y árboles en su sitio real |
+| `src/client/fotos.js` | Carga de las fotos de los materiales y descarga por adelantado |
+| `src/client/luz.js`, `src/client/ambiente.js` | Qué foto lleva cada material, luz calculada, reflejos, cielo y charcos |
+| `src/client/lisieux.js` | Decoración agrupada de las aulas y el patio |
 | `src/client/objetos.js` | Carga de muebles y personajes con modelo (`public/escuela/*.glb`) |
 | `src/client/paint.css` | Pantalla del juego |
 | `test/paint.mjs` | Partida por red con 20 invitados simulados |
@@ -60,7 +67,7 @@ Del servidor a todos:
 
 ## Qué no puede empeorar
 
-- **Descarga:** `public/escuela` pesa unos 3 MB. No debería crecer más de 1 MB.
+- **Descarga:** `public/escuela` pesa unos 3 MB y `public/real` unos 10 MB. Se bajan mientras se espera en la sala y quedan guardados en el móvil. No deberían crecer más. **Si cambias algo de `public/real`, sube `V` en `fotos.js`**, porque el móvil guarda esos archivos un año.
 - **Red:** con 20 jugadores, cada paquete ronda 1 KB y llegan unos 10 por segundo.
 - **Fluidez:** `paintworld.js` baja la resolución si el móvil va justo. No la quites.
 - `npm run comprobar` tiene que terminar en «Todo bien».
@@ -71,9 +78,20 @@ Del servidor a todos:
 - En el móvil, sin publicar: en cada pull request, Cloudflare deja un comentario con la dirección de una copia completa de la web con ese cambio. Tiene sus propias salas y no toca la web de la fiesta. Se añade `/solo` al final para jugar sin tele.
 - Las simulaciones no dicen si es divertido ni si va fluido en un móvil de verdad. Eso lo prueba Nico.
 
+## Rehacer lo que no es código
+
+Los originales no están en el repositorio por peso; estos programas dicen cómo se hizo cada cosa.
+
+- `tools/texturas.py`: todas las fotos de `public/real/*.webp`.
+- `tools/barrio.py`: baja del ICGC la vista aérea y los edificios y escribe `calles.js`.
+- `tools/brazos.py`: brazos y marcadora, con su visor.
+- `tools/ligero.mjs`: aligera cualquier modelo antes de guardarlo. Usa paquetes que no son del proyecto; se instalan aparte.
+
 ## Historial
 
 Lo más nuevo, arriba. Una línea por decisión: fecha, quién y qué.
+
+- 30 dic 2026, Claude: aspecto realista de arriba abajo (materiales de foto, cielo real, barrio real, brazos y marcadora nuevos, jugadores animados, parapetos en el patio, objetos en los pasillos, pintura mojada y portada de carga). Las reglas y los mandos no cambian. Parte del trabajo de ChatGPT en `chatgpt/lisieux-color`.
 
 - 28 dic 2026, ChatGPT: detalles de cada edad y del barrio en una textura generada al arrancar. Se conserva el plano con su luz. El balanceo de la marcadora no mueve la mira.
 - 28 dic 2026, Claude: código repartido en líneas normales, sin cambiar el juego, y versiones de prueba sin publicar.
@@ -82,6 +100,6 @@ Lo más nuevo, arriba. Una línea por decisión: fecha, quién y qué.
 
 ### Luz y rendimiento en la copia de Lisieux
 
-- `src/client/ambiente.js` crea el cielo, el relieve, el reflejo del vidrio y las sombras de contacto. Reutiliza el mapa de luz y la dirección del sol originales. El arbolado exterior usa la última casilla del atlas de decoración.
-- Se limita la resolución del mundo 3D a 2,1 millones de píxeles en el jugador y 2,4 en la tele. Se reduce si los fotogramas tardan más de 23 ms de forma sostenida y se recupera por pasos tras 4 s por debajo de 18,5 ms. El visor sigue a resolución nativa. Se omiten las poses fuera de cámara y se espacian las de rivales a más de 20 m.
+- `src/client/ambiente.js` crea el cielo, el relieve, el reflejo del vidrio y las sombras de contacto. Reutiliza el mapa de luz y la dirección del sol originales. 
+- Se limita la resolución del mundo 3D a 1,9 millones de píxeles en el jugador y 2,4 en la tele. Se reduce si los fotogramas tardan más de 23 ms de forma sostenida y se recupera por pasos tras 4 s por debajo de 18,5 ms. El visor sigue a resolución nativa. Se omiten las poses fuera de cámara y se espacian las de rivales a más de 20 m. Si con la resolución mínima sigue sin llegar, `cine.ligero()` quita el suavizado y parte del resplandor.
 - En `/solo?visita`, pulsa Guerra de pintura para inspeccionar siete vistas sin partida. En `/solo?silencio&fps`, el mismo botón inicia la práctica sin sonido con tiempos y carga de dibujo. En `/solo` se mantiene la práctica normal.

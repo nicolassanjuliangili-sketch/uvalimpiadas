@@ -182,9 +182,9 @@ export function superficie(m, k, brillo, mapas, relieve) {
         float alto = max(.01,R.y);
         float t = max(0.,3.12-altura)/alto;
         vec2 q = (vW.xz + R.xz*t - uBox.xy)/uBox.zw;
-        vec3 luces = texture2D(uLamps,vec2(q.x,1.-q.y),clamp(aspera*5.2+t*.13,0.,4.6)).rgb;
+        vec3 luces = texture2D(uLamps,vec2(q.x,1.-q.y),clamp(.8+aspera*5.2+t*.17,0.,4.6)).rgb;
         float lampara = piso<.5 ? luces.r : (piso<1.5 ? luces.g : luces.b);
-        vec3 dentro = vec3(1.,.96,.87)*lampara*(7.5-aspera*5.)*(1.-smoothstep(8.,26.,t))*smoothstep(.02,.18,R.y);
+        vec3 dentro = vec3(1.,.96,.87)*lampara*(6.4-aspera*4.2)*(1.-smoothstep(8.,26.,t))*smoothstep(.02,.18,R.y);
         dentro += mix(vec3(.13,.14,.135),vec3(.42,.46,.46),smoothstep(-.2,.6,R.y))*min(1.3,L)*1.1;
         vec3 fuera = R.y>-.08 ? cieloEn(normalize(vec3(R.x,max(R.y,.02),R.z)),aspera*7.)*.95 : vec3(.2,.24,.2)*L;
         // Fachadas de enfrente: tapan el cielo rasante

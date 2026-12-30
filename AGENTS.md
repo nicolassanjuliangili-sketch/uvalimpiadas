@@ -39,7 +39,7 @@ No hace falta internet salvo para `npm ci`.
 
 | Parte | Archivos |
 |---|---|
-| Guerra de pintura | Lista en `docs/pintura.md`. **Ahora la lleva ChatGPT** |
+| Guerra de pintura | Lista en `docs/pintura.md`. La han hecho ChatGPT y Claude: antes de tocarla, mira qué ramas hay abiertas |
 | Los demás juegos, sala, tele y puntos | El resto de `src`. Los lleva Claude |
 | Compartidos | `src/client/player.js`, `src/client/host.js`, `src/client/audio.js`, `src/server/room.js`. Cambia solo las líneas que necesites y dilo en la pull request |
 

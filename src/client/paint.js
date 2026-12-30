@@ -39,7 +39,7 @@ const preparada = (cb) => {
 };
 const TRUCOS = ['Asómate y vuelve a cubrirte: los sacos paran la pintura', 'En la cabeza cuenta doble', 'La flecha de arriba señala al rival más cercano', 'Desde el segundo piso se ve todo el patio', 'La marcadora dispara sola cuando apuntas a alguien', 'La marcadora se recarga sola cuando no tienes a nadie cerca'];
 const portada = (root) => {
-  const e = el(`<div class="prep"><img src="/real/portada.webp?${V}" alt=""><div><small>Col·legi Santa Teresa de Lisieux, Les Corts</small><b>Guerra de pintura</b><p>${TRUCOS[(Math.random() * TRUCOS.length) | 0]}</p><i><s></s></i></div></div>`);
+  const e = el(`<div class="prep"><img src="/real/portada.webp?${V}" alt=""><div><small>El cole, Les Corts</small><b>Guerra de pintura</b><p>${TRUCOS[(Math.random() * TRUCOS.length) | 0]}</p><i><s></s></i><em>Vista aérea y edificios: ICGC (CC BY 4.0)</em></div></div>`);
   root.append(e);
   return { e, va: (n) => (e.querySelector('s').style.width = n * 100 + '%'), fuera: () => { e.classList.add('va'); setTimeout(() => e.remove(), 600); } };
 };
@@ -628,6 +628,8 @@ const minimap = (cv, ph, f, L, cur) => {
 };
 // Cámara a la espalda de alguien, sin atravesar paredes
 function follow(w, k, dt, c) {
+  w.sigue = k.id;
+  k.h.visible = false;
   const e = c.id === k.id ? Math.min(1, dt * 6) : 1;
   c.a = c.id === k.id ? c.a + wrap(k.a - c.a) * Math.min(1, dt * 3.5) : k.a;
   c.id = k.id;

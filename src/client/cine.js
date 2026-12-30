@@ -44,6 +44,7 @@ export class Cine {
       }`, { t: { value: null }, b: { value: null }, p: { value: new T.Vector2() }, ex: { value: 1 }, s: { value: 0 }, dano: { value: 0 }, cerca: { value: 0 } });
     this.dano = 0;
     this.v = new T.Vector2();
+    if (!tv && navigator.deviceMemory <= 4 && matchMedia('(pointer:coarse)').matches) this.ligero();
   }
   // Para móviles justos: sin suavizado de bordes y con menos niveles de resplandor
   ligero() {

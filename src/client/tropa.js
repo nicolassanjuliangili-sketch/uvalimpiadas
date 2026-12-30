@@ -16,11 +16,12 @@ export const teñir = (m, col, extra = '') => {
       Object.assign(s.uniforms, m.userData.vista);
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform mat4 uPG;').replace('#include <project_vertex>', '#include <project_vertex>\ngl_Position = uPG * mvPosition;\ngl_Position.z = gl_Position.z * .05 - gl_Position.w * .95;');
     }
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uT;').replace('#include <map_fragment>', `#include <map_fragment>
-      { float hi = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)), lo = min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b));
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uT;').replace('#include <map_fragment>', `#ifdef USE_MAP
+      { vec3 fo = texture2D(map, vMapUv).rgb; float hi = max(fo.r, max(fo.g, fo.b)), lo = min(fo.r, min(fo.g, fo.b));
         float cl = smoothstep(.22, .42, hi) * (1. - smoothstep(.2, .42, (hi - lo) / max(hi, .001)));
         vec3 tono = uT * (hi * 1.22) + vec3(.035) * hi;
-        diffuseColor.rgb = mix(diffuseColor.rgb, tono, cl * .94); ${extra} }`);
+        diffuseColor.rgb *= mix(fo, tono, cl * .94); ${extra} }
+      #endif`);
   };
   m.customProgramCacheKey = () => 'tropa' + !!m.userData.vista + extra.length;
   return m;
