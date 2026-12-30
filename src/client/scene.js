@@ -77,6 +77,8 @@ export class World {
     if (dt > .4) return; this.ft = (this.ft || 16) * .95 + dt * 1000 * .05; if (++this.fc < 70 || this.lock) return; this.fc = 0;
     if (this.try) { if (this.ft > this.try * .9) { this.pr = this.old; this.lock = true; this.r.setPixelRatio(this.pr); } this.try = 0; }
     if (this.ft > 20 && this.pr > 1 && !this.lock) { this.old = this.pr; this.try = this.ft; this.pr = Math.max(1, this.pr * .78); this.r.setPixelRatio(this.pr); }
+    // Si con menos resolución aún va justo: primero fuera el suavizado de bordes y luego la hierba suelta
+    else if (this.cine && this.ft > 21 && !this.lock) { if (!this.cine.poco) this.cine.ligero(); else this.matas?.forEach((m) => (m.visible = false)); }
   }
   build() {
     const T = this.T, th = this.th, sc = this.scene, rnd = rng(77 + T.L);
