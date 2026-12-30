@@ -68,8 +68,10 @@ export function stepKart(k, input, dt, T, now, mult = 1, ev = () => {}, gas = 1,
   if (auto) { k.h += (-k.d * 0.05 - k.h) * Math.min(1, dt * 5 * Q); }
   else {
     const grip = Math.max(-0.7, Math.min(1, k.v / 12 / Q)), roll = Math.min(1, Math.abs(k.v) / 9 / Q);
-    const turn = k.drift ? k.drift * (0.7 + 0.6 * Math.max(-1, Math.min(1, k.st * k.drift))) : k.st * 1.45;
-    k.h += turn * grip * Q * dt * (k.air ? 0.45 : 1) - kp * ds * 0.5;
+    // En los circuitos con agarre, a fondo no se toma una esquina: hay que derrapar o levantar el pie. La ayuda solo cuenta en curvas abiertas
+    const A = T.agarre, rp = Math.max(0, Math.min(1, (k.v / VMAX - 0.55) / 0.45)), ay = A ? 0.5 - 0.36 * Math.max(0, Math.min(1, (Math.abs(kp) - 0.02) / 0.025)) : 0.5;
+    const cu = Math.max(-1, Math.min(1, k.st * k.drift)), turn = k.drift ? k.drift * (A ? 1.08 + 0.72 * cu : 0.7 + 0.6 * cu) : k.st * (A ? 1.45 - 0.42 * rp : 1.45);
+    k.h += turn * grip * Q * dt * (k.air ? 0.45 : 1) - kp * ds * (1 - ay);
     k.h -= k.h * Q * dt * roll * (k.drift ? 0.15 : 2.8 - 2.4 * Math.min(1, Math.abs(input) * 2.5));
   }
   k.h = Math.max(-0.95, Math.min(0.95, k.h));
