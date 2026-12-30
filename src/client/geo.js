@@ -1,7 +1,7 @@
 // ¿Dónde estamos?: partida del móvil, práctica y retransmisión en la tele
 import { BY, N, GeoCore, pick, score, dtxt, nf } from '../shared/geo.js';
 import { Pano, photo, forget } from './pano.js'; import { GeoMap, world } from './geomap.js';
-import { colorOf, faceURL, loadImg, charSVG, uri, el, esc } from './art.js'; import { sfx } from './audio.js';
+import { colorOf, faceURL, loadImg, charSVG, uri, el, esc } from './art.js'; import { sfx } from './audio.js'; import { store } from './net.js';
 
 const buzz = p => { try { navigator.vibrate?.(p); } catch {} }, yaw = (s, i) => (s % 628) / 100 + i * 2.1;
 const mark = (p, code, o) => { const m = { c: colorOf(p), u: 0, ...o }; loadImg(faceURL(p, code)).catch(() => loadImg(uri(charSVG(p.av || 0)))).then(im => { m.im = im; if (m.map) m.map.dirty = true; }, () => {}); return m; };
@@ -47,7 +47,7 @@ export class GeoView {
   toast() { const h = this.q('.ghint'); h.textContent = 'Quedan 10 segundos: marca algo'; h.classList.remove('bye'); setTimeout(() => h.classList.add('bye'), 3500); }
 }
 export function practiceGeo(root, me, { onExit }) {
-  const bots = ['Paquita', 'Turbo', 'Curro'].map((name, i) => ({ id: 'b' + i, name, av: (i * 5 + 3 + (me.av || 0)) % 12, n: i + 1, team: -1, bot: true })), players = [...bots, { ...me, id: 'me', n: 0, team: -1 }], ids = players.map(p => p.id), places = pick(practiceGeo.bag ||= []), startAt = Date.now() + 3300, now = () => Date.now(); let view;
+  const bots = ['Paquita', 'Turbo', 'Curro'].map((name, i) => ({ id: 'b' + i, name, av: (i * 5 + 3 + (me.av || 0)) % 12, n: i + 1, team: -1, bot: true })), players = [...bots, { ...me, id: 'me', n: 0, team: -1 }], ids = players.map(p => p.id), bag = store.get('pg') || [], places = pick(bag), startAt = Date.now() + 3300, now = () => Date.now(); let view; store.set('pg', bag);
   const core = new GeoCore({ ids, bots: bots.map(b => b.id), places, startAt, now, emit() {} }), cur = {}, stop = cur.stop = () => { clearInterval(iv); view.destroy(); };
   cur.view = view = new GeoView(root, { race: { seed: Math.random() * 1e9 | 0, startAt, ids, places }, players, me: 'me', now, send: m => core.handle('me', m), onEnd: a => { stop(); onExit(a === 'again'); } }); view.msg(core.snap(true)); const iv = setInterval(() => { if (core.over(now(), () => true)) { clearInterval(iv); view.final(); return; } const s = core.snap(); if (s) view.msg(s); }, 100);
   const x = el('<button class="quit" aria-label="Salir">×</button>'); x.onclick = () => { stop(); onExit(); }; view.root.append(x); view.core = core; return cur;
