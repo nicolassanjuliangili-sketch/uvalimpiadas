@@ -1,6 +1,6 @@
 # Uvalimpiadas
 
-Pruebas multijugador para Nochevieja: karts, vuelo entre botellas, una carrera navideña, adivinar lugares del mundo, acertar precios, un concurso de preguntas y una guerra de pintura por la escuela. La tele abre la sala, los invitados entran con el QR y ponen su mote.
+Pruebas multijugador para Nochevieja: karts, vuelo entre botellas, una carrera navideña, adivinar lugares del mundo, acertar precios, un concurso de preguntas, cuentas contrarreloj y una guerra de pintura por la escuela. La tele abre la sala, los invitados entran con el QR y ponen su mote.
 
 ## Publicar en Cloudflare
 
@@ -39,6 +39,8 @@ En la barra de la tele, **Juego** elige entre alternar o quedarse con uno. Al al
 **¿Cuánto cuesta?:** cinco precios por partida, uno de cada tipo (supermercado, calle, casa, cosas de la vida y, para cerrar, uno gordo como un piso o un coche). Se escribe el precio con el teclado y gana quien más se acerque; pasarse vale la mitad, y hasta un 1 % de error cuenta como clavado. Hay 35 segundos por precio. Primero sale siempre lo que no se ha visto, y el ordenador de la tele lo recuerda aunque abras otra sala. La práctica del móvil usa unas pocas cosas fijas para no destripar la partida.
 
 **Sabelotodo:** diez preguntas de cultura general con cuatro opciones, para gente de 25 a 30 años. Hay una fácil, siete intermedias y dos difíciles, sin decir nunca cuál es cuál. 20 segundos por pregunta, un solo toque, y gana quien más acierte; a igualdad de aciertos, quien los haya acertado más deprisa. Primero sale lo que no se ha visto, como en los precios, y la práctica usa unas pocas preguntas fijas. Están en `src/shared/preguntas.js`: para añadir una, copia una línea.
+
+**Sin calculadora:** 90 segundos de cuentas, cada cual a su ritmo. Todo el mundo recibe las mismas y en el mismo orden: operaciones, series, porcentajes y, una de cada cuatro, algo de la vida real (repartir una cena, una rebaja, los minutos que faltan para las doce). Se escribe el resultado y se corrige solo al rellenar las casillas; si está mal, se vuelve a probar, y «Paso» enseña la solución y cuesta un segundo y medio. Gana quien más acierte; a igualdad, quien llegó antes. La tele solo dice quién acaba de acertar, y al final cuenta las columnas a la vez. Las cuentas se inventan en cada partida (`src/shared/mates.js`).
 
 **Guerra de pintura:** tres minutos por las tres plantas de la escuela. Dos joysticks: el izquierdo anda y el derecho mira. Se dispara solo al apuntar a alguien o muy cerca; no hay botones de disparar ni de saltar. Cuatro bolas manchan a un rival, en la cabeza cuentan doble, y se vuelve a los 3 segundos. La vida se recupera tras 6 segundos sin recibir. Con equipos no hay fuego amigo. Se juega en vertical o en horizontal; en el ordenador, WASD, ratón y R.
 
