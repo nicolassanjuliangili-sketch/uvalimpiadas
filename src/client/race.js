@@ -37,7 +37,7 @@ export class RaceView {
       <div class="hud"><div class="lap"><b></b><i><u></u></i></div><canvas class="map" width="220" height="220"></canvas></div>
       <div class="warn" hidden>¡Te disparan!</div><div class="toast"></div><div class="big"></div>
       <button class="slot" aria-label="Usar objeto"><span></span><em></em></button>
-      <button class="brake" aria-label="Frenar"><svg viewBox="0 0 64 64"><path d="M21 8h22l13 13v22L43 56H21L8 43V21z"/><path class="w" d="M22 32h20"/></svg><svg class="star" viewBox="0 0 64 64"><path d="M32 5l8 18 19 2-14 13 4 19-17-10-17 10 4-19L5 25l19-2z"/></svg><em></em></button>
+      <button class="brake" aria-label="Frenar"><svg viewBox="0 0 64 64"><path d="M21 8h22l13 13v22L43 56H21L8 43V21z"/><path class="w" d="M22 32h20"/></svg><svg class="der" viewBox="0 0 64 64"><path d="M14 58Q12 34 30 24M30 60Q28 44 42 36"/><path d="M26 10l24 6-9 23"/></svg><svg class="star" viewBox="0 0 64 64"><path d="M32 5l8 18 19 2-14 13 4 19-17-10-17 10 4-19L5 25l19-2z"/></svg><em></em></button>
       <div class="joy"><svg viewBox="0 0 160 160"><circle cx="80" cy="80" r="74"/><path d="M80 14l12 15H68zM80 146l12-15H68zM14 80l15-12v24zM146 80l-15-12v24z"/></svg><i></i></div>
       <div class="hint"><p class="a">Objeto</p><p class="b">Freno. Girando, derrapas</p><p class="c">Empuja arriba<br>para correr</p></div>
       <div class="done" hidden></div><div class="fps" hidden></div><div class="rot"><svg viewBox="0 0 80 80"><rect x="26" y="10" width="28" height="60" rx="6"/><path d="M8 30a34 34 0 0 1 14-18M72 50a34 34 0 0 1-14 18"/></svg><b>Gira el móvil</b><span>Se juega en vertical</span></div></div>`);
@@ -85,7 +85,7 @@ export class RaceView {
     const k = this.k; if (!k.item || k.fin || k.spin > 0 || this.now() < this.race.startAt) return; const i = k.item; k.item = null; applySelf(k, i); this.send({ t: 'use', i }); this.showItem(); buzz(20);
     sfx({ cava: 'cava', burbuja: 'got', cohete: 'cohete', uva: 'uva', turron: 'trap', confeti: 'confeti', campana: 'campana' }[i]);
   }
-  showItem(roll) { const b = this.q('.slot'), i = roll || this.k.item, key = i ? (roll ? 'r:' : '') + i : ''; if (this.si === key) return; this.si = key; b.className = 'slot' + (i ? ' ' + ITEMS[i].kind : '') + (this.k.item ? ' has' : '') + (roll ? ' rolling' : ''); b.firstElementChild.innerHTML = i ? itemSVG(i) : ''; b.lastElementChild.textContent = this.k.item ? ITEMS[i].verb : ''; }
+  showItem(roll) { const b = this.q('.slot'), i = roll || this.k.item, key = i ? (roll ? 'r:' : '') + i : ''; if (this.si === key) return; this.si = key; b.className = 'slot' + (i ? ' ' + ITEMS[i].kind : '') + (this.k.item ? ' has' : '') + (roll ? ' rolling' : ''); b.firstElementChild.innerHTML = i ? `<i>${itemSVG(i)}</i>` : ''; b.lastElementChild.textContent = this.k.item ? ITEMS[i].verb : ''; }
   name(id) { return esc(this.P.get(id)?.name || '?'); }
   msg(m) { if (m.t === 's') this.snap(m); else if (m.t === 'fx') this.fx(m); }
   snap(m) {
@@ -111,7 +111,7 @@ export class RaceView {
       if (n === 'jump') { sfx('pad'); buzz(20); } else if (n === 'land' || n === 'perfect') { this.w.puff(O.x, O.gy + .3, O.z, '#fff4dc', 16, 11, 4, .5); buzz(35); this.shake = .18; if (n === 'perfect') { sfx('mini'); this.toast('¡Truco! Turbo extra', 'good'); } }
       else if (n === 'trick') { sfx('got'); buzz([20, 30, 20]); this.w.puff(O.x, O.y + 1.5, O.z, '#ffd23f', 16, 10, 8, .6); } else if (n === 'cannon') { sfx('cava'); sfx('cohete'); buzz([60, 40, 200]); this.big('¡Descorche!', 'go sm'); setTimeout(() => this.big(''), 1300); this.shake = .4; this.w.puff(O.x, O.y + 2, O.z, '#fff4dc', 40, 26, 16, 1.1); }
       else if (n === 'fall') { sfx('hurt'); buzz(200); this.w.puff(O.x, O.gy, O.z, this.T.theme === 'harbor' ? '#bff0f0' : '#ffffff', 24, 14, 14, .9); this.toast('¡Al hoyo!', 'bad'); } else if (n === 'smash') this.hurtFx('ok'); else if (n === 'saved') this.hurtFx('shield'); }
-    if (['box', 'pad', 'mini', 'wall', 'spark1', 'spark2'].includes(n)) sfx(n); if (n === 'wall') { buzz(40); this.shake = .35; } if (n === 'pad' || n === 'mini' || n === 'spark1' || n === 'spark2') buzz(12); const o = this.w.karts.get(this.me); if (n === 'box' && o) this.w.puff(o.x, o.y + 1.8, o.z, '#ffd45e', 12, 10, 8); };
+    if (['box', 'pad', 'mini', 'wall', 'spark1', 'spark2'].includes(n)) sfx(n); if (n === 'wall') { buzz(40); this.shake = .35; } if (n === 'pad' || n === 'mini' || n === 'spark1' || n === 'spark2') buzz(12); const o = this.w.karts.get(this.me); if (n === 'box' && o) for (const c of ['#ff5a7a', '#ffd23f', '#5ad0ff', '#8fe04a', '#ffffff']) this.w.puff(o.x, o.y + 1.8, o.z, c, 7, 15, 10, .7); };
   frame() {
     if (this.dead) return; const p = performance.now(), raw = (p - this.last) / 1000, dt = Math.min(.1, raw); this.last = p; this.t += dt; const now = this.now(), k = this.k, R = this.race; this.raw = raw;
     const left = Math.ceil((R.startAt - now) / 1000); if (left !== this.count) { if (left <= 3 && left > 0) { this.big(left); sfx('beep'); } if (left <= 0 && this.count > 0) { this.big('¡YA!', 'go'); sfx('go'); this.q('.hint')?.classList.add('bye'); setTimeout(() => { this.big(''); this.q('.hint')?.remove(); }, 800); } this.count = Math.max(0, left); }
@@ -136,7 +136,9 @@ export class RaceView {
   hud(now) {
     const k0 = this.k;
     const L = this.race.laps, lt = this.closing ? `Cierra en ${Math.max(0, Math.ceil((this.closing - now) / 1000))}` : `Vuelta ${Math.min(L, Math.max(1, this.lap + 1))} de ${L}`; if (this.lt !== lt) { this.lt = lt; this.q('.lap b').textContent = lt; this.q('.lap').classList.toggle('hot', !!this.closing); }
-    const br = !!(k0.air && k0.y > .5 && !k0.trick && !k0.can); if (this.br !== br) { this.br = br; this.q('.brake').classList.toggle('air', br); } if (!this.spect) drawMap(this.q('.map'), this.T, [[this.me, this.k.s, 0, '#e4412f']], this.me);
+    const br = !!(k0.air && k0.y > .5 && !k0.trick && !k0.can); if (this.br !== br) { this.br = br; this.q('.brake').classList.toggle('air', br); }
+    // En la primera vuelta el botón avisa de que toca derrapar
+    if (this.T.agarre) { const dr = !k0.air && !k0.drift && !k0.fin && this.lap < 1 && k0.v > 20 && [12, 18, 24].some(j => Math.abs(this.T.k[Math.floor(k0.s + j + this.T.L) % this.T.L]) > .045); if (this.dA !== dr) { this.dA = dr; this.q('.brake').classList.toggle('dr', dr); } const on = !!k0.drift; if (this.dO !== on) { this.dO = on; this.q('.brake').classList.toggle('lado', on); } } if (!this.spect) drawMap(this.q('.map'), this.T, [[this.me, this.k.s, 0, '#e4412f']], this.me);
     this.q('.lap u').style.transform = `scaleX(${Math.max(0, Math.min(1, this.k.s / this.goal))})`; this.q('.warn').hidden = !this.inc.length; if (this.dbg) this.q('.fps').textContent = `${Math.round(1000 / (this.w.ft || 16))} fps · x${this.w.pr.toFixed(2)} · ${this.w.r.info.render.calls} pasos${this.ping ? ' · ' + Math.round(this.ping()) + ' ms' : ''}`;
   }
   draw(dt, now, live) {
@@ -149,7 +151,10 @@ export class RaceView {
     c.d += (src.d - c.d) * e(11); c.h += ((src.h || 0) + (k.drift || 0) * .1 - c.h) * e(5); c.r += (-(k.st || 0) * .022 - k.drift * .008 - c.r) * e(6); c.y = (c.y || 0) + (Math.max(-2, src.y || 0) - (c.y || 0)) * e(10); c.f += (71 + (fast ? 12 : 0) + Math.min(4, Math.max(0, k.v) * .14) - c.f) * e(fast ? 7 : 3.5); this.shake = Math.max(0, (this.shake || 0) - dt); const sh = this.shake ? Math.sin(t * 90) * this.shake * .5 : 0;
     const pre = Math.min(1, Math.max(0, (this.race.startAt - now - 1700) / 2600)), back = 9.3 + (fast ? 1 : 0), hi = 5.6;
     if (k.fin && !this.spect) { const a = t * .5; at(T, K.s, K.d, A); w.camAt(A.x + Math.cos(a) * 9, A.y + 4.4, A.z + Math.sin(a) * 9, A.x, A.y + .6, A.z, 66); }
-    else { at(T, src.s - back, c.d * .96 - c.h * 1.3, A); at(T, src.s + 11, c.d * .84 + c.h * 3.6, B); const m = pre * pre * (3 - 2 * pre), h = at(T, src.s + 13, c.d - 4.5, this.H ||= {}), y0 = at(T, src.s, c.d, this.Y ||= {}), L = (a, b) => a + (b - a) * m; w.camAt(L(A.x, h.x) + sh, L(Math.max(A.y, y0.y - .6) + hi + c.y * .92, h.y + 3), L(A.z, h.z), L(B.x, y0.x), L(B.y + 1.1 + c.y * .8, y0.y + 1.3), L(B.z, y0.z), c.f, m ? 0 : c.r); }
+    else { at(T, src.s - back, c.d * .96 - c.h * 1.3, A); at(T, src.s + 11, c.d * .84 + c.h * 3.6, B);
+      // En las esquinas la cámara gira con el kart: así no se va a un lado de la pantalla
+      if (T.agarre) { const q = at(T, src.s + 5, 0, this.Q ||= {}), a = Math.atan2(q.tx, q.tz) - (src.h || 0) * .3, p0 = at(T, src.s, src.d, this.P0 ||= {}); c.a = c.a == null || pre ? a : c.a + Math.atan2(Math.sin(a - c.a), Math.cos(a - c.a)) * e(6.5); const X = Math.sin(c.a), Z = Math.cos(c.a), f = 1 - Math.min(1, Math.abs(src.d) / 30), l = src.d * .1 * f; A.x = p0.x - X * back + Z * l; A.z = p0.z - Z * back - X * l; B.x = p0.x + X * 11 + Z * l; B.z = p0.z + Z * 11 - X * l; }
+      const m = pre * pre * (3 - 2 * pre), h = at(T, src.s + 13, c.d - 4.5, this.H ||= {}), y0 = at(T, src.s, c.d, this.Y ||= {}), L = (a, b) => a + (b - a) * m; w.camAt(L(A.x, h.x) + sh, L(Math.max(A.y, y0.y - .6) + hi + c.y * .92, h.y + 3), L(A.z, h.z), L(B.x, y0.x), L(B.y + 1.1 + c.y * .8, y0.y + 1.3), L(B.z, y0.z), c.f, m ? 0 : c.r); }
     w.near(src.s); w.streaks(fast && !k.fin, dt); this.drawCf(dt); w.pace(this.raw); w.render();
   }
 }

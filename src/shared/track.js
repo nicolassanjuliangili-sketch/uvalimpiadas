@@ -6,9 +6,11 @@ export const ROAD = 8, EDGE = 11.8;
 //   gap: rampa a todo lo ancho y hueco que hay que saltar · ramp: rampa lateral para hacer trucos · cannon: vuelo de un punto a otro
 //   roll: bola gigante que cruza la pista · pend: bola que cuelga y se balancea · tunnel: arcos de luz
 export const CIRCUITS = [
-  { id: 'uvas', name: 'Avenida de las Uvas', tag: 'Salto del puente, túnel de luces y uvas gigantes', theme: 'city', len: 880, off: 46,
-    pts: [[90,0,-122],[20,0,-128],[-60,0,-122],[-120,0,-94],[-142,0,-40],[-120,2,8],[-70,6,24],[-20,9,16],[30,9,4],[80,6,-4],[126,2,14],[146,0,62],[116,0,108],[58,0,116],[18,0,86],[4,0,40],[-2,0,0],[-6,0,-38],[18,0,-72],[62,0,-74],[108,0,-62],[156,0,-78],[150,0,-122]],
-    ft: [{ t: 'gap', at: [3,9,11], len: 17 }, { t: 'tunnel', at: [66,0,-74], len: 62 }, { t: 'roll', at: [-138,0,-62] }, { t: 'roll', at: [138,0,86], ph: 2 }, { t: 'ramp', at: [-66,0,-121], d: 4.6 }, { t: 'ramp', at: [62,0,116], d: -4.6 }] },
+  // Por esquinas: [x, z, altura, radio]. Rectas unidas por curvas de 90° y una horquilla, para tener que derrapar
+  { id: 'uvas', name: 'Avenida de las Uvas', tag: 'Esquinas de 90 grados, horquilla y salto del río', theme: 'sol', off: 96, agarre: true,
+    esq: [[118,-104,0,22],[-74,-104,0,16],[-74,-52,1,16],[-122,-52,2,16],[-122,46,6,17.5],[-87,46,6.5,17.5],[-87,-8,7,16],[10,-8,9,16],[10,104,3,18],[100,104,0,24],[100,18,0,16],[52,18,0,16],[52,-46,0,16],[160,-46,0,19],[160,-104,0,19]],
+    ft: [{ t: 'gap', at: [10,7,46], len: 17 }, { t: 'tunnel', at: [104,0,-46], len: 40 }, { t: 'roll', at: [100,0,64] }, { t: 'ramp', at: [-122,4,-4], d: 4.6 }, { t: 'ramp', at: [-34,0,-104], d: -4.6 }],
+    cajas: [[-8,-104],[-122,16],[-40,-8],[58,104],[76,-46]], turbos: [[-74,-78,3],[-87,20,-3.5],[10,74,0],[100,40,3.5],[52,-14,0],[160,-75,0]] },
   { id: 'turron', name: 'Puerto del Turrón', tag: 'Subida al pico, salto del barranco y bolas de nieve', theme: 'snow', len: 860, off: 40,
     pts: [[-70,0,104],[0,0,110],[76,1,104],[130,4,70],[124,8,24],[84,11,-2],[70,13,-40],[106,15,-74],[94,16,-120],[40,16,-132],[-20,10,-128],[-78,7,-112],[-114,5,-72],[-84,3,-34],[-34,2,-28],[-20,2,10],[-58,1,34],[-108,1,24],[-146,0,54],[-120,0,96]],
     ft: [{ t: 'gap', at: [8,13,-131], len: 18 }, { t: 'roll', at: [-62,2,-30] }, { t: 'roll', at: [-88,1,28], ph: 3 }, { t: 'roll', at: [128,6,46], ph: 1 }, { t: 'ramp', at: [70,1,105], d: 4.6 }, { t: 'ramp', at: [-96,6,-96], d: -4.6 }] },
@@ -36,21 +38,35 @@ const curv = (p, i, n, ds) => {
   return (x1*z2 - z1*x2) / ds; // + = gira a la derecha
 };
 
+// Rectas y arcos a partir de las esquinas de un circuito; la altura sube y baja suave entre una y otra
+function esquinas(E) {
+  const n = E.length, o = [], A = E.map((e, i) => { const a = E[(i - 1 + n) % n], b = E[(i + 1) % n], u = [a[0] - e[0], a[1] - e[1]], v = [b[0] - e[0], b[1] - e[1]], lu = Math.hypot(...u), lv = Math.hypot(...v); u[0] /= lu; u[1] /= lu; v[0] /= lv; v[1] /= lv;
+    const an = Math.acos(Math.max(-1, Math.min(1, u[0] * v[0] + u[1] * v[1]))), t = e[3] / Math.tan(an / 2), m = [u[0] + v[0], u[1] + v[1]], lm = Math.hypot(...m), q = e[3] / Math.sin(an / 2);
+    return { p: [e[0] + u[0] * t, e[1] + u[1] * t], f: [e[0] + v[0] * t, e[1] + v[1] * t], c: [e[0] + m[0] / lm * q, e[1] + m[1] / lm * q], r: e[3], y: e[2] }; });
+  A.forEach((a, i) => {
+    const b = A[(i + 1) % n]; let s = Math.atan2(a.p[1] - a.c[1], a.p[0] - a.c[0]), d = Math.atan2(a.f[1] - a.c[1], a.f[0] - a.c[0]) - s; d = mod(d + Math.PI, Math.PI * 2) - Math.PI;
+    const m = Math.ceil(Math.abs(d) * a.r); for (let k = 0; k < m; k++) o.push([a.c[0] + Math.cos(s + d * k / m) * a.r, a.y, a.c[1] + Math.sin(s + d * k / m) * a.r]);
+    const l = Math.hypot(b.p[0] - a.f[0], b.p[1] - a.f[1]), w = Math.max(1, Math.round(l)); for (let k = 0; k < w; k++) { const u = k / w; o.push([a.f[0] + (b.p[0] - a.f[0]) * u, a.y + (b.y - a.y) * u * u * (3 - 2 * u), a.f[1] + (b.p[1] - a.f[1]) * u]); }
+  });
+  return o;
+}
+
 const cache = new Map();
 export function buildTrack(id, mirror = false) {
   const key = id + mirror; if (cache.has(key)) return cache.get(key);
   const c = CIRCUITS.find(x => x.id === id) || CIRCUITS[0];
-  let p = []; const src = c.pts, m = src.length;
+  let p = []; const src = c.pts || [], m = src.length;
+  if (c.esq) p = esquinas(c.esq).map(q => mirror ? [-q[0], q[1], q[2]] : q);
   for (let i = 0; i < m; i++) for (let k = 0; k < 24; k++) {
     const q = [0,1,2].map(a => cr(src[(i-1+m)%m][a], src[i][a], src[(i+1)%m][a], src[(i+2)%m][a], k/24));
     if (mirror) q[0] = -q[0]; q[1] = Math.max(0, q[1]); p.push(q);
   }
-  const n = c.len; let r = resample(p, n), sc = n / r.L;
+  const n = c.len || Math.round(resample(p, 8).L); let r = resample(p, n), sc = n / r.L;
   p = r.out.map(q => [q[0]*sc, q[1], q[2]*sc]);
   // Suaviza hasta que ninguna curva sea imposible
   for (let it = 0; it < 400; it++) {
     let mx = 0; for (let i = 0; i < n; i++) mx = Math.max(mx, Math.abs(curv(p, i, n, 1)));
-    if (it > 12 && mx < 1/19) break;
+    if (c.esq ? it > 7 : it > 12 && mx < 1/19) break;
     p = p.map((q, i) => { const a = p[(i-1+n)%n], b = p[(i+1)%n]; return q.map((v, k) => v*0.4 + (a[k]+b[k])*0.3); });
     if (it % 10 === 9) { r = resample(p, n); sc = n / r.L; p = r.out.map(q => [q[0]*sc, q[1], q[2]*sc]); }
   }
@@ -59,9 +75,9 @@ export function buildTrack(id, mirror = false) {
   let k = p.map((_, i) => curv(p, i, n, 1));
   for (let it = 0; it < 6; it++) k = k.map((v, i) => (k[(i-1+n)%n] + 2*v + k[(i+1)%n]) / 4);
   const tan = p.map((_, i) => { const a = p[(i-1+n)%n], b = p[(i+1)%n]; const x = b[0]-a[0], z = b[2]-a[2], l = Math.hypot(x, z); return [x/l, (b[1]-a[1])/l, z/l]; });
-  const T = { id: c.id, name: c.name, tag: c.tag, theme: c.theme, mirror, L: n, p, tan, k };
+  const T = { id: c.id, name: c.name, tag: c.tag, theme: c.theme, mirror, L: n, p, tan, k, agarre: !!c.agarre };
   const M = mirror ? -1 : 1;
-  const near = q => { let bi = 0, bd = 1e9; p.forEach((w, i) => { const d = (w[0] - q[0]*M)**2 + (w[2] - q[2])**2 + ((w[1] - q[1])*4)**2; if (d < bd) { bd = d; bi = i; } }); return bi; };
+  const near = q => { let bi = 0, bd = 1e9; p.forEach((w, i) => { const d = (w[0] - q[0]*M)**2 + (w[2] - q[2])**2 + ((w[1] - q[1])*(c.esq ? 0 : 4))**2; if (d < bd) { bd = d; bi = i; } }); return bi; };
   T.ramps = []; T.gaps = []; T.obst = []; T.tunnel = null; T.cannon = null; const zones = [[n - 26, n + 16]];
   for (const f of c.ft) {
     const s = near(f.at);
@@ -79,10 +95,12 @@ export function buildTrack(id, mirror = false) {
   T.boxes = [];
   [0.1, 0.32, 0.55, 0.78].forEach(f => { const s = best(n*f, n*(f+0.12)); [-6,-2,2,6].forEach(d => T.boxes.push({ s, d })); });
   T.pads = [[0.03, -4], [0.24, 4.5], [0.46, -4], [0.68, 4], [0.88, 0]].map(([f, d]) => ({ s: best(n*f, n*(f+0.07)), d: d*M }));
+  if (c.cajas) T.boxes = c.cajas.flatMap(([x, z]) => { const s = near([x, 0, z]); return [-6,-2,2,6].map(d => ({ s, d })); });
+  if (c.turbos) T.pads = c.turbos.map(([x, z, d]) => ({ s: near([x, 0, z]), d: d * M }));
   cache.set(key, T); return T;
 }
 
-export const mod = (a, n) => ((a % n) + n) % n;
+export function mod(a, n) { return ((a % n) + n) % n; }
 // Posición en el mundo de un punto de pista
 export function at(T, s, d, o = {}) {
   const u = mod(s, T.L), i = Math.floor(u), f = u - i, j = (i+1) % T.L, a = T.p[i % T.L], b = T.p[j], ta = T.tan[i % T.L], tb = T.tan[j];
