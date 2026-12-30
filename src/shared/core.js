@@ -48,7 +48,7 @@ export class RaceCore {
   }
   // ¿Se ha acabado? live(id): sigue conectado
   over(now, live) {
-    if (now - this.startAt > 210000) return true;
+    if (now - this.startAt > 240000) return true;
     const L = [...this.k.values()].filter(e => !e.fin), hum = this.k.size > this.bots.size, left = hum ? L.filter(e => !this.bots.has(e.id) && live(e.id)).length : L.length;
     if (!left) { this.doneAt ||= now + 3500; if (now > this.doneAt) return true; } else this.doneAt = 0;
     if (this.firstFin && !this.told) { this.told = true; this.emit({ t: 'fx', f: 'closing', until: this.firstFin + 40000 }); }
@@ -71,7 +71,7 @@ export class BotDriver {
   constructor(core, ids, { now, startAt, send }) {
     this.T = core.T; this.goal = core.goal; this.now = now; this.startAt = startAt; this.send = send;
     this.b = ids.map(({ id, slot }, i) => { const g = gridSlot(slot), skill = 0.86 + 0.115 * ((i * 0.618) % 1);
-      return { id, k: newKart(g.s, g.d), skill, line: (Math.random() - 0.5) * 7, lineT: 0, useAt: 0, best: 0, lapAt: startAt, lap: 0, traps: new Map() }; });
+      return { id, k: Object.assign(newKart(g.s, g.d), { ayuda: true }), skill, line: (Math.random() - 0.5) * 7, lineT: 0, useAt: 0, best: 0, lapAt: startAt, lap: 0, traps: new Map() }; });
   }
   fx(m) {
     for (const b of this.b) {

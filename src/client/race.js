@@ -152,9 +152,9 @@ export class RaceView {
     const pre = Math.min(1, Math.max(0, (this.race.startAt - now - 1700) / 2600)), back = 9.3 + (fast ? 1 : 0), hi = 5.6;
     if (k.fin && !this.spect) { const a = t * .5; at(T, K.s, K.d, A); w.camAt(A.x + Math.cos(a) * 9, A.y + 4.4, A.z + Math.sin(a) * 9, A.x, A.y + .6, A.z, 66); }
     else { at(T, src.s - back, c.d * .96 - c.h * 1.3, A); at(T, src.s + 11, c.d * .84 + c.h * 3.6, B);
-      // En las esquinas la cámara gira con el kart: así no se va a un lado de la pantalla
-      if (T.agarre) { const q = at(T, src.s + 5, 0, this.Q ||= {}), a = Math.atan2(q.tx, q.tz) - (src.h || 0) * .3, p0 = at(T, src.s, src.d, this.P0 ||= {}); c.a = c.a == null || pre ? a : c.a + Math.atan2(Math.sin(a - c.a), Math.cos(a - c.a)) * e(6.5); const X = Math.sin(c.a), Z = Math.cos(c.a), f = 1 - Math.min(1, Math.abs(src.d) / 30), l = src.d * .1 * f; A.x = p0.x - X * back + Z * l; A.z = p0.z - Z * back - X * l; B.x = p0.x + X * 11 + Z * l; B.z = p0.z + Z * 11 - X * l; }
-      const m = pre * pre * (3 - 2 * pre), h = at(T, src.s + 13, c.d - 4.5, this.H ||= {}), y0 = at(T, src.s, c.d, this.Y ||= {}), L = (a, b) => a + (b - a) * m; w.camAt(L(A.x, h.x) + sh, L(Math.max(A.y, y0.y - .6) + hi + c.y * .92, h.y + 3), L(A.z, h.z), L(B.x, y0.x), L(B.y + 1.1 + c.y * .8, y0.y + 1.3), L(B.z, y0.z), c.f, m ? 0 : c.r); }
+      // La cámara va detrás del kart y llega tarde a los giros: primero gira el kart y luego se coloca ella. Nunca se adelanta a la curva ni se inclina
+      { const q = at(T, src.s, src.d, this.Q ||= {}), a = Math.atan2(q.tx, q.tz) - (src.h || 0), X0 = q.x, Z0 = q.z; c.a = c.a == null || pre ? a : c.a + Math.atan2(Math.sin(a - c.a), Math.cos(a - c.a)) * e(3.6); const X = Math.sin(c.a), Z = Math.cos(c.a); A.x = X0 - X * back; A.z = Z0 - Z * back; B.x = X0 + X * 11; B.z = Z0 + Z * 11; B.y = q.y + (q.ty || 0) * 11; A.y = q.y - (q.ty || 0) * back; }
+      const m = pre * pre * (3 - 2 * pre), h = at(T, src.s + 13, c.d - 4.5, this.H ||= {}), y0 = at(T, src.s, c.d, this.Y ||= {}), L = (a, b) => a + (b - a) * m; w.camAt(L(A.x, h.x) + sh, L(Math.max(A.y, y0.y - .6) + hi + c.y * .92, h.y + 3), L(A.z, h.z), L(B.x, y0.x), L(B.y + 1.1 + c.y * .8, y0.y + 1.3), L(B.z, y0.z), c.f, 0); }
     w.near(src.s); w.streaks(fast && !k.fin, dt); this.drawCf(dt); w.pace(this.raw); w.render();
   }
 }
@@ -163,7 +163,7 @@ export class RaceView {
 export function practice(root, me, { circuit, laps = 2, n = 7, onExit, mirror = false }) {
   const names = ['Paquita', 'Turbo', 'Curro', 'Lola', 'Chispas', 'Maruja', 'Bigotes', 'Pepa', 'Nuri']; const bots = names.slice(0, n).map((name, i) => ({ id: 'b' + i, name, av: (i * 5 + 3 + (me.av || 0)) % 12, n: i + 1, team: -1, bot: true }));
   const players = [...bots, { ...me, id: 'me', n: 0, team: -1 }], ids = players.map(p => p.id), startAt = Date.now() + 4600, now = () => Date.now(); let view, bd, iv;
-  const emit = m => { view.msg(m); bd.fx(m); }, core = new RaceCore({ ids, bots: bots.map(b => b.id), circuit, mirror, laps, startAt, now, emit }); bd = new BotDriver(core, bots.map((b, slot) => ({ id: b.id, slot })), { now, startAt, send: (id, m) => core.handle(id, m) }); bd.b.forEach(b => b.skill -= .035);
+  const emit = m => { view.msg(m); bd.fx(m); }, core = new RaceCore({ ids, bots: bots.map(b => b.id), circuit, mirror, laps, startAt, now, emit }); bd = new BotDriver(core, bots.map((b, slot) => ({ id: b.id, slot })), { now, startAt, send: (id, m) => core.handle(id, m) }); bd.b.forEach(b => b.skill -= core.T.agarre ? .1 : .035);
   const stop = () => { clearInterval(iv); view.destroy(); };
   view = new RaceView(root, { race: { circuit, mirror, laps, startAt, ids }, players, me: 'me', now, send: m => core.handle('me', m), onEnd: a => { stop(); if (a === 'again') practice.cur = practice(root, me, { circuit, laps, n, onExit, mirror }); else onExit(); } });
   let last = Date.now(), c = 0; iv = setInterval(() => { const t = Date.now(); let dt = Math.min(.3, (t - last) / 1000); last = t; const o = core.order(), rk = new Map(o.map((e, i) => [e.id, i + 1])); while (dt > 0) { const h = Math.min(dt, 1 / 40); bd.step(h, rk, o[0].s); dt -= h; } bd.pack().forEach(([id, ...m]) => core.pos(id, m)); if (++c % 3 === 0) view.snap(core.snap()); }, 33);

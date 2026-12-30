@@ -5,7 +5,9 @@ Lee antes `AGENTS.md`. El circuito que se está mejorando es **Avenida de las Uv
 ## Lo que ya decidió Nico (no lo deshagas sin preguntarle)
 
 - Aspecto de juego de karts de consola: de día, colores vivos, casas, colinas y globos. Todo es propio: ni personajes ni objetos de otros juegos.
-- **Hace falta derrapar.** Esquinas de 90 grados y una horquilla. A fondo y sin derrapar te vas fuera; levantando el pie se pasa, pero más lento.
+- **Hace falta derrapar.** Esquinas de 90 grados y dos horquillas. A fondo y sin derrapar te vas fuera; levantando el pie se pasa, pero más lento.
+- **El kart solo gira si giras tú:** no sigue la curva ni se endereza solo. Solo llevan guía los bots (`k.ayuda`) y el cohete.
+- **La cámara sigue al kart por detrás y llega tarde a los giros:** primero se ve girar el kart. No se adelanta a la curva ni se inclina.
 - Los rivales se ven semitransparentes. Durante la carrera no salen puestos.
 - Primero se aprueba esta versión y después se mejora con modelos de Meshy.
 
@@ -27,4 +29,5 @@ Lee antes `AGENTS.md`. El circuito que se está mejorando es **Avenida de las Uv
 
 ## Historial
 
-- 30 dic 2026, Claude: Avenida de las Uvas nueva (trazado, decorado de día, conducción con derrape, cámara que gira con el kart), bloques sorpresa de cristal, ruleta e iconos redibujados.
+- 30 dic 2026, Claude: circuito un 30 % más largo con otra horquilla, conducción sin ayudas y cámara que va detrás del kart.
+- 30 dic 2026, Claude: Avenida de las Uvas nueva (trazado, decorado de día, conducción con derrape), bloques sorpresa de cristal, ruleta e iconos redibujados.

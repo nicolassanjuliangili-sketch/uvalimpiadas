@@ -35,6 +35,7 @@ export function stepKart(k, input, dt, T, now, mult = 1, ev = () => {}, gas = 1,
   // Derrape: acelerando y girando, mantén el freno. El joystick abre o cierra la curva; al soltar el freno, miniturbo.
   if (!k.drift && brake && gas > 0 && Math.abs(input) > 0.15 && k.v > 11 && !k.spin && !k.off && !k.air) { k.drift = Math.sign(input); k.charge = 0; ev('drift'); }
   if (k.drift) {
+    if (!k.ayuda && k.charge < 0.45 && input * k.drift < -0.35) { k.drift = -k.drift; k.charge = 0; } // recién empezado, aún puedes cambiar de lado
     const before = k.charge; k.charge += dt * (0.7 + 0.45 * Math.abs(input)); k.stats.drift += dt;
     if (before < 0.6 && k.charge >= 0.6) ev('spark1');
     if (before < 1.5 && k.charge >= 1.5) ev('spark2');
@@ -50,7 +51,7 @@ export function stepKart(k, input, dt, T, now, mult = 1, ev = () => {}, gas = 1,
   k.off = !k.air && Math.abs(k.d) > ROAD + 0.4;
   let top = VMAX * mult;
   if (k.rocket > 0) top *= 1.6; else if (k.boost > 0) top *= 1.36;
-  else { if (k.off) top *= 0.62; if (k.drift) top *= 0.97; }
+  else { if (k.off) top *= 0.62; if (k.drift) top *= 0.97; else if (!k.ayuda && !k.air) top *= 1 - (T.agarre ? 0.17 : 0.06) * Math.max(0, Math.abs(k.st) - 0.35) / 0.65; } // girar a tope sin derrapar frena
   if (k.slow > 0 && !k.rocket) top *= 0.62;
   if (k.fin) top = VMAX * 0.62;
   const push = k.boost > 0 || k.rocket > 0;
@@ -63,22 +64,26 @@ export function stepKart(k, input, dt, T, now, mult = 1, ev = () => {}, gas = 1,
   else k.v = Math.max(top, k.v - (k.air ? 1 : gas > 0.05 || push ? 20 : 11) * Q * Q * dt);
   if (k.off) k.stats.off += dt;
 
-  // Dirección, con una ayuda suave que sigue parte de la curva
+  // Dirección. El kart solo gira si giras tú: ni sigue la curva ni se endereza solo. k.ayuda es para los bots, que sí llevan guía
   const ds = k.v * Math.cos(k.h) / Math.max(0.35, 1 - k.d * kp) * dt;
   if (auto) { k.h += (-k.d * 0.05 - k.h) * Math.min(1, dt * 5 * Q); }
   else {
     const grip = Math.max(-0.7, Math.min(1, k.v / 12 / Q)), roll = Math.min(1, Math.abs(k.v) / 9 / Q);
-    // En los circuitos con agarre, a fondo no se toma una esquina: hay que derrapar o levantar el pie. La ayuda solo cuenta en curvas abiertas
-    const A = T.agarre, rp = Math.max(0, Math.min(1, (k.v / VMAX - 0.55) / 0.45)), ay = A ? 0.5 - 0.36 * Math.max(0, Math.min(1, (Math.abs(kp) - 0.02) / 0.025)) : 0.5;
-    const cu = Math.max(-1, Math.min(1, k.st * k.drift)), turn = k.drift ? k.drift * (A ? 1.08 + 0.72 * cu : 0.7 + 0.6 * cu) : k.st * (A ? 1.45 - 0.42 * rp : 1.45);
+    // En los circuitos con agarre, a fondo no se toma una esquina: hay que derrapar o levantar el pie
+    const A = T.agarre, rp = Math.max(0, Math.min(1, (k.v / VMAX - 0.55) / 0.45)), ay = !k.ayuda ? 0 : A ? 0.5 - 0.36 * Math.max(0, Math.min(1, (Math.abs(kp) - 0.02) / 0.025)) : 0.5;
+    const cu = Math.max(-1, Math.min(1, k.st * k.drift)), turn = k.drift ? k.drift * (k.ayuda ? (A ? 1.08 + 0.72 * cu : 0.7 + 0.6 * cu) : A ? 1.1 + 0.9 * cu : 0.9 + 0.8 * cu) : k.st * (k.ayuda ? (A ? 1.45 - 0.42 * rp : 1.45) : A ? 1.6 - 0.35 * rp : 1.6);
     k.h += turn * grip * Q * dt * (k.air ? 0.45 : 1) - kp * ds * (1 - ay);
-    k.h -= k.h * Q * dt * roll * (k.drift ? 0.15 : 2.8 - 2.4 * Math.min(1, Math.abs(input) * 2.5));
+    if (k.ayuda) k.h -= k.h * Q * dt * roll * (k.drift ? 0.15 : 2.8 - 2.4 * Math.min(1, Math.abs(input) * 2.5));
   }
-  k.h = Math.max(-0.95, Math.min(0.95, k.h));
+  const tope = k.ayuda || auto ? 0.95 : 1.5; k.h = Math.max(-tope, Math.min(tope, k.h));
   k.d += k.v * Math.sin(k.h) * dt;
   if (Math.abs(k.d) > EDGE) {
     const sg = Math.sign(k.d); k.d = sg * EDGE;
-    if (k.h * sg > 0) { if (!k.bumpT && k.h * sg > 0.12) { k.v *= 0.72; k.stats.wall++; k.bumpT = 0.6; ev('wall'); } k.h = -sg * 0.1; }
+    if (!k.ayuda && !auto && k.h * sg > 0) {
+      // Contra la valla: roza, pierde velocidad según lo de frente que vaya y se despega poco a poco, sin girar de golpe
+      const fr = Math.sin(k.h * sg); if (!k.bumpT && fr > 0.12) { k.v *= 1 - 0.45 * fr; k.stats.wall++; k.bumpT = 0.6; ev('wall'); }
+      k.v *= 1 - Math.min(0.9, fr * 2.2 * dt); k.h -= sg * Math.min(k.h * sg + 0.05, dt * (1.6 + 1.6 * fr));
+    } else if (k.h * sg > 0) { if (!k.bumpT && k.h * sg > 0.12) { k.v *= 0.72; k.stats.wall++; k.bumpT = 0.6; ev('wall'); } k.h = -sg * 0.1; }
   }
   const s0 = k.s; k.s = Math.max(-32, k.s + ds);
 

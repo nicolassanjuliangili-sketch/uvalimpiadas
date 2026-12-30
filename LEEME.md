@@ -78,7 +78,7 @@ Durante la carrera la barra de botones se esconde: mueve el ratón para verla. E
 
 ## Circuitos
 
-- **Avenida de las Uvas:** de día entre casas y colinas, con esquinas de 90 grados, una horquilla y un salto sobre el río. Hace falta derrapar.
+- **Avenida de las Uvas:** de día entre casas y colinas, con esquinas de 90 grados, dos horquillas y un salto sobre el río. Hace falta derrapar.
 - **Puerto del Turrón:** subida al pico, salto del barranco y bolas de nieve.
 - **Muelle del Cava:** una botella gigante te dispara al otro lado del muelle, y hay bolas de Navidad colgadas que se balancean.
 
