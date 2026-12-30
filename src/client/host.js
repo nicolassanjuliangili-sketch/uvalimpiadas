@@ -56,7 +56,7 @@ function introGeo() {
   const I = S.intro; if (set('intro', `<div class="mapw fv"><canvas></canvas></div><div><p class="rd">${S.dbl ? 'Gran final: puntos dobles' : 'Prueba ' + S.round}</p><h1>¿Dónde estamos?</h1><p class="tg">Cinco fotos de sitios reales y un mapa.</p><div class="its two">${GEO.map(([a, b]) => `<div><span><b>${a}</b>${b}</span></div>`).join('')}</div><p class="cd"><span>Salimos en</span> <b></b></p></div>`)) { sfx('campana'); geoIntro($('.fv canvas'), S.players.filter(p => p.on), S.code); preGeo(I.places); }
   tick(I);
 }
-const PRICE = [['Di un precio', 'Un objeto, un piso, una boda, un empaste…'], ['Acércate sin pasarte', 'Si te pasas, vale la mitad'], ['Cinco precios', '35 segundos cada uno, y el último siempre es gordo'], ['Precios de verdad', 'De tiendas y estudios reales, con su fuente']];
+const PRICE = [['Di un precio', 'Un Big Mac, un mes de Netflix, un coche…'], ['Acércate sin pasarte', 'Tienes una pista. Si te pasas, vale la mitad'], ['Cinco precios', '35 segundos cada uno, y el último siempre es gordo'], ['Precios de verdad', 'De tiendas y tarifas reales, con su fuente']];
 function introPrice() {
   const I = S.intro; if (set('intro', `<div class="mapw pv"></div><div><p class="rd">${S.dbl ? 'Gran final: puntos dobles' : 'Prueba ' + S.round}</p><h1>¿Cuánto cuesta?</h1><p class="tg">Gana quien tenga mejor ojo para los precios.</p><div class="its two">${PRICE.map(([a, b]) => `<div><span><b>${a}</b>${b}</span></div>`).join('')}</div><p class="cd"><span>Salimos en</span> <b></b></p></div>`)) { sfx('campana'); priceIntro($('.pv')); prePrice(I.places, 960); }
   tick(I);

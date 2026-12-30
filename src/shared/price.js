@@ -11,6 +11,9 @@ export const eur = v => { const r = Math.round(v * 100) / 100, i = Math.trunc(r)
 // Desvío como proporción: -0,2 es un 20 % por debajo; 0,5, un 50 % por encima. Hasta un 1 % cuenta como clavado
 export const off = (g, p) => g / p - 1, HIT = .0101;
 export const scoreP = d => { if (d == null) return 0; if (Math.abs(d) < HIT) return 5000; const s = 5000 * Math.exp(-Math.abs(Math.log(Math.max(1e-4, 1 + d))) * 1.9); return Math.round(d > 0 ? s / 2 : s); };
+// Pista: un tramo ancho donde está el precio. Unas veces cae en la parte baja y otras en la alta, para que no lo delate
+const PASOS = [0, 1, 2, 5, 10, 20, 50, 100, 200, 500, 1e3, 2e3, 5e3, 1e4, 2e4, 5e4, 1e5, 2e5, 5e5, 1e6];
+export const pista = t => { let i = PASOS.findIndex(x => x > t.p) - 1; if (i && parseInt(t.k, 36) % 2) i--; return `Entre ${nf(PASOS[i])} € y ${nf(PASOS[i + 2])} €`; };
 const mix = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
 // Uno de cada grupo, el más caro al final. «used» va de lo más antiguo a lo más reciente: primero sale lo que nadie ha visto
 export function pickP(used) {
