@@ -37,10 +37,11 @@ const FOTO = {
     mosaico: ['mosaico', 1, 0.9], mosaicoAzul: ['mosaicoAzul', 1, 0.9], terrazo: ['terrazo', 1, 0.5], aula: ['aula', 1, 0.9], paves: ['paves', 1, 0.8],
     pista: ['pista', 1.4, 0.9], piedra: ['piedra', 1.5, 0.8], acera: ['acera', 0.8, 1], hormigon: ['hormigon', 0.42, 1], barro: ['ladrillo', 0.5, 1.1], techo: ['techo', 0.83, 0.8],
     madera: ['madera', 0.9, 0.7], maderaOsc: ['maderaOsc', 0.9, 0.7], verdeOsc: ['puerta', 0.7, 0.9], turquesa: ['puerta', 0.7, 0.9], metal: ['puerta', 1, 0.5], granate: ['puerta', 0.7, 0.8], panel: ['panel', 0.5, 1.2], blancoMet: ['puerta', 0.5, 0.3],
+    espejo: ['liso', 0.3, 0], tablero: ['liso', 0.6, 0.1], tableroT: ['liso', 0.6, 0.1], tableroN: ['liso', 0.6, 0.1], tableroA: ['liso', 0.6, 0.1], tableroM: ['liso', 0.6, 0.1], blanco: ['liso', 0.8, 0.45], crema: ['liso', 0.8, 0.2],
   },
   PROPIO = ['mosaico', 'mosaicoAzul', 'terrazo', 'aula', 'paves', 'pista', 'piedra', 'acera', 'madera', 'barro', 'hormigon'],
   // Reflejo mirando de frente y fuerza
-  BRILLO = { mosaico: [0.055, 1.25], mosaicoAzul: [0.055, 1.25], terrazo: [0.05, 1.15], paves: [0.09, 1.2], pavesT: [0.09, 1.2], metal: [0.5, 1], blancoMet: [0.28, 1], espejo: [0.85, 1], pantalla: [0.06, 1], pista: [0.03, 1], extra: [0.03, 1] };
+  BRILLO = { mosaico: [0.055, 1.25], mosaicoAzul: [0.055, 1.25], terrazo: [0.05, 1.15], paves: [0.09, 1.2], pavesT: [0.09, 1.2], metal: [0.5, 1], blancoMet: [0.28, 1], espejo: [0.85, 1], pantalla: [0.06, 1], tablero: [0.05, 1], tableroT: [0.05, 1], tableroN: [0.05, 1], tableroA: [0.05, 1], tableroM: [0.05, 1], pista: [0.03, 1], extra: [0.03, 1] };
 export const luzReady = { p: null };
 export function vestir(W) {
   const mapas = { lamps: { value: null }, box: { value: new T.Vector4(LUZ.x0, LUZ.z0, LUZ.nx, LUZ.nz) }, contactos: { value: contactos(W) }, cielo: foto('cielo', { rep: false }) };
@@ -80,6 +81,7 @@ export function vestir(W) {
       saca = (q) => (rep === 1 ? foto(q) : (veces[q + rep] ||= copia(q, rep)));
     const cartel = !!o.map && !FOTO[t];
     m = new T.MeshBasicMaterial({ ...p, map: cartel ? o.map : saca(f + '_d'), color: cartel || PROPIO.includes(t) ? '#fff' : o.color });
+    if (k === 'espejo') m.color.set('#4a5a60');
     if (k === 'verdeOsc') m.color.set('#2f6b4f');
     if (k === 'pavesT') m.opacity = 0.8;
     mats.push(m);

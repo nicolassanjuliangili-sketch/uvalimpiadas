@@ -465,10 +465,17 @@ function planta(W, hoja, piso, f) {
           [-y - 0.12, 1],
           [-y1 + 0.12, -1],
         ]) {
-          caja(cx, 1.38, z, w - 0.3, 0.095, 0.075, '#dcdad6');
+          // La regleta de enchufes se corta en las puertas
+          const huecos = piso.puertas.filter((q) => !q.v && q.x > x && q.x < x1 && Math.abs(-q.y - z) < 0.6).map((q) => [q.x - q.w / 2 - 0.12, q.x + q.w / 2 + 0.12]).sort((p, q) => p[0] - q[0]);
+          let a = x + 0.15;
+          for (const [p, q] of [...huecos, [x1 - 0.15, 0]]) {
+            if (p - a > 0.1) caja((a + p) / 2, base + 0.98, z, p - a, 0.095, 0.075, '#dcdad6');
+            a = q;
+          }
           for (let j = x + 1.3; j < x1 - 1; j += 1.1) {
-            caja(j, 1.38, z + 0.044 * dz, 0.16, 0.09, 0.028, '#973f39');
-            caja(j, 1.17, z + 0.061 * dz, 0.024, 0.4, 0.02, '#272927');
+            if (huecos.some(([p, q]) => j > p - 0.1 && j < q + 0.1)) continue;
+            caja(j, base + 0.98, z + 0.044 * dz, 0.16, 0.09, 0.028, '#f4f4f0');
+            caja(j, base + 0.85, z + 0.061 * dz, 0.024, 0.2, 0.02, '#272927');
           }
         }
       }

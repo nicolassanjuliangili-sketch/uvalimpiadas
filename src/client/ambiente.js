@@ -180,11 +180,13 @@ export function superficie(m, k, brillo, mapas, relieve) {
         float suave = 1.-aspera;
         float fr = uF0.x + (max(suave,uF0.x)-uF0.x)*f*f*f*f*f;
         float alto = max(.01,R.y);
-        float t = max(0.,3.12-altura)/alto;
-        vec2 q = (vW.xz + R.xz*t - uBox.xy)/uBox.zw;
-        vec3 luces = texture2D(uLamps,vec2(q.x,1.-q.y),clamp(.8+aspera*5.2+t*.17,0.,4.6)).rgb;
+        // El fluorescente se refleja borroso y entero: con todo el relieve del terrazo salía a trozos
+        vec3 Rl = ${suelo ? 'normalize(mix(reflect(-V,N),R,.22))' : 'R'};
+        float t = max(0.,3.12-altura)/max(.01,Rl.y);
+        vec2 q = (vW.xz + Rl.xz*t - uBox.xy)/uBox.zw;
+        vec3 luces = texture2D(uLamps,vec2(q.x,1.-q.y),clamp(${suelo ? '1.9' : '.8'}+aspera*5.2+t*.17,0.,4.6)).rgb;
         float lampara = piso<.5 ? luces.r : (piso<1.5 ? luces.g : luces.b);
-        vec3 dentro = vec3(1.,.96,.87)*lampara*(6.4-aspera*4.2)*(1.-smoothstep(8.,26.,t))*smoothstep(.02,.18,R.y);
+        vec3 dentro = vec3(1.,.96,.87)*lampara*(${suelo ? '4.6-aspera*3.4' : '6.4-aspera*4.2'})*(1.-smoothstep(8.,26.,t))*smoothstep(.02,.18,R.y);
         dentro += mix(vec3(.13,.14,.135),vec3(.42,.46,.46),smoothstep(-.2,.6,R.y))*min(1.3,L)*1.1;
         vec3 fuera = R.y>-.08 ? cieloEn(normalize(vec3(R.x,max(R.y,.02),R.z)),aspera*7.)*.95 : vec3(.2,.24,.2)*L;
         // Fachadas de enfrente: tapan el cielo rasante
@@ -202,9 +204,9 @@ export function superficie(m, k, brillo, mapas, relieve) {
 
 // Vidrio: el reflejo del cielo aparece al mirar de lado. Se conserva la transparencia de las galerías.
 export function cristal(ventana, mapas) {
-  const m = new T.MeshBasicMaterial({ transparent: true, depthWrite: ventana, side: T.DoubleSide });
+  const m = new T.MeshBasicMaterial({ transparent: !ventana, depthWrite: ventana, side: T.DoubleSide });
   m.forceSinglePass = true;
-  m.customProgramCacheKey = () => ventana ? 'ventanal2' : 'vidrio2';
+  m.customProgramCacheKey = () => ventana ? 'ventanal3' : 'vidrio2';
   m.onBeforeCompile = (s) => {
     mundo(s);
     s.uniforms.uCielo = { value: mapas.cielo };
@@ -221,6 +223,11 @@ export function cristal(ventana, mapas) {
         float sucio=texture2D(uDetalle,vec2(vW.x+vW.z,vW.y)*.31).r;
         diffuseColor.a = clamp(fr + ${ventana ? '.20' : '.055'} + sucio*.05,0.,1.);
         outgoingLight = mix(vec3(.62,.72,.70)*.5,outgoingLight,clamp(fr/diffuseColor.a,0.,1.));
+        ${ventana ? `
+          // Vidrio al ácido con la luz de la calle detrás y sombras de ramas muy difuminadas
+          float hv = fract(vW.y / 3.4) * 3.4, ramas = texture2D(uDetalle, vec2(vW.x + vW.z, vW.y) * .19).r * .6 + texture2D(uDetalle, vec2(vW.x + vW.z, vW.y) * .07 + .3).r * .4;
+          vec3 dia = mix(vec3(.60, .74, .70), vec3(.93, 1., 1.06), smoothstep(1.7, 2.6, hv)) * (.72 + .55 * smoothstep(.3, .7, ramas));
+          outgoingLight = dia * 1.12 + outgoingLight * fr * .5; diffuseColor.a = 1.;` : ''}
         #include <opaque_fragment>`);
   };
   return m;
