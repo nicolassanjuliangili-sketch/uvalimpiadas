@@ -31,3 +31,5 @@ body.uvas #tv{display:none}#tv{position:fixed;inset:0;z-index:10;background:#0b1
 .strip{position:absolute;left:50%;transform:translateX(-50%);bottom:1.2rem;width:62rem;height:4.6rem}
 #tv .lap[hidden]{display:none}
 .results .two li{grid-template-columns:1.9rem 3rem minmax(0,1fr) auto 3.4rem;gap:.55rem;padding-inline:.8rem}.results .two .t{font-size:.84em}
+
+.otro{position:fixed;right:2rem;top:2rem;background:var(--glass);border-radius:9rem;padding:.7rem 1.6rem;font-weight:800;font-size:1.3rem}

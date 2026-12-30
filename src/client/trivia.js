@@ -1,8 +1,8 @@
 // Sabelotodo: partida del móvil, práctica y retransmisión en la tele
 import './trivia.css'; import { BYT, TriviaCore, pickDemoT, DEMO_T, orden } from '../shared/trivia.js';
-import { colorOf, faceURL, el, esc } from './art.js'; import { sfx } from './audio.js';
+import { colorOf, faceURL, el, esc } from './art.js'; import { sfx } from './audio.js'; import { DEC } from '../shared/idioma.js';
 const buzz = p => { try { navigator.vibrate?.(p); } catch {} }, ABCD = ['A', 'B', 'C', 'D'];
-const segs = ms => (ms / 1000).toFixed(1).replace('.', ',') + ' s';
+const segs = ms => (ms / 1000).toFixed(1).replace('.', DEC) + ' s';
 const opts = (t, seed, tag = 'button') => orden(t.k, seed).map((v, i) => `<${tag} class="op o${i}" data-v="${v}"><em>${ABCD[i]}</em><span>${esc(t.o[v])}</span></${tag}>`).join('');
 
 export class TriviaView {

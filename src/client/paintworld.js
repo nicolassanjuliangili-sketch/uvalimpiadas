@@ -1,4 +1,6 @@
 // Dibujo de la guerra de pintura: edificio, personajes, bolas y manchas
+import { EN } from '../shared/idioma.js';
+import SALAS from '../i18n/en.salas.js';
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { construir, PISO } from './mundo.js';
@@ -41,7 +43,7 @@ export const building = () =>
 export const roomName = (s) =>
   !s
     ? ''
-    : s.n
+    : ((EN && SALAS[s.n]) || s.n)
         .replace(/ con fotos nuevas/i, ' grande')
         .replace(/ -? ?exteriores| \+ salida 1/i, '')
         .replace(' / profes', '');

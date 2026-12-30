@@ -4,6 +4,7 @@ const eyes = (y = 50, g = 13, r, l) => eye(50 - g, y, r, l) + eye(50 + g, y, r, 
 const smile = (y = 66, w = 12, c = '#1b1512') => `<path d="M${50 - w} ${y}q${w} ${w * 1.1} ${w * 2} 0" fill="none" stroke="${c}" stroke-width="4" stroke-linecap="round"/>`;
 const grin = (y = 63, w = 13) => `<path d="M${50 - w} ${y}h${w * 2}q-2 ${w * 1.2} -${w} ${w * 1.2}t-${w} -${w * 1.2}z" fill="#5a1420"/><path d="M${50 - w + 2} ${y}h${w * 2 - 4}v4h-${w * 2 - 4}z" fill="#fff"/>`;
 const cheeks = (y = 62, c = '#ff6b5e') => `<circle cx="26" cy="${y}" r="5" fill="${c}" opacity=".5"/><circle cx="74" cy="${y}" r="5" fill="${c}" opacity=".5"/>`;
+import { DEC } from '../shared/idioma.js';
 export const CHARS = [
   { name: 'Uva', bg: '#2f6b3c', art: `<path d="M50 22q-2-10 6-16" stroke="#7a4a22" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M52 18q14-14 28-4q-12 12-28 4z" fill="#6fae3a"/><circle cx="50" cy="56" r="35" fill="#c4e05a"/><ellipse cx="36" cy="37" rx="9" ry="5" fill="#eef9b0" transform="rotate(-32 36 37)"/>${eyes(54)}${grin(66)}` },
   { name: 'Gamba', bg: '#0f6c7a', art: `<path d="M36 26Q22 2 8 12M62 26Q78 0 92 14" stroke="#d8452e" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M50 18c26 0 34 20 32 42S64 92 44 90c10-6 10-10 6-14C28 76 18 62 18 48S30 18 50 18z" fill="#ff7a59"/><path d="M80 48q-10 6-24 4M80 62q-10 4-22 0M74 76q-8 0-16-6" stroke="#d8452e" stroke-width="4" fill="none" stroke-linecap="round"/>${eye(34, 42, 8, -2)}${eye(54, 38, 8, -2)}<path d="M28 58q10 8 20 0" stroke="#5a1420" stroke-width="4" fill="none" stroke-linecap="round"/>` },
@@ -55,4 +56,4 @@ const imgs = new Map();
 export function loadImg(src) { if (!imgs.has(src)) imgs.set(src, new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => { imgs.delete(src); no(); }; i.src = src; })); return imgs.get(src); }
 export const el = (h) => { const t = document.createElement('template'); t.innerHTML = h.trim(); return t.content.firstElementChild; };
 export const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-export const fmt = ms => { const m = Math.floor(ms / 60000), s = (ms % 60000) / 1000; return (m ? m + ':' + s.toFixed(2).padStart(5, '0') : s.toFixed(2)).replace('.', ','); };
+export const fmt = ms => { const m = Math.floor(ms / 60000), s = (ms % 60000) / 1000; return (m ? m + ':' + s.toFixed(2).padStart(5, '0') : s.toFixed(2)).replace('.', DEC); };

@@ -1,3 +1,4 @@
+import { EN } from '../shared/idioma.js';
 // Mapamundi propio en un lienzo: arrastrar, ampliar y clavar chinchetas con la cara de cada cual
 const K = 4096, TAU = Math.PI * 2, PAL = ['#fbe9bd', '#dfe79b', '#f6cf92', '#f3bfae', '#cfe0b4'], SEA = '#8fc7cf'; let data;
 export const world = () => data ||= fetch('/world.json').then(r => r.json()).catch(e => { data = null; throw e; });
@@ -5,7 +6,8 @@ export const px = lo => (lo + 180) / 360, py = la => .5 - Math.log(Math.tan(Math
 const lat = y => (Math.atan(Math.exp((.5 - y) * TAU)) * 2 - Math.PI / 2) * 180 / Math.PI, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 // Cada país se convierte en trazado la primera vez que hace falta; el detalle fino, solo al ampliar
 function path(rings, k) { const p = new Path2D(); let b = [9e9, 9e9, -9e9, -9e9]; for (const r of rings) { let x = 0, y = 0; for (let i = 0; i < r.length; i += 2) { x += r[i]; y += r[i + 1]; const X = px(x / k) * K, Y = py(y / k) * K; if (i) p.lineTo(X, Y); else p.moveTo(X, Y); if (X < b[0]) b[0] = X; if (Y < b[1]) b[1] = Y; if (X > b[2]) b[2] = X; if (Y > b[3]) b[3] = Y; } p.closePath(); } return { p, b }; }
-let CS, TS; const prep = w => { if (CS) return; CS = w.C.map(c => ({ cc: c[0], n: c[1], x: px(c[2]) * K, y: py(c[3]) * K, a: Math.sqrt(c[4]), c: PAL[c[5]], lo: path(c[6], 20), hr: c[7] })).sort((a, b) => b.a - a.a); TS = w.T.map(t => ({ n: t[0], x: px(t[1]) * K, y: py(t[2]) * K, r: t[3], cap: t[4] })).sort((a, b) => b.r - a.r); };
+const NOM = cc => { try { return (NOM.d ||= new Intl.DisplayNames('en', { type: 'region' })).of(cc); } catch {} };
+let CS, TS; const prep = w => { if (CS) return; CS = w.C.map(c => ({ cc: c[0], n: EN && c[1] ? NOM(c[0]) || c[1] : c[1], x: px(c[2]) * K, y: py(c[3]) * K, a: Math.sqrt(c[4]), c: PAL[c[5]], lo: path(c[6], 20), hr: c[7] })).sort((a, b) => b.a - a.a); TS = w.T.map(t => ({ n: t[0], x: px(t[1]) * K, y: py(t[2]) * K, r: t[3], cap: t[4] })).sort((a, b) => b.r - a.r); };
 
 export class GeoMap {
   constructor(cv, { pick = null, big = 1, small = 1 } = {}) { Object.assign(this, { cv, pick, big, small, x: .53, y: .4, z: 0, marks: [], target: null, dirty: true, t: 0 }); this.c = cv.getContext('2d'); world().then(w => { prep(w); this.ok = true; this.dirty = true; }, () => {}); if (pick) this.touch(); }

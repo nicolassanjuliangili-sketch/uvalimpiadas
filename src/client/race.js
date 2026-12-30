@@ -25,7 +25,8 @@ export function preload(race, code, big = false) {
   if (ready && ready.key === mapKey(race)) return; dropReady(); const cv = document.createElement('canvas'); cv.className = 'gl'; cv.style.cssText = 'position:fixed;left:0;top:0;width:100%;height:100%;visibility:hidden;z-index:-2'; document.body.append(cv);
   try { ready = { key: mapKey(race), cv, w: new World(cv, buildTrack(race.circuit, race.mirror), { code, big, dpr: big ? 1.75 : 2 }) }; } catch (e) { cv.remove(); ready = null; }
 }
-export function takeReady(race, code, big) { preload(race, code, big); const r = ready; ready = null; return r; }
+const quien = L => [...L].sort().join();
+export function takeReady(race, code, big) { if (ready?.w.gente && ready.w.gente !== quien(race.ids)) dropReady(); preload(race, code, big); const r = ready; ready = null; return r; }
 export function dropReady() { if (ready) { ready.w.dispose(); ready.cv.remove(); ready = null; } }
 
 export class RaceView {
@@ -42,7 +43,7 @@ export class RaceView {
       <div class="hint"><p class="a">Objeto</p><p class="b">Freno. Girando, derrapas</p><p class="c">Empuja arriba<br>para correr</p></div>
       <div class="done" hidden></div><div class="fps" hidden></div><div class="rot"><svg viewBox="0 0 80 80"><rect x="26" y="10" width="28" height="60" rx="6"/><path d="M8 30a34 34 0 0 1 14-18M72 50a34 34 0 0 1-14 18"/></svg><b>Gira el móvil</b><span>Se juega en vertical</span></div></div>`);
     root.append(this.root); this.q = s => this.root.querySelector(s); pre.cv.style.cssText = ''; this.root.prepend(pre.cv); this.w = pre.w; this.w.resize();
-    this.w.people(race.ids.map(id => this.P.get(id)).filter(Boolean), me); this.n = this.w.karts.size;
+    if (!this.w.gente) this.w.people(race.ids.map(id => this.P.get(id)).filter(Boolean), me); this.n = this.w.karts.size;
     const slot = Math.max(0, race.ids.indexOf(me)), g = gridSlot(slot); this.k = newKart(g.s, g.d); this.pv = { s: g.s, d: g.d, h: 0, y: 0 }; race.ids.forEach((id, i) => { const q = gridSlot(i); this.ghosts.push({ T: now(), k: [[id, q.s, q.d, 0, 0, 0]] }); });
     this.spect = !race.ids.includes(me); if (this.spect) this.root.classList.add('spect');
     for (const tr of race.traps || []) this.fx({ f: 'trap', ...tr, at: now() });
@@ -159,6 +160,31 @@ export class RaceView {
   }
 }
 
+// La presentación rueda en este mismo circuito, ya con la gente puesta. Luego la carrera lo aprovecha tal cual
+export class Vitrina {
+  constructor(stage, race, players, me, code, big) {
+    preload(race, code, big); this.R = ready; if (!ready) return; const { w, cv } = ready, T = this.T = w.T; this.w = w; cv.style.cssText = ''; stage.prepend(cv); w.w = 0; w.resize();
+    if (!w.gente) { w.people(players, me); w.gente = quien(players.map(p => p.id)); } const L = [...players].sort((a, b) => (b.id === me) - (a.id === me)); this.n = 1e6; this.t = 0; this.modo = -1; this.id = L[0].id;
+    this.bd = new BotDriver({ T, goal: 1e9 }, L.map((p, slot) => ({ id: p.id, slot })), { now: () => this.n, startAt: 0, send() {} }); const s0 = 34; this.bd.b.forEach((b, i) => { b.skill = i ? .8 + i % 5 * .03 : .97; b.k.s = s0 + (i ? (i % 2 ? 1 : -1) * (6 + Math.ceil(i / 2) * 6.5) : 0); b.k.d = i ? [-3.6, 3.6, 0][i % 3] : 0; b.k.v = 20; b.tk = true; });
+    if (w.fleet && !w.big) for (const k of w.karts.values()) if (k.lab) k.lab.visible = false; let l = performance.now(); w.r.setAnimationLoop(() => { const p = performance.now(), dt = Math.min(.05, (p - l) / 1000); l = p; this.frame(dt); });
+  }
+  paso(i) { this.modo = i; this.snap = true; if (i > 0) boost(this.bd.b[0].k, 1.1); }
+  frame(dt) {
+    const w = this.w, T = this.T, H = this.bd.b[0]; this.t += dt; this.n += dt * 1000; w.resize(); const rk = new Map(this.bd.b.map((b, i) => [b.id, i + 1])); this.bd.step(dt, rk, H.k.s + 20); const k = H.k;
+    if (this.modo === 1 && k.v > 14 && !k.air) { H.dr = this.n + 200; if (k.drift && this.t % 2.6 < dt) boost(k, .9); }
+    if (this.modo === 2 && (this.sh = (this.sh ?? .5) - dt) < 0) { this.sh = 1.5; const o = this.bd.b.slice(1).filter(b => b.k.s > k.s + 6 && b.k.s < k.s + 70).sort((a, b) => a.k.s - b.k.s)[0]; w.shot({ at: this.n, hit: this.n + 900, s: k.s, d: k.d, to: o?.id }); if (o) setTimeout(() => { if (!this.fuera) hurt(o.k); }, 900); sfx('uva'); }
+    for (const b of this.bd.b) { const q = b.k; w.setKart(b.id, { s: q.s, d: q.d, h: q.h, v: q.v, y: q.y, fl: flags(q), st: q.st || 0, hot: q.drift ? 2 : 0 }, dt, this.t, b !== H && !!this.c && Math.hypot(w.karts.get(b.id).x - this.c.p[0], w.karts.get(b.id).z - this.c.p[2]) < 7.5); }
+    w.tick(dt, this.t, this.n, id => this.bd.b.find(b => b.id === id)?.k); const A = {}, B = {}; let p, q, f = 60, e = 6; at(T, k.s, k.d, B); const y = B.y + Math.max(0, k.y);
+    if (this.modo < 0) { const s = k.s + 26 + this.t * 5; at(T, s - 40, 24 - this.t * 5, A); at(T, s + 6, 0, B); p = [A.x, A.y + 25 - this.t * 4.6, A.z]; q = [B.x, B.y, B.z]; f = 58; e = 9; w.near(s); }
+    else if (this.modo === 1) { const sd = Math.sin(this.t * .7) > 0 ? 1 : -1; at(T, k.s + (w.big ? 12.5 : 8.5), k.d * .5 + sd * (w.big ? 6 : 4.4), A); p = [A.x, A.y + (w.big ? 3.2 : 2.5) + k.y * .8, A.z]; q = [B.x, y + (w.big ? -.7 : 1.3), B.z]; f = w.big ? 52 : 66; w.near(k.s); }
+    else { at(T, k.s - 10.5, k.d * .75, A); const F = at(T, k.s + 9, k.d * .5, {}); p = [A.x, Math.max(A.y, y - 1) + 5, A.z]; q = [F.x, F.y + 1.1 + k.y * .7, F.z]; f = k.boost > 0 ? 78 : 68; w.near(k.s); }
+    const c = this.c ||= { p: [...p], q: [...q], f }, u = this.snap ? 1 : Math.min(1, dt * e); this.snap = false; for (let i = 0; i < 3; i++) { c.p[i] += (p[i] - c.p[i]) * u; c.q[i] += (q[i] - c.q[i]) * Math.min(1, u * 1.6); } c.f += (f - c.f) * Math.min(1, dt * 5); w.camAt(...c.p, ...c.q, c.f); w.light(...c.q); w.streaks(this.modo >= 0 && k.boost > 0, dt);
+    for (const o of w.karts.values()) if (o.lab) { const d = Math.hypot(o.x - c.p[0], o.y - c.p[1], o.z - c.p[2]), z = Math.max(.75, Math.min(4, d * c.f / 1050)); o.lab.visible = w.big && d > 8 && d < 90; o.lab.scale.set(5.2 * z, 1.14 * z, 1); }
+    w.pace(dt); w.render();
+  }
+  // Devuelve el circuito, escondido, para que lo coja la carrera
+  stop() { this.fuera = true; if (!this.w) return; this.w.r.setAnimationLoop(null); this.w.streaks(false, 1); if (ready === this.R) { this.R.cv.style.cssText = 'position:fixed;left:0;top:0;width:100%;height:100%;visibility:hidden;z-index:-2'; document.body.append(this.R.cv); } }
+}
 // Carrera de práctica contra bots, sin servidor
 export function practice(root, me, { circuit, laps = 2, n = 7, onExit, mirror = false }) {
   const names = ['Paquita', 'Turbo', 'Curro', 'Lola', 'Chispas', 'Maruja', 'Bigotes', 'Pepa', 'Nuri']; const bots = names.slice(0, n).map((name, i) => ({ id: 'b' + i, name, av: (i * 5 + 3 + (me.av || 0)) % 12, n: i + 1, team: -1, bot: true }));
