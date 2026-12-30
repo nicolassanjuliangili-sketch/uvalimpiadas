@@ -182,7 +182,7 @@ export class PaintWorld {
     this.w = w;
     this.h = h;
     // Presupuesto en píxeles físicos. Los menús y el visor mantienen resolución nativa.
-    const limite = this.tv ? 2400000 : 1900000;
+    const limite = this.tv ? 2400000 : matchMedia('(pointer:coarse)').matches ? 1350000 : 1900000;
     this.max = Math.min(devicePixelRatio || 1, this.tv ? 1.5 : 2, Math.sqrt(limite / (w*h)));
     this.min = Math.min(this.max, Math.max(.62, this.max * .58));
     this.pr = this.max;
@@ -196,14 +196,15 @@ export class PaintWorld {
     if (dt <= 0 || dt > .25) return;
     this.ft = (this.ft || 16.67) * .94 + dt * 60;
     // Evita reaccionar a la compilación inicial, a un fotograma suelto o al cambio de pestaña.
-    if (++this.fc < 45) return;
+    if (++this.fc < 30) return;
     this.lento = this.ft > 23 ? this.lento + dt : 0;
     this.rapido = this.ft < 18.5 ? this.rapido + dt : 0;
     let pr = this.pr;
     if (this.lento > .68) {
       // Si ni con menos píxeles llega, se quitan el suavizado y parte del resplandor
       if (pr <= this.min * 1.01) { this.lento = 0; this.fc = 0; return this.cine.ligero(); }
-      pr = Math.max(this.min, pr * .85);
+      // Cuanto más lejos esté de ir fino, mayor el salto: así se ajusta en un par de segundos
+      pr = Math.max(this.min, pr * Math.max(.6, Math.min(.9, Math.sqrt(17 / this.ft))));
     }
     if (this.rapido > 4) pr = Math.min(this.max, pr * 1.085);
     if (pr === this.pr) return;
