@@ -935,7 +935,7 @@ const orbit = (w, t) => {
   w.cam.lookAt(20, 2, -36);
 };
 // Presentación: vista de satélite, vuelo alrededor del colegio y una escaramuza de verdad
-const ZONAS = [['Patio', 15, 1.5, -36], ['Galería', 38, 3, -20], ['Segunda planta', 20, 6.6, -6], ['Tercera planta', 24, 10.4, -8]];
+const ZONAS = [['Patio', 15, 1.5, -36], ['Segunda planta', 20, 6.6, -6], ['Tercera planta', 24, 10.4, -8]];
 export class Operacion {
   constructor(stage, players, me, code, tv) {
     this.w = abre(stage, code, tv);
