@@ -25,7 +25,7 @@ let last = ''; const show = (name, html) => { if (screen !== name || last !== ht
 // La foto se queda guardada en este móvil para la próxima sala
 const unpack = u => { const b = atob(u.split(',')[1]), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return { blob: new Blob([a], { type: 'image/jpeg' }), url: u }; };
 try { const u = store.get('photo'); if (u) form.photo = unpack(u); } catch {}
-if (solo) soloMenu(); else if (code.length !== 4) askCode(); else { if (id) net = connect(); else joinForm(); }
+if (solo) { soloMenu(); bajaKarts(); } else if (code.length !== 4) askCode(); else { if (id) net = connect(); else joinForm(); }
 
 function askCode(msg = '') {
   show('code', `<div class="logo">${BUNCH}</div><h1>Uvalimpiadas</h1><p>Escribe el código que sale en la tele.</p><form><input id="code" maxlength="4" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="ABCD" aria-label="Código de la sala"><button class="btn">Entrar</button></form><p class="err">${msg}</p><a class="btn gold tosolo" href="/solo">Jugar solo en este móvil</a>`);

@@ -64,6 +64,8 @@ export function decorado(w, rnd, far, gy) {
     w.r.shadowMap.needsUpdate = true;
   });
 
+  // Las sombras de las copas necesitan la forma de las hojas
+  mapa('hojas', { rep: false, aniso: 4 }).llega?.then(() => { if (!w.muerto) w.r.shadowMap.needsUpdate = true; });
   // Vegetación
   const hojas = matHojas(w), mm = matMatas(w), tronco = new THREE.MeshLambertMaterial({ vertexColors: true });
   const tr = (() => { const c = new THREE.CatmullRomCurve3([[0, -0.2, 0], [0.12, 1.3, 0.05], [-0.05, 2.6, 0], [0.1, 4, 0.1]].map((p) => new THREE.Vector3(...p))), g = new THREE.TubeGeometry(c, 4, 0.34, 6), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i), k = 1 + 0.7 * Math.max(0, 1 - y / 0.9); p.setX(i, p.getX(i) * k); p.setZ(i, p.getZ(i) * k); } return mergeGeometries([tono(g, '#7a4c2c', '#a8744a'), bola(1.5, 0, 4.6, 0, '#1f5e2a', '#2f7d38', 0, [1.15, 1, 1.15])]); })();
@@ -80,7 +82,7 @@ export function decorado(w, rnd, far, gy) {
   // Hierba y flores: pegadas a la valla por dentro, y repartidas por el césped
   for (let s = 0; s < T.L; s += w.big ? 0.95 : 1.5) for (const e of [-1, 1]) { if (T.inGap(s) || T.inGap(mod(s + 2, T.L)) || T.inGap(mod(s - 2, T.L))) continue; const o = at(T, s + rnd(), e * (W - 0.35 - Math.pow(rnd(), 2) * 1.5), {}), f = Math.floor(s / 26) % 4; Ma[rnd() < 0.42 ? (f || 1) : 0].push({ x: o.x, y: o.y, z: o.z, s: 0.55 + rnd() * 0.42, r: rnd() * 6 }); }
   for (let i = 0; i < (w.big ? 5000 : 2600); i++) { const s = rnd() * T.L, o = at(T, s, (rnd() > 0.5 ? 1 : -1) * (W + 5.4 + rnd() * 26), {}); if (fuera(o.x, o.z, W + 5.2)) Ma[rnd() < 0.3 ? 1 + Math.floor((o.x + 300) / 17 + o.z / 23) % 3 & 3 : 0].push({ x: o.x, y: gy, z: o.z, s: 0.8 + rnd() * 0.7, r: rnd() * 6 }); }
-  Ma.forEach((L, i) => inst(mata(i), L, mm, false));
+  w.matas = Ma.map((L, i) => inst(mata(i), L, mm, false)).filter(Boolean);
   // Farolas de forja
   const Fa = []; for (let s = 12; s < T.L; s += 36) for (const e of [-1, 1]) { const o = at(T, s + (e > 0 ? 18 : 0), e * (W + 1.25), {}); if (o.y > 1.4 || far(o.x, o.z) < W + 1 || rio(o.x, o.z, 2) || Math.abs(mod(s + 60, T.L) - 60) < 56 || Math.abs(s - w.ms) < 30) continue; Fa.push({ x: o.x, y: gy + 0.1, z: o.z, r: Math.atan2(o.tz * e, -o.tx * e) }); }
   inst(mergeGeometries([giro([[0, 0], [0.42, 0], [0.42, 0.25], [0.24, 0.5], [0.26, 1.1], [0.12, 1.4], [0.1, 5.6], [0.18, 5.75], [0.09, 5.9], [0.07, 6.6], [0, 6.75]], '#1d3f52', '#2c6078', 12), ...[-1, 1].flatMap((e) => [tono(new THREE.TorusGeometry(0.55, 0.055, 5, 12, Math.PI).rotateX(Math.PI).translate(e * 0.62, 5.95, 0), '#24506a', '#2c6078'), giro([[0, 0.62], [0.12, 0.58], [0.34, 0.3], [0.36, 0.22]], '#24506a', '#3a7a96', 10).translate(e * 1.17, 6.32, 0)])]), Fa, lacado({ roughness: 0.35, metalness: 0.3 }));
@@ -108,7 +110,7 @@ export function bloques(w, n) {
     vertexShader: 'varying vec2 u; varying vec3 N, V, P; varying float f; void main(){ u=uv; vec4 q=instanceMatrix*vec4(position,1.); f=instanceMatrix[3].x*.13+instanceMatrix[3].z*.17; N=normalize(mat3(modelViewMatrix)*mat3(instanceMatrix)*normal); vec4 e=modelViewMatrix*q; V=-normalize(e.xyz); P=position; gl_Position=projectionMatrix*e; }',
     fragmentShader: `uniform float t; uniform sampler2D d; varying vec2 u; varying vec3 N, V, P; varying float f;
       vec3 hue(float h){ return clamp(abs(mod(h*6.+vec3(0.,4.,2.),6.)-3.)-1.,0.,1.); }
-      void main(){ vec3 n=gl_FrontFacing?N:-N; float r=1.-abs(dot(n,V)); vec3 c=mix(vec3(1.),hue(fract(t*.16+f+P.y*.13+P.x*.07)),.78); vec4 s=texture2D(d,u);
+      void main(){ vec3 n=gl_FrontFacing?N:-N; float r=clamp(1.-abs(dot(n,V)),0.,1.); vec3 c=mix(vec3(1.),hue(fract(t*.16+f+P.y*.13+P.x*.07)),.78); vec4 s=texture2D(d,u);
         float br=pow(max(0.,dot(reflect(-V,n),normalize(vec3(-.35,.8,.45)))),26.); vec3 o=c*(.8+1.1*r*r)+br*2.4; float a=.42+.42*r; if(!gl_FrontFacing){ o*=.7; a=.34; s.a*=.35; } o=mix(o,s.rgb*(gl_FrontFacing?1.35:1.),s.a); a=mix(a,1.,s.a); gl_FragColor=vec4(o,clamp(a+br,0.,1.)); }` });
   const k = new THREE.InstancedMesh(g, m, n); k.renderOrder = 4; return k;
 }

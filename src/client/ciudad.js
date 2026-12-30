@@ -100,7 +100,7 @@ export function agua(w, borde) {
     fragmentShader: `varying float vE; varying vec3 P; uniform float t; ${CIELO}
       float ca(vec2 u){ vec2 p=mod(u*6.2831853,6.2831853)-250., i=p; float c=1.; for(int n=0;n<4;n++){ float q=t*.55*(1.-3.5/float(n+1)); i=p+vec2(cos(q-i.x)+sin(q+i.y),sin(q-i.y)+cos(q+i.x)); c+=1./length(vec2(p.x/(sin(i.x+q)/.005),p.y/(cos(i.y+q)/.005))); } c/=4.; c=1.17-pow(c,1.4); return pow(abs(c),8.); }
       void main(){ vec2 u=P.xz; float a=t*1.3; vec2 g=vec2(cos(u.x*.9+a+u.y*.4)+.6*cos(u.x*2.1-a*1.4+u.y*1.3),cos(u.y*1.1-a*.9+u.x*.5)+.6*sin(u.y*2.4+a*1.2-u.x*.9))*.055; vec3 N=normalize(vec3(g.x,1.,g.y)), V=normalize(cameraPosition-P), R=reflect(-V,N); R.y=abs(R.y);
-        float F=.05+.75*pow(1.-max(dot(N,V),0.),4.); vec3 c=mix(vec3(.10,.72,.78),vec3(.01,.27,.62),smoothstep(.2,1.,vE)); c+=vec3(.55,.85,.8)*min(ca(u*.085),1.4)*.55; c=mix(c,cielo(R),F); c+=vec3(1.,.95,.8)*pow(max(dot(R,normalize(vec3(${SOL.x},${SOL.y},${SOL.z}))),0.),260.)*7.;
+        float F=.05+.75*pow(clamp(1.-dot(N,V),0.,1.),4.); vec3 c=mix(vec3(.10,.72,.78),vec3(.01,.27,.62),smoothstep(.2,1.,vE)); c+=vec3(.55,.85,.8)*min(ca(u*.085),1.4)*.55; c=mix(c,cielo(R),F); c+=vec3(1.,.95,.8)*pow(max(dot(R,normalize(vec3(${SOL.x},${SOL.y},${SOL.z}))),0.),260.)*7.;
         float f=.16+.10*sin(t*1.4+u.x*.35+sin(u.y*.5))+.06*sin(u.x*1.9+u.y*1.4+t); c=mix(c,vec3(1.),smoothstep(f+.05,f-.02,vE)); c=mix(c,vec3(.95),.55*smoothstep(.03,0.,abs(vE-f-.13))); gl_FragColor=vec4(c,1.); }` });
   return new THREE.Mesh(g, m);
 }

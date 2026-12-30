@@ -9,12 +9,19 @@ const NOMBRES = ['cielo.webp', 'calzada.webp', 'calzada_n.webp', 'acera.webp', '
 let bajando;
 export const bajaKarts = () => navigator.connection?.saveData || (bajando ||= Promise.all(NOMBRES.map((k) => fetch(ruta(k)).then((r) => r.blob()).catch(() => {}))));
 
+// Mientras llega cada dibujo se ve su color medio (o nada, si es una hoja recortada)
+const PROVISIONAL = { calzada: '#767c90', acera: '#efd9b4', cesped: '#5fbf43' };
 export function mapa(k, { srgb = !k.endsWith('_n'), rep = true, aniso = 8 } = {}) {
   if (C[k]) return C[k];
-  const t = (C[k] = L.load(ruta(k + '.webp'), () => (t.lista = true), undefined, () => console.error('mapa', k)));
+  const c = document.createElement('canvas'), g = c.getContext('2d');
+  c.width = c.height = 1;
+  if (!srgb || PROVISIONAL[k]) { g.fillStyle = srgb ? PROVISIONAL[k] : 'rgb(128,128,255)'; g.fillRect(0, 0, 1, 1); }
+  const t = (C[k] = new THREE.Texture(c));
   t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
   if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.anisotropy = aniso;
+  t.needsUpdate = true;
+  t.llega = L.loadAsync(ruta(k + '.webp')).then((x) => { t.dispose(); t.image = x.image; t.needsUpdate = true; }).catch((e) => console.error('mapa', k, e));
   return t;
 }
 export const cielo = () => (C.cieloP ||= L.loadAsync(ruta('cielo.webp')).then((t) => { t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; return t; }));
