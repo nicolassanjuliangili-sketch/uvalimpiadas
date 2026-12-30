@@ -1,13 +1,15 @@
 // ¡Que viene el Tió!: carrera de tres carriles, siempre recta y sin tiempo. Cada vez va más deprisa y hay menos hueco; un solo choque y te atrapa. Gana quien llegue más lejos.
 // s: metros recorridos · x: a los lados · y: altura. Velocidad y dificultad dependen solo de s: el mismo sitio es igual de difícil para todo el mundo.
 export const LANE = 2.4, TOP = 2.3, RAMP = 5.5, G = 27, JUMP = 9.5, SLIDE = 0.62, SLED = 3.2, SKY = 4.4, END = 11000, MAG = 8, CAP = 330;
-const V0 = 14, VK = 0.6;
-// 33 m/s al minuto, 51 a los dos y 70 a los tres
-export const cruise = s => Math.sqrt(V0 * V0 + Math.max(0, s) / 1.6);
+// V0: velocidad de salida en m/s (Nico pidió salir bastante más rápido: antes 14). VB: la velocidad con la que se ajustaron los gestos, no cambia al tocar V0
+const V0 = 23, VB = 14, ACE = 0.2335, VK = 0.6;
+// 37 m/s al minuto, 51 a los dos y 65 a los tres
+export const cruise = s => Math.sqrt(V0 * V0 + 2 * ACE * Math.max(0, s));
 // Los saltos y los cambios de carril también se aceleran, para que siempre exista un camino
-export const tempo = s => Math.pow(cruise(s) / V0, 0.6);
-// Segundos entre un obstáculo y el siguiente: 1,65 al salir, 0,74 al minuto, 0,4 a los dos y 0,31 a los tres
-export const hueco = s => 0.3 + Math.exp(-s / 1700) + 0.35 * Math.exp(-s / 220); // los primeros metros, algo más holgados
+export const tempo = s => Math.pow(cruise(s) / VB, 0.6);
+// Segundos entre un obstáculo y el siguiente: 1,65 al salir, 0,74 al minuto, 0,4 a los dos y 0,31 a los tres.
+// Va por tiempo de carrera, no por metros: así salir más rápido no junta más los obstáculos
+export const hueco = s => { const t = (cruise(s) - V0) / ACE, q = 14 * t + t * t / 6.4; return 0.3 + Math.exp(-q / 1700) + 0.35 * Math.exp(-q / 220); };
 // Cascabeles para el siguiente trineo: cada vuelo cuesta más que el anterior
 export const faltan = r => 40 + 25 * r.st.vue;
 const rng = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
@@ -22,7 +24,7 @@ export function course(seed) {
   let res = { l: -1, a: 0, f: 0 }; // carril por el que viene un tren
   const ob = (k, l, s, len = 0.9, e = {}) => (res.l === l && s < res.f && s + len > res.a) || o.push({ k, l, s, len, v: r() * 8 | 0, ...e }), bell = (s, l, y = 0.9) => b.push({ s, l, y });
   const line = (s0, s1, l, y) => { for (let s = s0; s <= s1; s += 2.4) bell(s, l, typeof y === 'function' ? y(s) : y); };
-  let last = '', np = 150, s = 52, safe = 1;
+  let last = '', np = 150, s = 58, safe = 1;
   while (s < END) {
     const v = cruise(s), air = 2 * JUMP / G / tempo(s), hard = Math.min(1, s / 1300), h2 = cl((s - 1100) / 2600, 0, 1), big = v / 18, gap = v * hueco(s), arc = (c, l) => { const w = v * air * 0.43; for (let i = -2; i <= 2; i++) bell(c + i * w / 2, l, 0.9 + 1.5 * (1 - (i / 2.4) ** 2)); };
     const W = [['salto', 3], ['agacha', 2.6], ['mezcla', 4 + 3 * hard + 3 * h2]]; if (s > 130) W.push(['trenes', 3.4]); if (s > 260) W.push(['rampa', 4.4 - 2.4 * h2]); if (s > 380) W.push(['viene', 4]);
@@ -87,7 +89,7 @@ export class RunCore {
   constructor({ ids, bots = [], seed, startAt, now, emit }) { Object.assign(this, { seed, startAt, now, emit, bots: new Set(bots) }); this.traps = new Map(); this.k = new Map(ids.map(id => [id, { id, s: 0, x: 0, y: 0, a: 0, v: 0, t: 0, st: null, fin: 0 }])); }
   time() { return (this.now() - this.startAt) / 1000; }
   // m = [s, x, y, estado, velocidad, t]
-  pos(id, m) { const e = this.k.get(id); if (!e || e.fin || !Array.isArray(m)) return; const s = num(m[0], 0, END), t = Math.max(0, this.time()); e.s = Math.max(e.s, Math.min(s, (14 * t + t * t / 6.4) * 1.7 + 25)); e.x = num(m[1], -4, 4); e.y = num(m[2], 0, 9); e.a = num(m[3], 0, 4) | 0; e.v = num(m[4], 0, 120); e.t = num(m[5], this.now() - 1000, this.now() + 50); e.seen = this.now(); }
+  pos(id, m) { const e = this.k.get(id); if (!e || e.fin || !Array.isArray(m)) return; const s = num(m[0], 0, END), t = Math.max(0, this.time()); e.s = Math.max(e.s, Math.min(s, (V0 * t + ACE * t * t / 2) * 1.7 + 25)); e.x = num(m[1], -4, 4); e.y = num(m[2], 0, 9); e.a = num(m[3], 0, 4) | 0; e.v = num(m[4], 0, 120); e.t = num(m[5], this.now() - 1000, this.now() + 50); e.seen = this.now(); }
   handle(id, m) {
     const e = this.k.get(id); if (!e) return; if (m.t === 'p') this.pos(id, m.k);
     else if (m.t === 'fin' && !e.fin && this.time() > 1) { this.pos(id, [m.s, e.x, 0, 4, 0, this.now()]); e.st = m.st && typeof m.st === 'object' ? m.st : null; e.fin = this.now(); e.a = 7; this.emit({ t: 'fx', f: 'cazado', id, s: Math.floor(e.s), k: ['tren', 'bajo', 'alto', 'bloque', 'meta'].includes(m.k) ? m.k : 'bloque' }); }
