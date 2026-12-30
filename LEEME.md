@@ -1,6 +1,6 @@
 # Uvalimpiadas
 
-Pruebas multijugador para Nochevieja: karts, vuelo entre botellas, una carrera navideña, adivinar lugares del mundo, acertar precios, un concurso de preguntas, cuentas contrarreloj, mensajes con faltas y una guerra de pintura por la escuela. La tele abre la sala, los invitados entran con el QR y ponen su mote.
+Pruebas multijugador para Nochevieja: karts, vuelo entre botellas, una carrera navideña, adivinar lugares del mundo, acertar precios, un concurso de preguntas, cuentas contrarreloj y una guerra de pintura por la escuela. La tele abre la sala, los invitados entran con el QR y ponen su mote.
 
 ## Publicar en Cloudflare
 
@@ -41,8 +41,6 @@ En la barra de la tele, **Juego** elige entre alternar o quedarse con uno. Al al
 **Sabelotodo:** diez preguntas de cultura general con cuatro opciones, para gente de 25 a 30 años. Hay una fácil, siete intermedias y dos difíciles, sin decir nunca cuál es cuál. 20 segundos por pregunta, un solo toque, y gana quien más acierte; a igualdad de aciertos, quien los haya acertado más deprisa. Primero sale lo que no se ha visto, como en los precios, y la práctica usa unas pocas preguntas fijas. Están en `src/shared/preguntas.js`: para añadir una, copia una línea.
 
 **Sin calculadora:** 90 segundos de cuentas, cada cual a su ritmo. Todo el mundo recibe las mismas y en el mismo orden: operaciones, series, porcentajes y, una de cada cuatro, algo de la vida real (repartir una cena, una rebaja, los minutos que faltan para las doce). Se escribe el resultado y se corrige solo al rellenar las casillas; si está mal, se vuelve a probar, y «Paso» enseña la solución y cuesta un segundo y medio. Gana quien más acierte; a igualdad, quien llegó antes. La tele solo dice quién acaba de acertar, y al final cuenta las columnas a la vez. Las cuentas se inventan en cada partida (`src/shared/mates.js`).
-
-**Caza la falta:** siete mensajes de móvil con faltas de ortografía, de fácil a difícil, con 22 segundos para cada uno. Se dice cuántas faltas hay y se tocan las palabras mal escritas; no se pueden marcar más que faltas haya. Hay palabras trampa que están bien. Gana quien más cace; a igualdad, quien tarde menos. Después sale la corrección, la regla y las caras de quien ha visto cada falta. Los mensajes están en `src/shared/frases.js`: para añadir uno, copia una línea.
 
 **Guerra de pintura:** tres minutos por las tres plantas de la escuela. Dos joysticks: el izquierdo anda y el derecho mira. Se dispara solo al apuntar a alguien o muy cerca; no hay botones de disparar ni de saltar. Cuatro bolas manchan a un rival, en la cabeza cuentan doble, y se vuelve a los 3 segundos. La vida se recupera tras 6 segundos sin recibir. Con equipos no hay fuego amigo. Se juega en vertical o en horizontal; en el ordenador, WASD, ratón y R.
 

@@ -1,6 +1,5 @@
-// Sin calculadora y Caza la falta: revisa los bancos y las reglas, y juega las dos por red con 20 invitados (antes: npm run probar). Con --banco, solo lo primero
-import { cuentas, MatesCore, TOTAL } from '../src/shared/mates.js'; import { FRASES } from '../src/shared/frases.js';
-import { MSG, BYL, DEMO_L, pickL, startL, LenguaCore } from '../src/shared/lengua.js'; import { BYT } from '../src/shared/trivia.js'; import { BYP } from '../src/shared/price.js'; import { BY } from '../src/shared/geo.js'; import { guest } from './swarm.mjs';
+// Sin calculadora: recalcula las cuentas, revisa las reglas y juega una partida por red con 20 invitados (antes: npm run probar). Con --banco, solo lo primero
+import { cuentas, MatesCore, TOTAL } from '../src/shared/mates.js'; import { guest } from './swarm.mjs';
 const ok = (c, t) => { console.log(c ? 'bien ' : 'FALLA', t); if (!c) process.exitCode = 1; }, sl = ms => new Promise(r => setTimeout(r, ms));
 // ---- Mates: las cuentas escritas se recalculan aparte
 {
@@ -24,16 +23,10 @@ const ok = (c, t) => { console.log(c ? 'bien ' : 'FALLA', t); if (!c) process.ex
   ok(c.order().map(e => e.id).join('') === 'ab' && c.k.get('b').ok === 2 && c.k.get('b').mal === 1, 'a igualdad, gana quien llegó antes'); const s = c.snap(); ok(s.ev.length && !s.g, 'durante la prueba no salen totales');
   const k = new MatesCore({ ids: ['a', 'b'], seed: 3, startAt: 0, now: () => t, keep: JSON.parse(JSON.stringify(c.dump())) }); ok(k.k.get('a').ok === 2 && k.k.get('a').scores.length === 2, 'si se reinicia la sala, se conserva lo contestado');
 }
-// ---- Lengua
-{
-  ok(MSG.every(m => m.N >= 1 && m.N <= 3 && m.regla && m.T.map(t => t.t).join('').length < 125 && [1, 2, 3].includes(m.n)) && Object.keys(BYL).length === MSG.length, `${MSG.length} mensajes con ${MSG.reduce((a, m) => a + m.N, 0)} faltas`); ok(!MSG.some(m => BYT[m.k] || BYP[m.k] || BY[m.k]), 'sus claves no chocan con otros juegos'); ok(!FRASES.some(f => /[[\]{}|]/.test(BYL[MSG.find(m => m.who === f[2] && m.regla === f[4]).k].T.map(t => t.t).join(''))), 'sin marcas sueltas');
-  const used = startL(), all = []; for (let i = 0; i < 5; i++) { const L = pickL(used); if (L.map(k => BYL[k].n).join('') !== '1122233') ok(0, 'niveles'); all.push(...L); } ok(new Set(all).size === 35 && !all.some(k => DEMO_L.some(d => d.k === k)), 'cinco partidas seguidas sin repetir y sin los de la práctica'); ok(!pickL(startL(all.slice(-7))).some(k => all.slice(-7).includes(k)), 'en otra sala tampoco se repiten enseguida');
-  let t = 0; const c = new LenguaCore({ ids: ['a', 'b', 'c'], places: pickL(startL()), startAt: 0, now: () => t, emit() {} }), P = c.P, go = (id, v, o = true) => c.handle(id, { t: 'pin', i: 0, v, ok: o }); t = 3000; go('a', P.malas, false); go('a', P.malas); go('b', Array.from({ length: P.W }, (_, i) => i)); go('c', [-1, 'x', 999]); t = 23000; c.over(t, () => true); ok(c.k.get('a').km[0] === P.N && c.k.get('b').g[0].length === P.N && c.k.get('c').km[0] === 0 && c.order()[0].id === 'a', 'marcarlo todo no sirve y no cuelan datos raros');
-}
 if (process.argv.includes('--banco')) process.exit();
 const B = 'http://localhost:8787', { code, token } = await (await fetch(B + '/api/rooms', { method: 'POST' })).json(); let S, leak = false, mx = 0; const H = new WebSocket(`ws://localhost:8787/api/r/${code}/ws?host=${token}`); H.onmessage = e => { const m = JSON.parse(e.data); if (m.t === 'state') S = m; if (m.t === 's') { mx = Math.max(mx, e.data.length); if (m.ph === 'look' && m.g) leak = true; } }; const cmd = (c, o = {}) => H.send(JSON.stringify({ t: 'cmd', c, ...o })), phase = async (p, s) => { for (let i = 0; i < s * 10; i++) { if (S?.phase === p) return; await sl(100); } throw Error('no llega a ' + p + ', está en ' + S?.phase); };
 await sl(500); const G = []; for (let i = 0; i < 20; i++) { G.push(guest(code, i, undefined, { fast: true })); await sl(30); } await sl(1000);
-for (const game of ['lengua', 'mates']) {
+for (const game of ['mates']) {
   mx = 0; cmd('set', { set: { game } }); cmd('race'); await phase('intro', 5); cmd('skip'); await phase('race', 5); const t0 = Date.now(); await sl(16000); G[4].drop(); await sl(2500); G[4].back(); await phase('results', 280); const R = S.results.rows, N = R.map(r => parseInt(r.n));
   console.log(game, Math.round((Date.now() - t0) / 1000), 's, paquete máximo', mx, 'bytes'); ok(!leak, 'nadie ve totales antes de tiempo'); ok(R.length === 20 && R[0].gain === 100 && R[19].gain === 10 && N.every((v, i) => !i || N[i - 1] >= v), 'ordenados: ' + N.join(' ')); const y = R.find(r => r.id === G[4].id.id); ok(parseInt(y.n) > 0, 'quien se cae y vuelve sigue contando: ' + y.txt); console.log(S.results.awards.map(a => a.title + ': ' + a.why).join(' | ')); cmd('next'); await sl(300);
 }
