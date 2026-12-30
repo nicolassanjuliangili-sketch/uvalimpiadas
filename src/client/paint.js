@@ -1,6 +1,8 @@
 // Guerra de pintura: partida del móvil, práctica y retransmisión en la tele
 import './paint.css';
 import { LIMIT, LIFE, REVIVE, EYE, PaintCore } from '../shared/paint.js';
+import { pendientes, baja, V } from './fotos.js';
+import { real } from './tropa.js';
 import { PaintWorld, Trail, building, roomName, FLOORS, PISO } from './paintworld.js';
 import { PaintBots, box } from './paintphys.js';
 import { colorOf, el, esc, faceURL } from './art.js';
@@ -20,9 +22,26 @@ const buzz = (p) => {
 export const prePaint = () => {
   try {
     building();
+    real('persona');
+    real('brazos');
   } catch (e) {
     console.error(e);
   }
+};
+export { baja as bajaPintura };
+// Espera a que esté todo descargado y va contando lo que lleva
+const preparada = (cb) => {
+  prePaint();
+  const b = building(), L = [...pendientes, real('persona'), real('brazos'), b.A.p, b.O.p, b.L.lista];
+  let n = 0;
+  L.forEach((p) => Promise.resolve(p).catch(() => {}).then(() => cb(++n / L.length)));
+  return Promise.race([Promise.allSettled(L), new Promise((r) => setTimeout(r, 30000))]);
+};
+const TRUCOS = ['Asómate y vuelve a cubrirte: los sacos paran la pintura', 'En la cabeza cuenta doble', 'La flecha de arriba señala al rival más cercano', 'Desde el segundo piso se ve todo el patio', 'La marcadora dispara sola cuando apuntas a alguien', 'La marcadora se recarga sola cuando no tienes a nadie cerca'];
+const portada = (root) => {
+  const e = el(`<div class="prep"><img src="/real/portada.webp?${V}" alt=""><div><small>Col·legi Santa Teresa de Lisieux, Les Corts</small><b>Guerra de pintura</b><p>${TRUCOS[(Math.random() * TRUCOS.length) | 0]}</p><i><s></s></i></div></div>`);
+  root.append(e);
+  return { e, va: (n) => (e.querySelector('s').style.width = n * 100 + '%'), fuera: () => { e.classList.add('va'); setTimeout(() => e.remove(), 600); } };
 };
 
 export class PaintView {
@@ -63,6 +82,10 @@ export class PaintView {
     if (debug) this.debug();
     this.lives();
     this.controls();
+    // Mientras llega lo que falte se ve la portada, como mucho hasta que empieza la partida
+    const pt = portada(this.root);
+    this.tapa = () => { if (!pt.ido) { pt.ido = true; pt.fuera(); } };
+    preparada(pt.va).then(() => setTimeout(this.tapa, 900));
     this.w.r.compile(this.w.scene, this.w.cam);
     this.w.r.setAnimationLoop(() => this.frame());
   }
@@ -266,7 +289,7 @@ export class PaintView {
     const b = this.w.muzzle();
     this.send({ t: 'd', f: m.f.map((v) => Math.round(v * 100) / 100), n: m.n, a: m.k?.id || 0, cab: m.head ? 1 : 0 });
     this.w.ball(b, m.f, m.n, this.col);
-    this.kick = 1;
+    this.w.gun.dispara();
     sfx('paint');
     if (m.k) {
       const x = this.q('.x');
@@ -286,6 +309,7 @@ export class PaintView {
       d = this.q('.out');
     d.hidden = false;
     d.innerHTML = `${p ? `<img src="${faceURL(p, this.w.code)}" style="--c:${colorOf(p)}" alt=""><b>${esc(p.name)}</b><span>te ha puesto perdido</span>` : '<b>¡Al agua!</b>'}<p></p>`;
+    this.w.cine.dano = 1;
     this.splash(p ? colorOf(p) : '#fff', 7);
     this.w.gun.visible = false;
     sfx('hurt');
@@ -337,6 +361,7 @@ export class PaintView {
         else if (n) this.w.splat([x, y, z], n, c);
         if (a === this.me && !this.out) {
           this.splash(c, 2);
+          this.w.cine.dano = Math.max(this.w.cine.dano, 0.45);
           sfx('block');
           buzz(60);
           this.from = { id, t: performance.now() };
@@ -400,6 +425,7 @@ export class PaintView {
       T = t * 1000 - LAG;
     const left = Math.max(0, Math.ceil(-t));
     if (left !== this.count) {
+      if (left <= 2) this.tapa();
       if (left <= 3 && left > 0) {
         this.big(left);
         sfx('beep');
@@ -480,23 +506,14 @@ export class PaintView {
       w.cam.position.set(p.x, this.eye + EYE - dn * 1.15, p.z);
       w.cam.rotation.set(p.b, p.a, dn * 0.5);
     }
-    this.kick = (this.kick || 0) * Math.exp(-dt * 13);
     if (w.gun) {
-      const po = w.cam.aspect < 1;
-      // El balanceo es solo visual. La cámara y el punto de mira no se desplazan.
       const andar = p.on && !this.out ? Math.min(1, Math.hypot(p.vx, p.vz) / 6) : 0;
-      this.paso = (this.paso || 0) + dt * andar * 10;
+      this.paso = (this.paso || 0) + dt * andar * 9.4;
       this.balance = (this.balance || 0) + (andar - (this.balance || 0)) * (1 - Math.exp(-dt * 12));
-      const b = this.balance,
-        t = this.paso,
-        rec = this.rl > 0 ? Math.sin((Math.PI * this.rl) / 1.1) : 0;
-      w.gun.rotation.set(0.065 * this.kick - 0.24 * rec, 0.012 * b * Math.sin(t), -0.32 * rec + 0.018 * b * Math.sin(t));
-      w.gun.scale.setScalar(po ? 0.29 : 0.5);
-      w.gun.position.set(
-        (po ? 0.085 : 0.2) + b * 0.009 * Math.sin(t),
-        (po ? -0.155 : -0.2) - rec * 0.08 + b * 0.006 * Math.sin(t * 2),
-        (po ? -0.36 : -0.45) + this.kick * 0.07,
-      );
+      const dx = wrap(p.a - (this.ga ?? p.a)), dy = p.b - (this.gb ?? p.b);
+      this.ga = p.a;
+      this.gb = p.b;
+      w.gun.mueve({ asp: w.cam.aspect, dt, anda: this.balance, paso: this.paso, dx: dx / Math.max(dt, 0.008) * 0.05, dy: dy / Math.max(dt, 0.008) * 0.05, rec: this.rl > 0 ? 1 - this.rl / 1.1 : 0 });
       if (this.fin) w.gun.visible = false;
     }
     w.render(dt);
@@ -504,7 +521,7 @@ export class PaintView {
     this.hud(t, pn);
     if (this.dbg)
       this.q('.fps').textContent =
-        `${Math.round(1000 / (w.ft || 16))} fps · x${w.pr.toFixed(2)} · ${w.r.info.render.calls} dib · ${Math.round(w.r.info.render.triangles / 1000)}k${this.ping ? ' · ' + Math.round(this.ping()) + ' ms' : ''}`;
+        `${Math.round(1000 / (w.ft || 16))} fps · x${w.pr.toFixed(2)} · ${w.cine.info.calls} dib · ${Math.round(w.cine.info.triangles / 1000)}k${this.ping ? ' · ' + Math.round(this.ping()) + ' ms' : ''}`;
   }
   spectate(dt) {
     const o = this.fo && this.w.k.get(this.fo);
@@ -627,9 +644,16 @@ function follow(w, k, dt, c) {
   w.cam.lookAt(c.x - Math.sin(c.a) * 5, c.y + 1.25, c.z - Math.cos(c.a) * 5);
 }
 
-export function practicePaint(root, me, { n = 5, onExit }) {
+export function practicePaint(root, me, o) {
+  if (new URLSearchParams(location.search).has('visita')) return visita(root, o.onExit);
+  const cur = {}, pt = portada(root);
+  let ya = false;
+  cur.stop = () => { ya = true; pt.e.remove(); };
+  preparada(pt.va).then(() => { if (!ya) { practica(root, me, o, cur); setTimeout(() => pt.e.remove(), 60); } });
+  return cur;
+}
+function practica(root, me, { n = 5, onExit }, cur) {
   const opciones = new URLSearchParams(location.search);
-  if (opciones.has('visita')) return visita(root, onExit);
   const silencio = opciones.has('silencio'), previo = isMuted();
   if (silencio) setMute(true);
   const names = ['Paquita', 'Turbo', 'Curro', 'Lola', 'Chispas', 'Maruja', 'Rayo'],
@@ -640,8 +664,7 @@ export function practicePaint(root, me, { n = 5, onExit }) {
     ids = players.map((p) => p.id),
     startAt = Date.now() + 3600,
     now = () => Date.now(),
-    limit = 120,
-    cur = {};
+    limit = 120;
   let view, bd;
   const all = (m) => {
       view.msg(m);

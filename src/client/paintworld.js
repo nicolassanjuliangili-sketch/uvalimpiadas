@@ -9,17 +9,31 @@ import { EYE } from '../shared/paint.js';
 import { decorar } from './lisieux.js';
 import { vestir } from './luz.js';
 import { cielo } from './ambiente.js';
-import { Objetos, tinte, piezas, persona, tinteTex, modelo } from './objetos.js';
+import { barrio } from './barrio.js';
+import { foto } from './fotos.js';
+import { Cine } from './cine.js';
+import { cubrir } from '../shared/cobertura.js';
+import { Niebla, Polvo, matMancha } from './efectos.js';
+import { Atrezo } from './atrezo.js';
+import { Objetos } from './objetos.js';
+import { Brazos, entornos, soldado } from './tropa.js';
 export { PISO };
 let B = null; // el edificio se monta una vez y sirve para todas las partidas
 export const building = () =>
   (B ||= (() => {
     const W = construir(PLANTAS);
-    const ph = new Phys(W),
+    // La decoración va primero porque los objetos de los pasillos esquivan los murales
+    const dec = new T.Group();
+    decorar({ ...W, raiz: dec });
+    W.carteles = dec.userData.carteles;
+    const O = cubrir(W),
+      ph = new Phys(W),
       L = vestir(W);
-    W.raiz.add(cielo());
-    decorar(W);
+    W.raiz.add(dec);
+    W.raiz.add(cielo(foto('cielo', { rep: false })), barrio());
     const b = { W, ph, L };
+    b.A = new Atrezo(b, O);
+    W.raiz.add(b.A.g);
     b.O = new Objetos(b);
     W.raiz.add(b.O.g);
     return b;
@@ -67,66 +81,35 @@ const sombra = () =>
     g.fillStyle = q;
     g.fillRect(0, 0, 128, 128);
   });
-// Salpicadura: cuerpo irregular, gotas alrededor y un brillo
-const mancha = () =>
+const silueta = () =>
   dibujo((g) => {
-    let s = 5;
-    const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
-    g.fillStyle = '#fff';
-    g.beginPath();
-    for (let i = 0; i <= 44; i++) {
-      const a = (i / 44) * 6.283,
-        q = 27 + Math.sin(a * 5 + 1) * 4 + Math.sin(a * 9) * 5 + Math.sin(a * 3) * 3;
-      g.lineTo(64 + Math.cos(a) * q, 64 + Math.sin(a) * q);
-    }
-    g.fill();
-    for (let i = 0; i < 22; i++) {
-      const a = r() * 6.283,
-        d = 32 + r() * 24,
-        q = 1.2 + r() * 4.2;
-      g.beginPath();
-      g.ellipse(64 + Math.cos(a) * d, 64 + Math.sin(a) * d, q * 1.7, q, a, 0, 7);
-      g.fill();
-    }
-    const h = g.createRadialGradient(64, 70, 14, 64, 64, 36);
-    h.addColorStop(0, 'rgba(0,0,0,0)');
-    h.addColorStop(1, 'rgba(0,0,0,.28)');
-    g.globalCompositeOperation = 'source-atop';
-    g.fillStyle = h;
-    g.fillRect(0, 0, 128, 128);
-    // Borde húmedo y pequeñas gotas que reflejan la luz.
-    g.globalCompositeOperation = 'source-over';
-    for (let j = 0; j < 9; j++) {
-      const a = j * 2.39,
-        d = j === 0 ? 0 : 26 + r() * 12;
-      g.beginPath();
-      g.ellipse(54 + Math.cos(a) * d, 49 + Math.sin(a) * d, j === 0 ? 8 : 2.5, j === 0 ? 3 : 1.2, -0.55, 0, 7);
-      g.fillStyle = 'rgba(255,255,255,.72)';
-      g.fill();
-    }
+    g.filter = 'blur(2px)';
+    g.fillStyle = '#04100c';
+    const o = (x, y, a, b, r = 0) => { g.beginPath(); g.ellipse(x, y, a, b, r, 0, 7); g.fill(); };
+    o(64, 14, 12, 12); o(64, 46, 21, 26); o(40, 44, 9, 22, 0.5); o(88, 40, 9, 22, -0.7); o(54, 92, 10, 36, 0.08); o(76, 92, 10, 36, -0.12);
   });
-
 export class PaintWorld {
   constructor(cv, { code, tv } = {}) {
     this.code = code;
     this.b = building();
     this.ph = this.b.ph;
-    const r = (this.r = new T.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' }));
+    const r = (this.r = new T.WebGLRenderer({ canvas: cv, antialias: false, powerPreference: 'high-performance' }));
     this.tv = tv;
     this.pr = 1;
     r.setPixelRatio(this.pr);
     this.fc = 0;
     this.cv = cv;
-    r.toneMapping = T.NeutralToneMapping;
-    r.toneMappingExposure = 1;
+    r.toneMapping = T.NoToneMapping;
+    this.cine = new Cine(r, tv);
+    this.envs = entornos(r);
     const S = (this.scene = new T.Scene());
     S.background = new T.Color('#b9d2df');
-    S.fog = new T.FogExp2('#e7e2d7', 0.0118);
+    S.fog = new T.FogExp2('#c3cdd3', 0.0032);
     const hemi = new T.HemisphereLight(0xd3e7ff, 0xba947b, 2.15),
       key = new T.DirectionalLight(0xffe6bf, 2.55);
     key.position.set(-0.52, 0.74, 0.43);
     S.add(this.b.W.raiz, hemi, key);
-    this.cam = new T.PerspectiveCamera(75, 1, 0.05, 420);
+    this.cam = new T.PerspectiveCamera(75, 1, 0.05, 900);
     this.cam.rotation.order = 'YXZ';
     S.add(this.cam);
     this.k = new Map();
@@ -146,22 +129,17 @@ export class PaintWorld {
       S.add(m);
       return m;
     };
-    this.spl = im(new T.PlaneGeometry(0.36, 0.36), 520, {
-      map: mancha(),
-      transparent: true,
-      depthWrite: false,
-      polygonOffset: true,
-      polygonOffsetFactor: -3,
-    });
-    this.spl.material.onBeforeCompile = (shader) => {
-      shader.fragmentShader = shader.fragmentShader.replace(
-        '#include <color_fragment>',
-        '#include <color_fragment>\n diffuseColor.rgb += vec3(0.52)*smoothstep(0.62,0.75,diffuseColor.a)*(1.0-smoothstep(0.78,0.91,diffuseColor.a));',
-      );
-    };
+    this.spl = im(new T.PlaneGeometry(1, 1), 420);
+    this.spl.material.dispose();
+    this.spl.material = matMancha();
+    this.spl.geometry.setAttribute('forma', (this.forma = new T.InstancedBufferAttribute(new Float32Array(420), 1)));
+    this.spl.renderOrder = 5;
+    this.niebla = new Niebla();
+    this.polvo = new Polvo(tv ? 0 : 190);
+    S.add(this.niebla.o, this.polvo.o);
     this.si = 0;
     this.balls = im(new T.SphereGeometry(0.055, 7, 5), 70);
-    for (const m of [this.balls, this.spl]) {
+    for (const m of [this.balls]) {
       const previo = m.material.onBeforeCompile;
       m.material.onBeforeCompile = (s) => {
         previo.call(m.material, s);
@@ -176,7 +154,7 @@ export class PaintWorld {
           .replace('#include <common>', '#include <common>\nvarying vec3 vBrillo;')
           .replace('#include <opaque_fragment>', 'outgoingLight += vBrillo;\n#include <opaque_fragment>');
       };
-      m.material.customProgramCacheKey = () => m === this.spl ? 'pintura' : 'bola';
+      m.material.customProgramCacheKey = () => 'bola';
     }
     this.bl = Array(70).fill(null);
     this.bi = 0;
@@ -204,7 +182,7 @@ export class PaintWorld {
     this.w = w;
     this.h = h;
     // Presupuesto en píxeles físicos. Los menús y el visor mantienen resolución nativa.
-    const limite = this.tv ? 2400000 : 2100000;
+    const limite = this.tv ? 2400000 : 1900000;
     this.max = Math.min(devicePixelRatio || 1, this.tv ? 1.5 : 2, Math.sqrt(limite / (w*h)));
     this.min = Math.min(this.max, Math.max(.62, this.max * .58));
     this.pr = this.max;
@@ -222,7 +200,11 @@ export class PaintWorld {
     this.lento = this.ft > 23 ? this.lento + dt : 0;
     this.rapido = this.ft < 18.5 ? this.rapido + dt : 0;
     let pr = this.pr;
-    if (this.lento > .68) pr = Math.max(this.min, pr * .85);
+    if (this.lento > .68) {
+      // Si ni con menos píxeles llega, se quitan el suavizado y parte del resplandor
+      if (pr <= this.min * 1.01) { this.lento = 0; this.fc = 0; return this.cine.ligero(); }
+      pr = Math.max(this.min, pr * .85);
+    }
     if (this.rapido > 4) pr = Math.min(this.max, pr * 1.085);
     if (pr === this.pr) return;
     this.lento = this.rapido = 0;
@@ -231,26 +213,9 @@ export class PaintWorld {
     this.r.setPixelRatio(pr);
   }
   weapon(c) {
-    const g = mergeGeometries(gun(c, 0, 0, 0));
-    this.gun = new T.Mesh(g, this.mat);
-    this.gun.scale.setScalar(0.6);
-    this.cam.add(this.gun);
-    Promise.all([modelo('pistola'), piezas('manos')]).then(([p, q]) => {
-      if (!p || !q || this.dead) return;
-      const col = new T.Color(c),
-        a = tinteTex(new T.MeshPhongMaterial({ specular: 0x696b70, shininess: 37 }), false, col, 0.086),
-        m = tinte(new T.MeshPhongMaterial({ vertexColors: true, specular: 0x3e3531, shininess: 14 }), false, col);
-      a.color = m.color = this.mat.color;
-      this.gun.geometry.dispose();
-      this.gun.geometry = new T.BufferGeometry();
-      p.scene.traverse((x) => {
-        if (x.isMesh) {
-          a.map = x.material.map;
-          this.gun.add(new T.Mesh(x.geometry, a));
-        }
-      });
-      for (const k in q) this.gun.add(new T.Mesh(q[k], m));
-    });
+    this.gun = new Brazos(c, this.envs);
+    this.cam.add(this.gun.g);
+    Object.defineProperty(this.gun, 'visible', { get: () => this.gun.g.visible, set: (v) => (this.gun.g.visible = v) });
   }
   person(p) {
     const mat = this.mat.clone(),
@@ -309,22 +274,26 @@ export class PaintWorld {
       .then(draw)
       .catch(() => {});
     const h = new T.Sprite(new T.SpriteMaterial({ map: t, alphaTest: 0.4 }));
-    h.scale.set(0.78, 0.78, 1);
-    h.position.y = 1.81;
+    h.scale.set(0.6, 0.6, 1);
+    h.position.y = 2.12;
     g.add(h);
     const so = new T.Mesh(new T.PlaneGeometry(1.15, 1.15), this.bajo);
     so.rotation.x = -Math.PI / 2;
     so.position.y = 0.02;
     g.add(so);
+    const larga = new T.Mesh(new T.PlaneGeometry(0.75, 1.72).translate(0, 0.8, 0).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ map: (this.siluetaT ||= silueta()), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -5 }));
+    larga.rotation.y = Math.atan2(-0.5198, 0.4298);
+    larga.position.y = 0.025;
+    larga.renderOrder = 4;
+    g.add(larga);
     this.scene.add(g);
-    const k = { mat, g, body, L, h, c, id: p.id, ph: 0, x: 0, y: -50, z: 0, a: 0, fall: 0, on: false };
+    const k = { larga, mat, g, body, L, h, c, id: p.id, ph: 0, x: 0, y: -50, z: 0, a: 0, fall: 0, on: false };
     g.visible = false;
     this.k.set(p.id, k);
-    persona(new T.Color(c)).then((q) => {
+    soldado(new T.Color(c).offsetHSL(0, 0.12, -0.07), this.envs.fuera).then((q) => {
       if (!q || this.dead) return;
       q.ms.forEach((m) => (m.color = k.mat.color));
       q.g.rotation.y = Math.PI;
-      q.g.scale.setScalar(1.06);
       body.clear();
       body.add(q.g);
       k.r = q;
@@ -347,6 +316,7 @@ export class PaintWorld {
     k.z = q.z;
     k.a = q.a;
     this.b.L.en(q.x, q.y + 1, q.z, k.mat.color);
+    this.sombra(k, q);
     k.g.position.set(q.x, q.y, q.z);
     k.body.rotation.y = q.a;
     k.on = q.v > 0;
@@ -360,35 +330,48 @@ export class PaintWorld {
     });
     if (k.r) this.anda(k, q, v, dt);
     else k.body.position.y = Math.abs(Math.cos(k.ph)) * Math.min(0.045, v < 14 ? v * 0.012 : 0);
-    k.fall = q.v ? 0 : Math.min(1, k.fall + dt * 4);
+    k.fall = q.v ? 0 : Math.min(1, k.fall + dt * (k.r ? 1.4 : 4));
     k.g.rotation.x = 0;
-    k.body.rotation.x = -1.5 * k.fall;
-    k.h.position.y = 1.81 - 1.4 * k.fall;
+    k.body.rotation.x = k.r ? 0 : -1.5 * k.fall;
+    k.h.position.y = 2.12 - 1.3 * k.fall;
     k.gone = q.v ? 0 : (k.gone || 0) + dt;
-    k.g.visible = !k.hide && k.gone < 1.6 && (!q.safe || ((performance.now() / 110) | 0) % 2 === 0);
+    k.g.visible = !k.hide && k.gone < 2.3 && (!q.safe || ((performance.now() / 110) | 0) % 2 === 0);
   }
-  // Mezcla quieto, andar y correr según la velocidad; hacia atrás, al revés
+  // Al sol, la sombra se alarga hacia el lado contrario; dentro es solo una mancha bajo los pies
+  sombra(k, q) {
+    const c = k.mat.color, sol = this.fuera(q.x, q.z) ? Math.min(1, Math.max(0, (c.g - 0.75) / 0.5)) : 0;
+    k.sol = (k.sol || 0) + (sol - (k.sol || 0)) * 0.2;
+    k.larga.visible = k.sol > 0.05 && !!q.v;
+    k.larga.material.opacity = 0.62 * k.sol;
+  }
+  // Mezcla de pasos según hacia dónde se mueve respecto a donde apunta. Al caer, una de dos caídas
   anda(k, q, v, dt) {
-    const u = v < 14 && q.v ? v : 0,
-      e = 1 - Math.exp(-dt * 10);
-    k.vv = (k.vv || 0) + (u - (k.vv || 0)) * e;
-    const s = k.vv,
-      c = Math.min(1, Math.max(0, (s - 1.8) / 1.6)),
-      m = Math.min(1, s / 0.8),
-      { andar, correr, quieto } = k.r.a,
-      dx = q.x - (k.qx ?? q.x),
-      dz = q.z - (k.qz ?? q.z),
-      at = dx * Math.sin(q.a) + dz * Math.cos(q.a);
+    const A = k.r.a, u = v < 14 && q.v ? v : 0, e = 1 - Math.exp(-dt * 10);
+    k.pendiente = Math.min(0.12, (k.pendiente || 0) + dt);
+    if (!q.v) {
+      if (!k.cae) {
+        k.cae = A[Math.random() < 0.6 ? 'cae1' : 'cae2'];
+        k.cae.reset().setEffectiveTimeScale(k.cae === A.cae1 ? 1.9 : 1.5).setEffectiveWeight(1).play();
+        for (const n of ['quieto', 'andar', 'correr', 'atras', 'lado']) A[n].setEffectiveWeight(0);
+      }
+      return;
+    }
+    if (k.cae) { k.cae.stop(); k.cae = null; }
+    const dx = q.x - (k.qx ?? q.x), dz = q.z - (k.qz ?? q.z), d = Math.hypot(dx, dz) || 1, al = -(dx * Math.sin(q.a) + dz * Math.cos(q.a)) / d, la = (dx * Math.cos(q.a) - dz * Math.sin(q.a)) / d;
     k.qx = q.x;
     k.qz = q.z;
-    if (Math.hypot(dx, dz) > 0.004) k.dir = at > Math.hypot(dx, dz) * 0.5 ? -1 : 1;
-    quieto.setEffectiveWeight(1 - m);
-    andar.setEffectiveWeight(m * (1 - c));
-    correr.setEffectiveWeight(m * c);
-    andar.setEffectiveTimeScale((k.dir || 1) * Math.max(0.6, s / 1.5));
-    correr.setEffectiveTimeScale((k.dir || 1) * Math.max(0.7, s / 4.2));
-    // Se acumula el tiempo entre poses sin saltar pasos de la simulación.
-    k.pendiente = Math.min(.12, (k.pendiente || 0) + dt);
+    k.vv = (k.vv || 0) + (u - (k.vv || 0)) * e;
+    if (d > 0.004) { k.al = (k.al ?? 1) + (al - (k.al ?? 1)) * e; k.la = (k.la || 0) + (la - (k.la || 0)) * e; }
+    const s = k.vv, m = Math.min(1, s / 0.7), c = Math.min(1, Math.max(0, (s - 1.6) / 1.4)), f = Math.max(0, k.al ?? 1), b = Math.max(0, -(k.al ?? 1)), l = Math.abs(k.la || 0), t = Math.max(0.05, f + b + l);
+    A.quieto.setEffectiveWeight(1 - (m * Math.min(t, f + b + l)) / t);
+    A.andar.setEffectiveWeight((m * (1 - c) * f) / t);
+    A.correr.setEffectiveWeight((m * c * f) / t);
+    A.atras.setEffectiveWeight((m * b) / t);
+    A.lado.setEffectiveWeight((m * l) / t);
+    A.andar.setEffectiveTimeScale(Math.max(0.6, s / 1.3));
+    A.correr.setEffectiveTimeScale(Math.max(0.7, s / 4.6));
+    A.atras.setEffectiveTimeScale(Math.min(2.6, Math.max(0.6, s / 1.5)));
+    A.lado.setEffectiveTimeScale((k.la > 0 ? -1 : 1) * Math.min(2.6, Math.max(0.6, s / 1.6)));
   }
   ball(o, f, n, c) {
     const l = Math.hypot(f[0] - o[0], f[1] - o[1], f[2] - o[2]);
@@ -407,24 +390,30 @@ export class PaintWorld {
       e = this.b.L.en(f[0] + N.x * 0.3, f[1] + N.y * 0.3, f[2] + N.z * 0.3, new T.Color());
     this.C.set(c).multiply(e.multiplyScalar(1.05));
     const col = this.C.clone();
-    for (let i = 0; i < 4; i++) {
-      const k = i ? 0.35 + Math.random() * 0.4 : 1.15,
-        r = i ? 0.13 + Math.random() * 0.16 : 0,
+    this.niebla.pon(f, N, col, 0.75, 3);
+    const pared = Math.abs(N.y) < 0.5;
+    for (let i = 0; i < 3; i++) {
+      const k = i ? 0.22 + Math.random() * 0.26 : 0.72 + Math.random() * 0.24,
+        r = i ? 0.16 + Math.random() * 0.24 : 0,
         a = Math.random() * 6.3,
-        P = new T.Vector3(Math.cos(a) * r, Math.sin(a) * r, 0.012 + i * 0.001).applyQuaternion(q0);
-      q.setFromAxisAngle(UP, Math.random() * 6.3).premultiply(q0);
+        chorro = pared && !i && Math.random() < 0.65,
+        P = new T.Vector3(Math.cos(a) * r, Math.sin(a) * r, 0.01 + i * 0.002 + (this.si % 5) * 0.0008).applyQuaternion(q0);
+      q.setFromAxisAngle(UP, chorro ? (Math.random() - 0.5) * 0.2 : Math.random() * 6.3).premultiply(q0);
       P.x += f[0];
       P.y += f[1];
       P.z += f[2];
+      this.forma.setX(this.si, chorro ? 3 : (Math.random() * 3) | 0);
       this.spl.setMatrixAt(this.si, this.M.compose(P, q, new T.Vector3(k, k, k)));
       this.spl.setColorAt(this.si, col);
       this.spl.count = Math.max(this.spl.count, this.si + 1);
-      this.si = (this.si + 1) % 520;
+      this.si = (this.si + 1) % 420;
     }
+    this.forma.needsUpdate = true;
     this.spl.instanceMatrix.needsUpdate = true;
     this.spl.instanceColor.needsUpdate = true;
   }
   burst(f, c, n) {
+    if (n > 5) this.niebla.pon(f, new T.Vector3(0, 0.4, 0), new T.Color(c).multiply(this.b.L.en(f[0], f[1], f[2], this.C).clone()), n > 12 ? 1.5 : 0.8, n > 12 ? 7 : 3);
     if (!this.dots.count) this.di = 0;
     for (let i = 0; i < n; i++) {
       this.dl[this.di] = { p: [...f], v: [(Math.random() - 0.5) * 4, Math.random() * 3.4, (Math.random() - 0.5) * 4], t: 0 };
@@ -435,11 +424,14 @@ export class PaintWorld {
     this.dots.instanceColor.needsUpdate = true;
   }
   muzzle() {
-    const p = this.cam.aspect < 1 ? 0.085 : 0.2,
-      v = new T.Vector3(p, p < 0.1 ? -0.14 : -0.17, -0.6);
+    const v = new T.Vector3(...this.gun.boca(this.cam.aspect));
     this.cam.updateMatrixWorld();
     v.applyMatrix4(this.cam.matrixWorld);
     return [v.x, v.y, v.z];
+  }
+  // Patio y rampa a cielo abierto
+  fuera(x, z) {
+    return x > 0.2 && x < 36.6 && z < -11.4 && z > -56;
   }
   render(dt) {
     let z = false;
@@ -491,6 +483,9 @@ export class PaintWorld {
     if (z) this.dots.instanceMatrix.needsUpdate = true;
     this.size();
     this.expo(dt);
+    const px = (this.h * this.pr) / (2 * Math.tan(this.cam.fov / 114.6));
+    this.niebla.paso(dt, px);
+    this.polvo.paso(dt, this.cam.position, this.motas, px);
     this.cam.updateMatrixWorld();
     this.frustum.setFromProjectionMatrix(this.proyeccion.multiplyMatrices(this.cam.projectionMatrix, this.cam.matrixWorldInverse));
     for (const k of this.k.values()) {
@@ -508,8 +503,9 @@ export class PaintWorld {
         k.pendiente = 0;
       }
     }
+    this.b.A.ver(this.cam, this.frustum, this.b.L.en, this.b.L.sondas.v || 0);
     this.b.O.ver(this.cam, this.b.L.en, this.b.L.sondas.v || 0);
-    this.r.render(this.scene, this.cam);
+    this.cine.render(this.scene, this.cam, this.ex, dt);
     for (const k of this.k.values()) if (k.fuera) { k.g.visible = true; k.fuera = false; }
   }
   // El ojo se adapta al pasar del patio al pasillo
@@ -517,9 +513,10 @@ export class PaintWorld {
     const p = this.cam.position,
       c = this.b.L.en(p.x, p.y, p.z, this.C),
       l = Math.max(0.12, c.r * 0.3 + c.g * 0.5 + c.b * 0.2),
-      e = Math.max(0.9, Math.min(1.9, 0.98 / Math.pow(l, 0.55)));
+      e = Math.max(0.86, Math.min(2.1, 0.98 / Math.pow(l, 0.55)));
+    this.gun?.luz(c, this.fuera(p.x, p.z));
+    (this.motas ||= new T.Color()).copy(c);
     this.ex = this.ex ? this.ex + (e - this.ex) * (1 - Math.exp(-dt * 2.5)) : e;
-    this.r.toneMappingExposure = this.ex;
     this.mat.color
       .copy(c)
       .multiplyScalar(1 / Math.max(0.6, l))
@@ -537,6 +534,9 @@ export class PaintWorld {
         m.dispose?.();
       }
     });
+    this.cine.dispose();
+    this.envs.dentro.dispose();
+    this.envs.fuera.dispose();
     this.r.dispose();
     this.r.forceContextLoss?.();
   }

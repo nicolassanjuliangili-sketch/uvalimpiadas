@@ -3,6 +3,7 @@ import * as T from 'three';
 import { LUZ } from '../shared/luz.js';
 import { contactos, superficie, cristal } from './ambiente.js';
 import { PISO } from './mundo.js';
+import { foto, copia } from './fotos.js';
 const cv = (w, h, f) => {
   const c = document.createElement('canvas');
   c.width = w;
@@ -31,186 +32,19 @@ const grain = (g, w, h, n, a) => {
     g.fillRect(rnd() * w, rnd() * h, r, r);
   }
 };
-const tiles = (b) =>
-  cv(512, 512, (g) => {
-    g.fillStyle = mix(b, 0.17);
-    g.fillRect(0, 0, 512, 512);
-    for (let i = 0; i < 16; i++)
-      for (let j = 0; j < 16; j++) {
-        const x = i * 32 + 2,
-          y = j * 32 + 2,
-          k = (rnd() - 0.5) * 0.1,
-          q = g.createLinearGradient(x, y, x + 28, y + 28);
-        q.addColorStop(0, mix(b, k + 0.07));
-        q.addColorStop(0.5, mix(b, k));
-        q.addColorStop(1, mix(b, k - 0.05));
-        g.fillStyle = q;
-        g.beginPath();
-        g.roundRect(x, y, 28, 28, 4);
-        g.fill();
-        g.fillStyle = 'rgba(255,255,255,.2)';
-        g.fillRect(x + 3, y + 1.5, 22, 1.5);
-        g.fillStyle = 'rgba(0,0,0,.16)';
-        g.fillRect(x + 3, y + 26, 23, 1.5);
-      }
-  });
-const terrazo = () =>
-  cv(1024, 1024, (g) => {
-    g.fillStyle = '#79574b';
-    g.fillRect(0, 0, 1024, 1024);
-    const L = ['#99655a', '#633831', '#b08a7b', '#6f4239', '#8d5a4e', '#cdb09f', '#54302a'];
-    for (let i = 0; i < 9000; i++) {
-      const x = rnd() * 1024,
-        y = rnd() * 1024,
-        r = 1.2 + rnd() ** 3 * 9;
-      g.fillStyle = L[(rnd() * (r > 6 ? 5 : 7)) | 0];
-      g.beginPath();
-      for (let k = 0; k < 5; k++) {
-        const a = k * 1.256 + rnd() * 0.8,
-          q = r * (0.6 + rnd() * 0.5);
-        g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q);
-      }
-      g.fill();
-    }
-    g.strokeStyle = 'rgba(38,16,14,.55)';
-    g.lineWidth = 2;
-    for (let i = 0; i < 5; i++) {
-      g.beginPath();
-      g.moveTo(i * 205, 0);
-      g.lineTo(i * 205, 1024);
-      g.moveTo(0, i * 205);
-      g.lineTo(1024, i * 205);
-      g.stroke();
-    }
-  });
-const madera = (b) =>
-  cv(256, 256, (g) => {
-    g.fillStyle = b;
-    g.fillRect(0, 0, 256, 256);
-    for (let i = 0; i < 90; i++) {
-      const y = rnd() * 256,
-        a = rnd() * 5;
-      g.strokeStyle = rnd() > 0.4 ? 'rgba(70,35,8,.13)' : 'rgba(255,235,190,.12)';
-      g.lineWidth = 0.6 + rnd() * 2;
-      g.beginPath();
-      g.moveTo(0, y);
-      g.bezierCurveTo(85, y + a, 170, y - a, 256, y);
-      g.stroke();
-    }
-  });
-const liso = () =>
-  cv(256, 256, (g) => {
-    g.fillStyle = '#f4f4f4';
-    g.fillRect(0, 0, 256, 256);
-    grain(g, 256, 256, 2600, 0.028);
-    for (let i = 0; i < 14; i++) {
-      const x = rnd() * 256,
-        y = rnd() * 256,
-        r = 30 + rnd() * 60,
-        q = g.createRadialGradient(x, y, 0, x, y, r);
-      q.addColorStop(0, `rgba(0,0,0,${rnd() * 0.03})`);
-      q.addColorStop(1, 'rgba(0,0,0,0)');
-      g.fillStyle = q;
-      g.fillRect(0, 0, 256, 256);
-    }
-  });
-const aula = () =>
-  cv(256, 1024, (g) => {
-    g.fillStyle = '#f1eee6';
-    g.fillRect(0, 0, 256, 1024);
-    grain(g, 256, 1024, 4500, 0.02);
-    const y = 1024 - 352;
-    g.save();
-    g.beginPath();
-    g.rect(0, y, 256, 352);
-    g.clip();
-    g.fillStyle = '#e0c89c';
-    g.fillRect(0, y, 256, 352);
-    for (let i = 0; i < 130; i++) {
-      const x = rnd() * 256;
-      g.strokeStyle = rnd() > 0.4 ? 'rgba(120,72,20,.09)' : 'rgba(255,240,205,.13)';
-      g.lineWidth = 0.6 + rnd() * 2;
-      g.beginPath();
-      g.moveTo(x, y);
-      g.lineTo(x + (rnd() - 0.5) * 6, 1024);
-      g.stroke();
-    }
-    g.restore();
-    g.fillStyle = 'rgba(80,48,14,.4)';
-    g.fillRect(0, y + 8, 2, 330);
-    g.fillStyle = '#b98f52';
-    g.fillRect(0, y - 8, 256, 12);
-    g.fillStyle = 'rgba(60,34,8,.35)';
-    g.fillRect(0, y + 4, 256, 3);
-    g.fillStyle = '#4e2a26';
-    g.fillRect(0, 994, 256, 30);
-    g.fillStyle = 'rgba(255,255,255,.12)';
-    g.fillRect(0, 994, 256, 2);
-  });
-const paves = () =>
-  cv(512, 512, (g) => {
-    g.fillStyle = '#e6e9e3';
-    g.fillRect(0, 0, 512, 512);
-    for (let i = 0; i < 4; i++)
-      for (let j = 0; j < 4; j++) {
-        const x = i * 128 + 6,
-          y = j * 128 + 6,
-          q = g.createRadialGradient(x + 40, y + 34, 6, x + 58, y + 58, 86);
-        q.addColorStop(0, '#f3fbf8');
-        q.addColorStop(0.45, mix('#bcd3cf', (rnd() - 0.5) * 0.06));
-        q.addColorStop(1, '#86a19d');
-        g.fillStyle = q;
-        g.beginPath();
-        g.roundRect(x, y, 116, 116, 10);
-        g.fill();
-        for (let k = 0; k < 9; k++) {
-          g.fillStyle = k & 1 ? 'rgba(255,255,255,.2)' : 'rgba(40,80,76,.09)';
-          g.fillRect(x + 8 + k * 11.5, y + 6, 7, 104);
-        }
-        g.strokeStyle = 'rgba(255,255,255,.5)';
-        g.lineWidth = 2;
-        g.strokeRect(x + 7, y + 7, 102, 102);
-      }
-  });
-const pista = () =>
-  cv(512, 512, (g) => {
-    g.fillStyle = '#b45d43';
-    g.fillRect(0, 0, 512, 512);
-    grain(g, 512, 512, 16000, 0.05);
-    for (let i = 0; i < 16; i++) {
-      const x = rnd() * 512,
-        y = rnd() * 512,
-        r = 40 + rnd() * 90,
-        q = g.createRadialGradient(x, y, 0, x, y, r);
-      q.addColorStop(0, `rgba(${rnd() > 0.5 ? '255,220,200' : '30,5,5'},.05)`);
-      q.addColorStop(1, 'rgba(0,0,0,0)');
-      g.fillStyle = q;
-      g.fillRect(0, 0, 512, 512);
-    }
-  });
-// [color, textura, brillo, relieve del brillo]
-const MADERA = { madera: '#c79a5b', maderaOsc: '#5a3422' },
-  GLOSS = {
-    mosaico: [0.1, 0.028],
-    mosaicoAzul: [0.1, 0.028],
-    terrazo: [0.094, 0.016],
-    pista: [0.033, 0.095],
-    extra: [0.033, 0.095],
-    paves: [0.16, 0.045],
-    pavesT: [0.12, 0.045],
-    metal: [0.12, 0.04],
-    blancoMet: [0.07, 0.02],
-    limaSuelo: [0.09, 0.008],
-    pizarra: [0.03, 0.02],
-    espejo: [0.6, 0],
-    verdeOsc: [0.03, 0.02],
-    madera: [0.03, 0.02],
-    pantalla: [0.05, 0.01],
-    negro: [0.06, 0.02],
-  };
+// Foto de cada material: [nombre, repeticiones, fuerza del relieve]. Las que no están usan el enlucido liso con su color
+const FOTO = {
+    mosaico: ['mosaico', 1, 0.9], mosaicoAzul: ['mosaicoAzul', 1, 0.9], terrazo: ['terrazo', 1, 0.5], aula: ['aula', 1, 0.9], paves: ['paves', 1, 0.8],
+    pista: ['pista', 1.4, 0.9], piedra: ['piedra', 1.5, 0.8], acera: ['acera', 0.8, 1], hormigon: ['hormigon', 0.42, 1], barro: ['ladrillo', 0.5, 1.1], techo: ['techo', 0.83, 0.8],
+    madera: ['madera', 0.9, 0.7], maderaOsc: ['maderaOsc', 0.9, 0.7], verdeOsc: ['puerta', 0.7, 0.9], turquesa: ['puerta', 0.7, 0.9], metal: ['puerta', 1, 0.5], granate: ['puerta', 0.7, 0.8], panel: ['panel', 0.5, 1.2], blancoMet: ['puerta', 0.5, 0.3],
+  },
+  PROPIO = ['mosaico', 'mosaicoAzul', 'terrazo', 'aula', 'paves', 'pista', 'piedra', 'acera', 'madera', 'barro', 'hormigon'],
+  // Reflejo mirando de frente y fuerza
+  BRILLO = { mosaico: [0.055, 1.25], mosaicoAzul: [0.055, 1.25], terrazo: [0.05, 1.15], paves: [0.09, 1.2], pavesT: [0.09, 1.2], metal: [0.5, 1], blancoMet: [0.28, 1], espejo: [0.85, 1], pantalla: [0.06, 1], pista: [0.03, 1], extra: [0.03, 1] };
 export const luzReady = { p: null };
 export function vestir(W) {
-  const mapas = { lamps: { value: null }, box: { value: new T.Vector4(LUZ.x0, LUZ.z0, LUZ.nx, LUZ.nz) }, contactos: { value: contactos(W) } };
+  const mapas = { lamps: { value: null }, box: { value: new T.Vector4(LUZ.x0, LUZ.z0, LUZ.nx, LUZ.nz) }, contactos: { value: contactos(W) }, cielo: foto('cielo', { rep: false }) };
+  mapas.cielo.wrapS = T.RepeatWrapping;
   const ok = LUZ.caras === W.caras.length && LUZ.w === W.LW && LUZ.h === W.LH;
   if (!ok) console.warn('La luz no es de este plano: ejecuta node tools/luz.mjs');
   const flat = tex(
@@ -221,20 +55,11 @@ export function vestir(W) {
     false,
   );
   flat.channel = 1;
+  const plano = new T.DataTexture(new Uint8Array([128, 128, 165, 255]), 1, 1);
+  plano.needsUpdate = true;
   const mats = [],
     K = LUZ.max * Math.PI,
-    L0 = liso(),
-    base = tex(L0),
-    wood = {};
-  const maps = {
-      mosaico: () => tex(tiles('#85a888')),
-      mosaicoAzul: () => tex(tiles('#79a59e')),
-      terrazo: () => tex(terrazo()),
-      aula: () => tex(aula()),
-      paves: () => tex(paves()),
-      pista: () => tex(pista()),
-    },
-    made = {};
+    veces = {};
   const make = (k, o) => {
     const p = {
       lightMap: flat,
@@ -248,19 +73,17 @@ export function vestir(W) {
     };
     let m;
     if (k === 'luz') return new T.MeshBasicMaterial({ color: new T.Color(3.4, 3.3, 3.1) });
-    if (k === 'ventana' || k === 'vidrio') return cristal(k === 'ventana');
-    const t = k === 'pavesT' ? 'paves' : k;
-    if (maps[t]) m = new T.MeshBasicMaterial({ ...p, map: (made[t] ||= maps[t]()) });
-    else if (MADERA[k]) m = new T.MeshBasicMaterial({ ...p, map: (wood[k] ||= tex(madera(MADERA[k]))) });
-    else m = new T.MeshBasicMaterial({ ...p, map: o.map || base, color: o.map ? '#fff' : o.color });
-    if (k === 'pavesT') {
-      m.opacity = 0.76;
-    }
-    if (k.startsWith('paves')) {
-      m.color.setScalar(1.15);
-    }
+    if (k === 'ventana' || k === 'vidrio') return cristal(k === 'ventana', mapas);
+    const t = k === 'pavesT' ? 'paves' : k,
+      [f, rep, fuerza] = FOTO[t] || ['liso', 0.5, 0.8],
+      // Cada escala necesita su copia de la textura, pero la imagen es la misma
+      saca = (q) => (rep === 1 ? foto(q) : (veces[q + rep] ||= copia(q, rep)));
+    const cartel = !!o.map && !FOTO[t];
+    m = new T.MeshBasicMaterial({ ...p, map: cartel ? o.map : saca(f + '_d'), color: cartel || PROPIO.includes(t) ? '#fff' : o.color });
+    if (k === 'verdeOsc') m.color.set('#2f6b4f');
+    if (k === 'pavesT') m.opacity = 0.8;
     mats.push(m);
-    return superficie(m, k, GLOSS[k], mapas);
+    return superficie(m, k, new T.Vector2(...(BRILLO[k] || [0.04, 1])), mapas, { t: cartel ? plano : saca(f + '_n'), k: fuerza });
   };
   // el tamaño de las texturas nuevas es el mismo en metros que el de las antiguas
   W.raiz.traverse((m) => {
@@ -269,15 +92,7 @@ export function vestir(W) {
     if (m.name) m.material = make(m.name, m.material);
     else if (m.userData.cara !== undefined) m.material = make(W.caras[m.userData.cara].n[1] === 1 ? 'extra' : 'cartel', m.material);
     else {
-      const t = tex(
-        cv(256, 256, (g) => {
-          g.fillStyle = '#74767a';
-          g.fillRect(0, 0, 256, 256);
-          grain(g, 256, 256, 7000, 0.05);
-        }),
-      );
-      t.repeat.set(90, 90);
-      m.material = new T.MeshBasicMaterial({ map: t });
+      m.material = new T.MeshBasicMaterial({ map: copia('asfalto_d', 60), color: '#b9b4aa' });
     }
     // La pintura verde va debajo de las líneas originales, sobre su misma luz.
     if (m.userData.cara !== undefined && W.caras[m.userData.cara].n[1] === 1) {
@@ -285,7 +100,7 @@ export function vestir(W) {
         q = c.getContext('2d');
       q.save();
       q.globalCompositeOperation = 'destination-over';
-      q.fillStyle = '#347a71';
+      q.fillStyle = 'rgba(38,92,70,.55)';
       q.fillRect(50, 85, c.width - 100, c.height * 0.34);
       q.fillRect(50, c.height * 0.58, c.width - 100, c.height * 0.34);
       q.restore();

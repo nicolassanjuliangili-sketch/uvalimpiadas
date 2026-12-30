@@ -1,13 +1,13 @@
 import './base.css'; import './host.css'; import './geo.css'; import './price.css';
 import qrcode from 'qrcode-generator';
-import { Net, store } from './net.js'; import { drawMap, preload, takeReady, dropReady } from './race.js'; import { Ghosts } from './scene.js'; import { FlyTV, flyIntro } from './fly.js'; import { GeoTV, geoIntro, preGeo } from './geo.js'; import { PriceTV, priceIntro, prePrice } from './price.js'; import { PaintTV, paintIntro } from './paint.js'; import { RunTV, runIntro } from './run.js'; import { TriviaTV, triviaIntro } from './trivia.js'; import { MatesTV, matesIntro } from './mates.js';
+import { Net, store } from './net.js'; import { drawMap, preload, takeReady, dropReady } from './race.js'; import { Ghosts } from './scene.js'; import { FlyTV, flyIntro } from './fly.js'; import { GeoTV, geoIntro, preGeo } from './geo.js'; import { PriceTV, priceIntro, prePrice } from './price.js'; import { PaintTV, paintIntro, bajaPintura, prePaint } from './paint.js'; import { RunTV, runIntro } from './run.js'; import { TriviaTV, triviaIntro } from './trivia.js'; import { MatesTV, matesIntro } from './mates.js';
 import { CIRCUITS, buildTrack, at, mod, EDGE } from '../shared/track.js'; import { BotDriver, RaceCore } from '../shared/core.js'; import { ITEMS } from '../shared/items.js';
 import { BUNCH, TEAMS, charSVG, uri, faceURL, colorOf, itemSVG, el, esc, fmt } from './art.js'; import { audioOn, sfx, song, setMute, isMuted } from './audio.js';
 
 if (matchMedia('(pointer:coarse)').matches && Math.min(innerWidth, innerHeight) < 600 && !location.hash) location.replace('/j');
 const $ = s => document.querySelector(s), app = $('#app'); let net, S = null, room = store.get('room'), race = null, tv = null, screen = '', known = new Set(), midT = null;
 addEventListener('error', e => { const t = e.target; if (t?.dataset?.av != null && !t.dataset.f) { t.dataset.f = 1; t.src = uri(charSVG(+t.dataset.av)); } }, true);
-document.fonts?.load('800 20px "Figtree Variable"'); document.fonts?.load('20px "Bowlby One"');
+setTimeout(bajaPintura, 4000); document.fonts?.load('800 20px "Figtree Variable"'); document.fonts?.load('20px "Bowlby One"');
 const P = id => S.players.find(p => p.id === id) || { id, name: '—', n: 0, av: 0, team: -1 };
 const face = (p, st = '') => `<img class="face" style="--c:${colorOf(p)};${st}" src="${faceURL(p, S.code)}" alt="" data-av="${p.av}">`;
 const cmd = (c, o = {}) => net?.send({ t: 'cmd', c, ...o });

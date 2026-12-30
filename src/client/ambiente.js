@@ -56,7 +56,7 @@ export function contactos(W) {
   };
   for (const [x, y, z, X, Y, Z] of W.cajas) {
     const f = Math.round(y / PISO);
-    if (Math.abs(y - f * PISO) > 0.04 || Y - y < 0.22 || Math.min(X - x, Z - z) > 2.2) continue;
+    if (Math.abs(y - f * PISO) > 0.04 || Y - y < 0.22 || Math.min(X - x, Z - z) > 2.6) continue;
     const pared = Y - y > 1.65;
     for (const r of [0.055, 0.15, 0.29])
       sello(f, (x + X) / 2, (z + Z) / 2, X - x + 2 * r, Z - z + 2 * r, pared ? 0.19 : 0.064);
@@ -92,83 +92,108 @@ function mundo(s) {
       vN = mat3(modelMatrix) * normal;`);
 }
 
-// La intensidad del mapa de luz separa el cielo en sombra de la luz directa.
+// Color, relieve y aspereza salen de fotos (fotos.js); la luz, del mapa calculado con tools/luz.mjs.
+// El mapa de luz no guarda dirección: fuera se usa la del sol y dentro la de los fluorescentes del techo.
 // Las lámparas se reflejan en su posición de la planta, sin renderizar una segunda cámara.
-export function superficie(m, k, brillo, mapas) {
+const CIELO = `
+  uniform sampler2D uCielo;
+  vec3 cieloEn(vec3 d, float lod){
+    float u = atan(d.x,-d.z)*.15915494 + ${(((214.19 + 129.6) / 360) % 1).toFixed(5)};
+    float v = 1. - acos(clamp(d.y,-.09,1.))/1.68163;
+    vec3 c = textureLod(uCielo, vec2(u,v), lod).rgb * 1.95;
+    return c/(1.-.35*min(c,vec3(2.6)));
+  }`;
+export function superficie(m, k, brillo, mapas, relieve) {
   const suelo = ['terrazo', 'pista', 'limaSuelo', 'acera', 'extra'].includes(k);
   const pared = ['aula','blanco','piedra','hormigon','mosaico','mosaicoAzul','paves','pavesT','barro'].includes(k);
-  const baldosa = k.startsWith('mosaico') || k.startsWith('paves');
   const pista = k === 'pista' || k === 'extra';
-  const reflejo = !!brillo;
-  if (!suelo && !pared && !reflejo && k !== 'techo') return m;
-  m.customProgramCacheKey = () => 'lisieux-' + [suelo, pared, baldosa, k.startsWith('paves'), pista, reflejo].map(Number).join('');
+  const metal = k === 'metal' || k === 'blancoMet';
+  const espejo = k === 'espejo' || k === 'pantalla';
+  m.customProgramCacheKey = () => 'real-' + [suelo, pared, pista, metal, espejo, k === 'techo', k === 'pavesT', m.transparent].map(Number).join('');
   m.onBeforeCompile = (s) => {
     mundo(s);
     Object.assign(s.uniforms, {
-      uLamps: mapas.lamps, uBox: mapas.box, uContactos: mapas.contactos,
-      uG: { value: new T.Vector2(...(brillo || [0, 0])) },
+      uLamps: mapas.lamps, uBox: mapas.box, uContactos: mapas.contactos, uCielo: { value: mapas.cielo },
+      uRel: { value: relieve.t }, uRk: { value: relieve.k }, uF0: { value: brillo },
     });
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', '#include <common>\n' + cabecera + `
+      .replace('#include <common>', '#include <common>\n' + cabecera + CIELO + `
         uniform sampler2D uContactos;
         uniform sampler2D uLamps;
+        uniform sampler2D uRel;
         uniform vec4 uBox;
-        uniform vec2 uG;
+        uniform float uRk;
+        uniform vec2 uF0;
       `)
       .replace('#include <opaque_fragment>', `
       {
         vec3 N = normalize(vN);
-        vec3 V = normalize(cameraPosition - vW);
+        vec3 E = cameraPosition - vW;
+        float dist = length(E);
+        vec3 V = E/dist;
         vec2 st = vec2(vW.x + vW.z * abs(N.x), vW.y + vW.z * abs(N.y));
         vec4 fino = texture2D(uDetalle,st * .54);
         float manchas = texture2D(uDetalle,st * .103).r - .5;
         float altura = mod(vW.y + .025,${PISO.toFixed(2)});
         float piso = floor((vW.y + .025) / ${PISO.toFixed(2)});
+        vec3 rel = texture2D(uRel, vMapUv).rgb;
+        // Base tangente a partir de la propia textura
+        vec3 dpx = dFdx(vW), dpy = dFdy(vW);
+        vec2 dux = dFdx(vMapUv), duy = dFdy(vMapUv);
+        float det = dux.x*duy.y - duy.x*dux.y;
+        vec3 TT = normalize((dpx*duy.y - dpy*dux.y)*sign(det)+1e-6), BB = normalize((dpy*dux.x - dpx*duy.x)*sign(det)+1e-6);
+        vec2 r2 = (rel.xy*2.-1.)*uRk*(1.-smoothstep(9.,34.,dist)*.75);
+        vec3 B = normalize(N + TT*r2.x + BB*r2.y);
+        float aspera = clamp(rel.z + manchas*.16, .04, 1.);
         vec3 luz = lightMapTexel.rgb * lightMapIntensity * RECIPROCAL_PI;
         float L = dot(luz, vec3(.23,.66,.11));
-        float dia = smoothstep(.72,2.25,L);
-        vec3 clima = mix(vec3(.82,.92,1.065),vec3(1.13,1.015,.885),dia);
-        float grano = fino.a - .5;
-        outgoingLight *= clima * (1. + manchas * ${pista ? '.48' : '.21'} + (fino.r-.5)*.11 + grano*.087);
+        // Patio y rampa a cielo abierto
+        vec2 pb = vW.xz + N.xz*.45;
+        vec2 bordes = smoothstep(vec2(0.,-56.2),vec2(.4,-55.8),pb)*(1.-smoothstep(vec2(36.4,-11.4),vec2(36.8,-11.),pb));
+        float abierto = bordes.x*bordes.y;
+        float dia = smoothstep(.72,2.25,L)*max(abierto,.35);
+        vec3 clima = mix(mix(vec3(.93,.985,1.03),vec3(.80,.92,1.10),abierto),vec3(1.16,1.02,.85),dia);
+        vec3 D = normalize(mix(vec3(0.,1.,0.)+N*.55+V*.25, mix(vec3(.1,1.,-.1)+N*.4,sol,dia), abierto));
+        float sesgo = dot(B,D) - dot(N,D);
+        outgoingLight *= clima * clamp(1. + sesgo*mix(1.5,2.1,dia), .25, 2.2);
+        outgoingLight *= 1. + manchas*${pista ? '.30' : '.17'} + (fino.r-.5)*.08;
         ${pared ? `
           float pie = 1.-smoothstep(.0,.54 + manchas*.48,altura);
           float mancha = texture2D(uDetalle,st*vec2(.48,.054)).r;
-          outgoingLight *= 1. - pie*(.14 + mancha*.28) - smoothstep(2.94,3.23,altura)*.095;
-          outgoingLight *= 1. + (mancha-.5)*.16;
+          outgoingLight *= 1. - pie*(.16 + mancha*.30) - smoothstep(2.94,3.23,altura)*.12;
+          outgoingLight *= 1. + (mancha-.5)*.18;
+          aspera = min(1.,aspera + pie*.25);
         ` : ''}
         ${suelo ? `
           vec2 uvSuelo = (vW.xz + vec2(16.,78.)) / vec2(70.,80.);
           vec3 marcas = texture2D(uContactos,uvSuelo,1.1).rgb;
           float oclusion = piso < .5 ? marcas.r : (piso < 1.5 ? marcas.g : marcas.b);
-          outgoingLight *= 1. - .76 * oclusion * max(0.,N.y);
+          outgoingLight *= 1. - .8 * oclusion * max(0.,N.y);
         ` : ''}
         ${pista ? `
-          vec2 juntas = abs(fract(vW.xz / 4.8 + .5)-.5);
-          float borde = min(juntas.x,juntas.y);
-          outgoingLight *= .78 + .22 * smoothstep(.0005,.0018 + fwidth(borde),borde);
-          outgoingLight *= .96 + .09 * smoothstep(.29,.64,fino.r+grano*.3);
+          // Charcos secándose: más oscuros y casi espejo
+          float agua = smoothstep(.60,.68,texture2D(uDetalle,vW.xz*.043).r + fino.r*.10)*step(.5,N.y);
+          outgoingLight *= 1.-agua*.42; aspera = mix(aspera,.05,agua); B = normalize(mix(B,N,agua*.93));
         ` : ''}
-        ${reflejo ? `
-          vec2 relieve = (fino.gb - .5) * uG.y;
-          ${baldosa ? `
-            vec2 celda = fract(st * ${k.startsWith('paves') ? '5.' : '25.'})-.5;
-            relieve += celda * smoothstep(.29,.465,abs(celda)) * .19 * (1.-smoothstep(1.,6.,length(cameraPosition-vW)));
-          ` : ''}
-          vec3 B = normalize(N + vec3(relieve.x,relieve.y,relieve.x+relieve.y));
-          vec3 R = reflect(-V,B);
-          float f = 1.-clamp(dot(V,N),0.,1.);
-          float fr = uG.x + .46*f*f*f*f;
-          float alto = max(.01,R.y);
-          float t = max(0.,3.12-altura)/alto;
-          vec2 q = (vW.xz + R.xz*t - uBox.xy)/uBox.zw;
-          vec3 luces = texture2D(uLamps,vec2(q.x,1.-q.y),clamp(1.25+t*.15+uG.y*32.,0.,3.6)).rgb;
-          float lampara = piso<.5 ? luces.r : (piso<1.5 ? luces.g : luces.b);
-          vec3 spec = vec3(1.,.945,.81)*lampara*3.4*(1.-smoothstep(5.,19.,t))*smoothstep(.02,.18,R.y);
-          spec += mix(vec3(.14,.155,.16),vec3(.46,.61,.8),smoothstep(.04,.55,R.y))*min(1.2,L);
-          float destello = max(0.,dot(R,sol));
-          spec += vec3(1.,.84,.58)*dia*(pow(destello,36.)*1.7 + pow(destello,210.)*4.);
-          outgoingLight += fr*spec*smoothstep(.03,.24,L)*(.92+grano*.24);
-        ` : ''}
+        vec3 R = reflect(-V,B);
+        float f = 1.-clamp(dot(V,B),0.,1.);
+        float suave = 1.-aspera;
+        float fr = uF0.x + (max(suave,uF0.x)-uF0.x)*f*f*f*f*f;
+        float alto = max(.01,R.y);
+        float t = max(0.,3.12-altura)/alto;
+        vec2 q = (vW.xz + R.xz*t - uBox.xy)/uBox.zw;
+        vec3 luces = texture2D(uLamps,vec2(q.x,1.-q.y),clamp(aspera*5.2+t*.13,0.,4.6)).rgb;
+        float lampara = piso<.5 ? luces.r : (piso<1.5 ? luces.g : luces.b);
+        vec3 dentro = vec3(1.,.96,.87)*lampara*(7.5-aspera*5.)*(1.-smoothstep(8.,26.,t))*smoothstep(.02,.18,R.y);
+        dentro += mix(vec3(.13,.14,.135),vec3(.42,.46,.46),smoothstep(-.2,.6,R.y))*min(1.3,L)*1.1;
+        vec3 fuera = R.y>-.08 ? cieloEn(normalize(vec3(R.x,max(R.y,.02),R.z)),aspera*7.)*.95 : vec3(.2,.24,.2)*L;
+        // Fachadas de enfrente: tapan el cielo rasante
+        fuera = mix(vec3(.34,.33,.30)*min(1.2,L+.2),fuera,smoothstep(.16,.34,R.y));
+        vec3 spec = mix(dentro,fuera,abierto);
+        float destello = max(0.,dot(R,sol));
+        float pot = exp2(2.+suave*9.);
+        spec += vec3(1.,.86,.62)*dia*pow(destello,pot)*(pot*.012+.25)*3.2;
+        outgoingLight = mix(outgoingLight, outgoingLight*${metal ? '.35' : '1.'}, 1.) + ${metal ? 'mix(vec3(1.),diffuseColor.rgb*1.4,.6)*' : ''}fr*uF0.y*spec*smoothstep(.02,.24,L);
       }
       #include <opaque_fragment>`);
   };
@@ -176,31 +201,36 @@ export function superficie(m, k, brillo, mapas) {
 }
 
 // Vidrio: el reflejo del cielo aparece al mirar de lado. Se conserva la transparencia de las galerías.
-export function cristal(ventana) {
-  const m = new T.MeshBasicMaterial({ transparent: !ventana, depthWrite: ventana, side: T.DoubleSide });
+export function cristal(ventana, mapas) {
+  const m = new T.MeshBasicMaterial({ transparent: true, depthWrite: ventana, side: T.DoubleSide });
   m.forceSinglePass = true;
-  m.customProgramCacheKey = () => ventana ? 'ventanal' : 'vidrio';
+  m.customProgramCacheKey = () => ventana ? 'ventanal2' : 'vidrio2';
   m.onBeforeCompile = (s) => {
     mundo(s);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + cabecera)
+    s.uniforms.uCielo = { value: mapas.cielo };
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + cabecera + CIELO)
       .replace('#include <opaque_fragment>', `
         vec3 V=normalize(vW-cameraPosition);
-        vec3 R=reflect(V,normalize(vN));
-        float f=1.-abs(dot(V,normalize(vN)));
-        float nube=texture2D(uDetalle,R.xz/(abs(R.y)+.24)*.22).r;
-        vec3 cielo=mix(vec3(.16,.23,.26),vec3(.55,.79,1.06),smoothstep(-.07,.2,R.y));
-        outgoingLight=cielo*(.75+nube*.46)+vec3(1.,.84,.58)*pow(max(0.,dot(R,sol)),65.)*2.;
-        ${ventana ? 'outgoingLight += vec3(.46,.48,.44);' : 'diffuseColor.a=.105+.48*f*f*f;'}
+        vec3 N=normalize(vN); if(dot(N,V)>0.) N=-N;
+        N=normalize(N+(texture2D(uDetalle,vec2(vW.x+vW.z,vW.y)*.13).rgb-.5)*.02);
+        vec3 R=reflect(V,N);
+        float f=1.-abs(dot(V,N));
+        float fr=.05+.95*f*f*f*f*f;
+        outgoingLight = cieloEn(normalize(vec3(R.x,abs(R.y),R.z)),1.5)*vec3(.9,1.,1.02);
+        outgoingLight += vec3(1.,.86,.6)*pow(max(0.,dot(R,sol)),900.)*30.;
+        float sucio=texture2D(uDetalle,vec2(vW.x+vW.z,vW.y)*.31).r;
+        diffuseColor.a = clamp(fr + ${ventana ? '.20' : '.055'} + sucio*.05,0.,1.);
+        outgoingLight = mix(vec3(.62,.72,.70)*.5,outgoingLight,clamp(fr/diffuseColor.a,0.,1.));
         #include <opaque_fragment>`);
   };
   return m;
 }
 
-// Una bóveda sin costura, con el sol alineado con el de tools/luz.mjs. Se dibuja tras los opacos.
-export function cielo() {
-  const dome = new T.Mesh(new T.SphereGeometry(195, 32, 16), new T.ShaderMaterial({
-    uniforms: { uDetalle: { value: ruido() } },
-    side: T.BackSide, depthWrite: false, toneMapped: false,
+// El cielo es una foto; el sol va aparte para que deslumbre de verdad
+export function cielo(tex) {
+  const dome = new T.Mesh(new T.SphereGeometry(380, 40, 24), new T.ShaderMaterial({
+    uniforms: { uCielo: { value: tex }, uDetalle: { value: ruido() } },
+    side: T.BackSide, depthWrite: false, toneMapped: false, fog: false,
     vertexShader: `
       varying vec3 dir;
       void main(){
@@ -210,24 +240,16 @@ export function cielo() {
       }`,
     fragmentShader: `
       varying vec3 dir;
-      uniform sampler2D uDetalle;
+      ${CIELO}
       void main(){
         vec3 d=normalize(dir);
-        vec3 sol=normalize(${sol});
-        float h=max(0.,d.y);
-        float s=max(0.,dot(d,sol));
-        vec2 st=d.xz/(.16+h)*.215;
-        float base=texture2D(uDetalle,st).r;
-        float borde=texture2D(uDetalle,st*3.46).r;
-        float forma=base+.34*(borde-.5)+.12*(texture2D(uDetalle,st*11.).r-.5);
-        float densidad=smoothstep(.45,.63,forma)*smoothstep(.01,.18,h);
-        float sombra=texture2D(uDetalle,st+vec2(-.017,.014)).r;
-        vec3 nube=mix(vec3(.34,.43,.54),vec3(1.,.955,.86),smoothstep(-.11,.12,forma-sombra+.04));
-        vec3 fondo=mix(vec3(.94,.88,.77),vec3(.062,.249,.55),smoothstep(.0,.83,pow(h,.64)));
-        vec3 c=mix(fondo,nube,densidad);
-        c+=vec3(1.,.79,.5)*(.21*pow(s,5.)+.52*pow(s,44.)+1.6*pow(s,520.)+4.*smoothstep(.99980,.99996,s));
+        vec3 c=cieloEn(d,0.)*vec3(1.06,1.03,1.02)*1.18;
+        // El azul más profundo se aclara un poco, como en una cámara
+        c+=vec3(.075,.12,.15)*(1.-smoothstep(.05,.75,dot(c,vec3(.333))));
+        float s=max(0.,dot(d,${sol}));
+        c=mix(c,vec3(1.05,1.02,.97),smoothstep(.16,.0,d.y)*.35);
+        c+=vec3(1.,.82,.55)*(.10*pow(s,8.)+.6*pow(s,90.)+5.*pow(s,1400.))+vec3(60.,52.,38.)*smoothstep(.99985,.99994,s);
         gl_FragColor=vec4(c,1.);
-        #include <colorspace_fragment>
       }`,
   }));
   dome.frustumCulled = false;

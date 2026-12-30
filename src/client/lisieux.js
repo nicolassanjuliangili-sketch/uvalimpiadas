@@ -323,6 +323,7 @@ function lote(hoja, grupo) {
     indices = [];
   const col = new T.Color();
   function cara(id, x, y, z, w, h, ang = 0, color = '#ffffff', suelo = false, luz = 1) {
+    if (!suelo && w > 0.5 && /^(tauler|flor|cosmos|ones|pas|classe|guix)/.test(id)) (grupo.userData.carteles ||= []).push({ x, z, w, f: Math.floor(y / PISO) });
     const [u, v, U, V] = hoja.uv[id],
       a = (Math.cos(ang) * w) / 2,
       b = (-Math.sin(ang) * w) / 2,
@@ -684,7 +685,5 @@ export function decorar(W) {
   map.anisotropy = 4;
   hoja.material = new T.MeshBasicMaterial({ map, vertexColors: true });
   W.pisos.forEach((p, f) => planta(W, hoja, p, f));
-  barrio(W, hoja);
   pati(W, hoja);
-  arbolado(W, hoja);
 }
