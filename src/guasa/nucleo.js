@@ -120,6 +120,8 @@ export class Guasa {
       const ops = [{ v: R.hecho.v, verdad: 1, by: [] }], ids = Object.keys(R.tareas);
       for (const id of ids) { let { v, auto } = de(id, 0); if (igual(v) === igual(R.hecho.v)) { v = R.hecho.m[0]; auto = 1; } const o = ops.find(o => igual(o.v) === igual(v)); if (o) o.by.push(id); else ops.push({ v, by: [id], auto }); }
       for (const v of R.hecho.m) if (ops.length < 4 && !ops.some(o => igual(o.v) === igual(v))) ops.push({ v, by: [], auto: 1 });
+      // Todas con la misma pinta: una mayúscula o un punto final delataría la verdad
+      for (const o of ops) { o.v = o.v.replace(/[.\s]+$/, '') || o.v; o.v = o.v[0].toUpperCase() + o.v.slice(1); }
       const a = baraja(ops), vd = a.findIndex(o => o.verdad), veces = a.map(() => 0), sub = {};
       // Con mucha gente, cada móvil enseña la verdad y seis trolas, repartidas para que todas salgan parecido
       for (const id of baraja(this.vivos())) { const s = a.map((_, i) => i).filter(i => i !== vd && !a[i].by.includes(id)).sort((x, y) => veces[x] - veces[y] || Math.random() - .5).slice(0, 6); s.forEach(i => veces[i]++); sub[id] = baraja([...s, vd]); }
