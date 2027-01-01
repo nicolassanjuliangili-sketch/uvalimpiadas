@@ -1,0 +1,20 @@
+@import "../client/base.css";
+:root{--f:#d9342b;--f2:#c92a22;--t:#fff7e6;--tinta:#1b1512;--papel:#fffaf0;--chispa:#ffd21f}
+body[data-g=remata]{--f:#ff8a1f;--f2:#f67d0f;--t:#1b1512;--chispa:#fff7e6}
+body[data-g=trola]{--f:#ffd21f;--f2:#fbc60a;--t:#1b1512;--chispa:#e4312b}
+body[data-g=pintura]{--f:#1f5fe0;--f2:#1a54cb}
+body[data-g=monstruo]{--f:#0b7a50;--f2:#096c46}
+body[data-g=ultima]{--f:#c3206c;--f2:#b21860}
+body{background:var(--f);color:var(--t);transition:background .5s}
+.btn{background:var(--tinta);color:#fff7e6;box-shadow:none;transition:transform .08s}.btn:active{transform:scale(.96)}.btn:disabled{opacity:.45}
+.btn.sol{background:var(--chispa);color:var(--tinta)}body[data-g=trola] .btn.sol{color:#fff}
+.obra{position:relative;aspect-ratio:1;border-radius:6%;overflow:hidden;background:#fff}.obra img,.obra canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.vacia{position:absolute;inset:0;display:grid;place-items:center;font:400 3em var(--disp);color:#fff;text-shadow:0 2px 12px #000}
+.bicho{display:flex;align-items:flex-end;justify-content:center;background:var(--papel);border-radius:1em;padding:.5em;height:100%}.cuerpo{display:flex;flex-direction:column;height:100%;aspect-ratio:1000/1920;flex:none}.trozo{display:block;width:100%;height:33.34%;margin-bottom:-1px}.mas{width:26%;aspect-ratio:1;height:auto;flex:0 1 auto;min-width:0}
+.croq{display:block;overflow:visible}.croq .cuerpazo{transform-origin:100px 186px;animation:bamboleo 2.6s ease-in-out infinite}.croq .boca{transform-origin:100px 122px;transform:scaleY(.45)}.croq .ojos{transform-origin:100px 84px;animation:pestaneo 4.3s infinite}.croq .brazo{transform-origin:36px 110px;animation:saluda 1.6s ease-in-out infinite}
+.habla .croq .boca{animation:parla .22s ease-in-out infinite alternate}
+@keyframes bamboleo{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg) scaleY(.98)}}
+@keyframes parla{from{transform:scaleY(.25)}to{transform:scaleY(1)}}
+@keyframes pestaneo{0%,94%,100%{transform:none}97%{transform:scaleY(.08)}}
+@keyframes saluda{0%,100%{transform:none}50%{transform:rotate(18deg)}}
+@keyframes planta{0%{transform:scale(0) rotate(-12deg)}65%{transform:scale(1.08) rotate(2deg)}100%{transform:none}}
+#off{position:fixed;left:50%;bottom:1em;transform:translateX(-50%);background:var(--tinta);color:#fff;padding:.6em 1em;border-radius:1em;z-index:60}

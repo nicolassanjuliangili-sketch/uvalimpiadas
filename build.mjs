@@ -4,6 +4,8 @@ const real = readdirSync('public/real', { recursive: true }).map(String).filter(
 const only = process.argv.slice(2).find(a => a[0] !== '-'); const o = { bundle: true, minify: true, format: 'esm', target: ['es2022', 'safari16'], loader: { '.woff2': 'dataurl', '.woff': 'empty' }, outdir: 'public/build', logLevel: 'warning', legalComments: 'none', define: { __REAL__: JSON.stringify(real), __EN__: 'false' } };
 const entradas = ['player', 'host', 'demo'].filter(n => (!only || only === n) && existsSync(`src/client/${n}.js`));
 await build({ ...o, entryPoints: entradas.map(n => `src/client/${n}.js`) });
+// ¡Vaya guasa! lleva los dos idiomas en el mismo archivo (src/guasa)
+if (!only) await build({ ...o, entryPoints: { 'guasa-tele': 'src/guasa/tele.js', 'guasa-movil': 'src/guasa/movil.js' } });
 // La versión en inglés es el mismo código con los textos de src/i18n
 const D = { ...(await import('./src/i18n/en.sala.js')).default, ...(await import('./src/i18n/en.ui.js')).default }, vistos = new Set(), faltan = new Map();
 // Los archivos que montan escenarios no se tocan: ahí las palabras son nombres internos
