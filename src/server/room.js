@@ -3,6 +3,7 @@ import { RaceCore } from '../shared/core.js';
 import { FlyCore } from '../shared/fly.js'; import { RunCore } from '../shared/run.js'; import { PaintCore } from '../shared/paint.js';
 import { GeoCore, pick, fresh } from '../shared/geo.js'; import { PriceCore, pickP, startP } from '../shared/price.js'; import { TriviaCore, pickT, startT } from '../shared/trivia.js';
 import { MatesCore } from '../shared/mates.js';
+import { Hits } from './hits.js';
 import { CIRCUITS } from '../shared/track.js'; import { DURA } from '../shared/tiempos.js';
 
 const DAY = 864e5, MAX = 40, INTRO = DURA, COUNT = 5500, GAMES = ['kart', 'vuelo', 'geo', 'precio', 'tio', 'trivia', 'mates'], LAST = 'pintura';
@@ -12,25 +13,28 @@ const BOTS = ['Rodolfo', 'Paquita', 'Turbo', 'Maruja', 'Chispas', 'Curro', 'Lola
 
 export class Room extends DurableObject {
   constructor(ctx, env) {
-    super(ctx, env); this.S = null; this.core = null;
+    super(ctx, env); this.S = null; this.core = null; this.hits = null; // hits: sala del juego de canciones, va aparte
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
     ctx.blockConcurrencyWhile(async () => {
+      const X = await ctx.storage.get('X'); if (X) { this.hits = new Hits(ctx, X); return; }
       this.S = await ctx.storage.get('S') || null; if (this.S) this.S.set.game ||= 'azar';
       if (this.S) { this.syncConn(); this.arm(); if (this.S.phase === 'race') this.resume(); }
     });
   }
+  async creaHits(code, token, oidas) { if (this.S || this.hits) return false; this.hits = new Hits(this.ctx, Hits.nueva(code, token, oidas)); await this.hits.salva(); await this.ctx.storage.setAlarm(Date.now() + DAY); return true; }
   async create(code, token, seen) {
     if (this.S) return false;
     this.S = { code, token, phase: 'lobby', round: 0, players: {}, set: { teams: 0, bots: 0, laps: 3, circuit: 'azar', game: 'azar' }, bag: [], joinN: 0, mid: false, places: fresh(seen), used: startP(seen), tq: startT(seen) };
     await this.save(); await this.ctx.storage.setAlarm(Date.now() + DAY); return true;
   }
-  async alarm() { for (const w of this.ctx.getWebSockets()) w.close(4004, 'Sala caducada'); clearInterval(this.iv); this.S = null; this.core = null; await this.ctx.storage.deleteAll(); }
+  async alarm() { for (const w of this.ctx.getWebSockets()) w.close(4004, 'Sala caducada'); clearInterval(this.iv); clearTimeout(this.hits?.to); this.hits = null; this.S = null; this.core = null; await this.ctx.storage.deleteAll(); }
   save() { return this.ctx.storage.put('S', this.S); }
   att(ws) { try { return ws.deserializeAttachment() || {}; } catch { return {}; } }
   syncConn() { const on = new Set(this.ctx.getWebSockets().map(w => this.att(w).id)); for (const p of Object.values(this.S.players)) p.on = p.bot || on.has(p.id); }
 
   // ---------- Conexión ----------
   async fetch(req) {
+    if (this.hits) return this.hits.fetch(req);
     const u = new URL(req.url);
     if (!this.S) return new Response('No existe esa sala', { status: 404 });
     if (u.pathname.endsWith('/photo')) return this.photo(req, u);
@@ -68,6 +72,7 @@ export class Room extends DurableObject {
   push() { this.save(); this.all(this.pub()); }
 
   async webSocketMessage(ws, raw) {
+    if (this.hits) return this.hits.msg(ws, raw);
     if (typeof raw !== 'string' || raw.length > 4000 || !this.S) return;
     let m; try { m = JSON.parse(raw); } catch { return; }
     if (!m || typeof m !== 'object') return;
@@ -85,6 +90,7 @@ export class Room extends DurableObject {
   }
   webSocketClose(ws) { this.gone(ws); } webSocketError(ws) { this.gone(ws); }
   gone(ws) {
+    if (this.hits) return this.hits.adios(ws);
     if (!this.S) return; const { id, host } = this.att(ws);
     const others = this.ctx.getWebSockets().filter(w => w !== ws && w.readyState === 1);
     const p = this.S.players[id]; if (p && !others.some(w => this.att(w).id === id)) { p.on = false; p.left = Date.now(); this.push(); } else if (host) this.push();
