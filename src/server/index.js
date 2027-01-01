@@ -15,6 +15,14 @@ export default {
   async fetch(req, env) {
     const u = new URL(req.url), g = u.pathname.match(/^\/api\/geo\/([a-z0-9]+)\/(1920|3840|0)$/); if (g) return photo(photoURL(g[1], +g[2]));
     const f = u.pathname.match(/^\/api\/foto\/([a-z0-9]+)\/(500|960)$/); if (f) return photo(thingURL(f[1], +f[2]));
+    const h = u.pathname.match(/^\/api\/hits\/(?:rooms|r\/([A-Z]{4})\/ws)$/); // Uvahits
+    if (h?.[1]) return env.ROOM.get(env.ROOM.idFromName('hits:' + h[1])).fetch(req);
+    if (h) {
+      if (req.method !== 'POST') return json({ error: 'método' }, 405);
+      const token = crypto.randomUUID(); let oidas = []; try { const b = await req.json(); if (Array.isArray(b.oidas)) oidas = b.oidas.slice(-300); } catch {}
+      for (let i = 0; i < 6; i++) { const c = code(); if (await env.ROOM.get(env.ROOM.idFromName('hits:' + c)).creaHits(c, token, oidas)) return json({ code: c, token }); }
+      return json({ error: 'No se pudo crear la sala' }, 500);
+    }
     const m = u.pathname.match(/^\/api\/(?:rooms|r\/([A-Z]{4})\/(ws|photo))$/);
     if (!m) return env.ASSETS.fetch(req);
     if (!m[1]) {
