@@ -25,3 +25,5 @@ export const ESTRELLA = `<svg class="est" viewBox="0 0 100 104" aria-hidden="tru
 // Cuánto ha subido o bajado en la clasificación
 export const mueve = (n) => n ? `<i class="mv ${n > 0 ? 'up' : 'dw'}">${n > 0 ? '▲' : '▼'}${Math.abs(n)}</i>` : '<i class="mv"></i>';
 export const clase = (d) => d === 'XQueipo Round' ? 'xq' : d ? 'mw' : '';
+// La foto de cada uno; si aún no ha llegado, su inicial
+export const cara = (code, p) => p.ph ? `<img class="cara" src="/api/hits/r/${code}/photo?id=${p.id}&v=${p.ph}" alt="">` : `<span class="cara">${esc([...p.name][0] || '?')}</span>`;

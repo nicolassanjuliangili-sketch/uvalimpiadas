@@ -6,7 +6,6 @@ en|1957|Jerry Lee Lewis|Great Balls of Fire
 en|1958|Chuck Berry|Johnny B. Goode
 es|1958|Ritchie Valens|La Bamba
 en|1961|Ben E. King|Stand By Me
-en|1963|Johnny Cash|Ring of Fire
 en|1963|The Beatles|Twist and Shout
 pt|1964|Astrud Gilberto|The Girl from Ipanema
 en|1964|Roy Orbison|Oh, Pretty Woman
@@ -15,24 +14,18 @@ es|1965|Concha Velasco|La chica ye-yé
 en|1965|James Brown|I Got You (I Feel Good)
 en|1965|The Beatles|Yesterday
 en|1965|The Rolling Stones|(I Can't Get No) Satisfaction
-es|1966|Raphael|Yo soy aquel
 pt|1966|Sérgio Mendes|Mas que nada
-en|1966|The Beach Boys|Good Vibrations
 en|1966|The Rolling Stones|Paint It, Black
 en|1967|Aretha Franklin|Respect
 en|1967|Frankie Valli|Can't Take My Eyes Off You
 en|1967|Louis Armstrong|What a Wonderful World
 es|1967|Raphael|Mi gran noche
-en|1967|The Doors|Light My Fire
-en|1967|Van Morrison|Brown Eyed Girl
 pl|1967|Czesław Niemen|Dziwny jest ten świat
 en|1968|Steppenwolf|Born to Be Wild
 en|1968|The Beatles|Hey Jude
-en|1969|Elvis Presley|Suspicious Minds
 pt|1969|Jorge Ben Jor|País tropical
 en|1969|Neil Diamond|Sweet Caroline
 en|1969|The Jackson 5|I Want You Back
-es|1970|Los Diablos|Un rayo de sol
 en|1970|The Beatles|Let It Be
 en|1971|Bill Withers|Ain't No Sunshine
 es|1971|Joan Manuel Serrat|Mediterráneo
@@ -61,7 +54,6 @@ en|1976|Eagles|Hotel California
 en|1977|Bee Gees|Stayin' Alive
 en|1977|David Bowie|Heroes
 en|1977|Fleetwood Mac|Dreams
-es|1977|Julio Iglesias|Soy un truhán, soy un señor
 en|1977|Queen|We Will Rock You
 es|1977|Raffaella Carrà|Fiesta
 en|1978|Boney M.|Rasputin
@@ -69,7 +61,6 @@ es|1978|Camilo Sesto|Vivir así es morir de amor
 en|1978|Earth, Wind & Fire|September
 en|1978|Gloria Gaynor|I Will Survive
 es|1978|Raffaella Carrà|Hay que venir al sur
-es|1978|Rubén Blades|Pedro Navaja
 en|1978|Village People|YMCA
 en|1979|ABBA|Gimme! Gimme! Gimme!
 en|1979|AC/DC|Highway to Hell
@@ -80,13 +71,10 @@ en|1979|The Clash|London Calling
 en|1980|AC/DC|Back in Black
 es|1980|Nacha Pop|Chica de ayer
 en|1980|Queen|Another One Bites the Dust
-pl|1980|Maanam|Boskie Buenos
 en|1981|Journey|Don't Stop Believin'
 es|1981|Mecano|Hoy no me puedo levantar
 en|1981|Queen|Under Pressure
 en|1981|Soft Cell|Tainted Love
-pl|1981|Perfect|Nie płacz Ewka
-pl|1981|Perfect|Chcemy być sobą
 es|1982|Alaska y los Pegamoides|Bailando
 en|1982|Culture Club|Do You Really Want to Hurt Me
 es|1982|Mecano|Me colé en una fiesta
@@ -103,7 +91,6 @@ en|1983|Nena|99 Luftballons
 en|1983|The Police|Every Breath You Take
 pl|1983|Lady Pank|Mniej niż zero
 pl|1983|Lady Pank|Kryzysowa narzeczona
-pl|1983|Maanam|Krakowski spleen
 pl|1983|Bajm|Józek, nie daruję ci tej nocy
 pl|1983|Urszula|Dmuchawce, latawce, wiatr
 es|1984|Alaska y Dinarama|Ni tú ni nadie
@@ -140,9 +127,7 @@ es|1989|Hombres G|Voy a pasármelo bien
 pt|1989|Kaoma|Lambada
 en|1989|Madonna|Like a Prayer
 en|1989|Technotronic|Pump Up the Jam
-en|1989|The B-52's|Love Shack
 pl|1989|Dżem|Wehikuł czasu
-pt|1990|Chitãozinho & Xororó|Evidências
 en|1990|Depeche Mode|Enjoy the Silence
 es|1990|Héroes del Silencio|Entre dos tierras
 es|1990|Juan Luis Guerra|La bilirrubina
@@ -162,29 +147,20 @@ es|1991|Sergio Dalma|Bailar pegados
 es|1992|Joaquín Sabina|Y nos dieron las diez
 es|1992|Los Manolos|Amigos para siempre
 en|1992|Radiohead|Creep
-en|1992|Rage Against the Machine|Killing in the Name
 en|1992|SNAP!|Rhythm Is a Dancer
 en|1992|Whitney Houston|I Will Always Love You
-pl|1992|Wilki|Son of the Blue Sky
 en|1993|Corona|The Rhythm of the Night
-en|1993|Culture Beat|Mr. Vain
-pt|1993|Dulce Pontes|Canção do mar
 en|1993|Haddaway|What Is Love
-es|1993|Los Fabulosos Cadillacs|Matador
 es|1993|Los del Río|Macarena
-pl|1993|Hey|Teksański
 es|1994|Georgie Dann|La barbacoa
 en|1994|Green Day|Basket Case
 en|1994|Mariah Carey|All I Want for Christmas Is You
 en|1994|The Cranberries|Zombie
-pl|1994|Edyta Bartosiewicz|Sen
-pl|1994|Edyta Górniak|To nie ja
 en|1995|Alanis Morissette|Ironic
 en|1995|Coolio|Gangsta's Paradise
 en|1995|Oasis|Wonderwall
 es|1995|Ricky Martin|María
 pt|1996|Carrapicho|Tic, Tic Tac
-es|1996|Ella Baila Sola|Lo echamos a suertes
 en|1996|Fugees|Killing Me Softly With His Song
 en|1996|Gala|Freed from Desire
 es|1996|Jarabe de Palo|La flaca
@@ -203,7 +179,6 @@ en|1997|The Verve|Bitter Sweet Symphony
 pl|1997|Budka Suflera|Takie tango
 pl|1997|T.Love|Chłopaki nie płaczą
 pl|1997|Boys|Jesteś szalona
-pl|1997|Elektryczne Gitary|Kiler
 en|1998|Aerosmith|I Don't Want to Miss a Thing
 en|1998|Britney Spears|...Baby One More Time
 es|1998|Celia Cruz|La vida es un carnaval
@@ -214,7 +189,6 @@ es|1998|Jarabe de Palo|Depende
 en|1998|Stardust|Music Sounds Better with You
 en|1998|The Offspring|Pretty Fly (For a White Guy)
 en|1998|Vengaboys|We Like to Party!
-pl|1998|Kult|Gdy nie ma dzieci
 en|1999|Backstreet Boys|I Want It That Way
 en|1999|Dr. Dre|Still D.R.E.
 es|1999|Estopa|La raja de tu falda
@@ -222,8 +196,6 @@ es|1999|Joaquín Sabina|19 días y 500 noches
 en|1999|Lou Bega|Mambo No. 5
 en|1999|Red Hot Chili Peppers|Californication
 en|1999|Ricky Martin|Livin' la Vida Loca
-en|1999|Santana|Smooth
-en|1999|TLC|No Scrubs
 en|1999|blink-182|All the Small Things
 pl|1999|Myslovitz|Długość dźwięku samotności
 en|2000|*NSYNC|Bye Bye Bye
@@ -240,9 +212,6 @@ es|2000|Mónica Naranjo|Sobreviviré
 pl|2000|Brathanki|Czerwone korale
 pl|2000|Golec uOrkiestra|Ściernisco
 pl|2000|Łzy|Agnieszka już dawno
-pl|2000|Budka Suflera|Bal wszystkich świętych
-es|2001|Estopa|Pastillas de freno
-pt|2001|Ivete Sangalo|Festa
 en|2001|Kylie Minogue|Can't Get You Out of My Head
 es|2001|La Cabra Mecánica|La lista de la compra
 es|2001|Manu Chao|Me gustas tú
@@ -261,7 +230,6 @@ en|2002|Eminem|Lose Yourself
 es|2002|Juanes|A Dios le pido
 es|2002|Las Ketchup|Aserejé
 es|2002|Rosa|Europe's Living a Celebration
-pt|2002|Tribalistas|Já sei namorar
 en|2002|t.A.T.u.|All the Things She Said
 pl|2002|Wilki|Baśka
 pl|2002|Krzysztof Krawczyk|Bo jesteś Ty
@@ -270,7 +238,6 @@ en|2003|Beyoncé|Crazy in Love
 es|2003|Don Omar|Dale Don Dale
 en|2003|Evanescence|Bring Me to Life
 es|2003|Fito y Fitipaldis|Soldadito marinero
-pt|2003|Ivete Sangalo|Sorte grande
 es|2003|La Oreja de Van Gogh|Rosas
 es|2003|Lorna|Papi chulo
 en|2003|O-Zone|Dragostea Din Tei
@@ -282,7 +249,6 @@ pl|2003|Jeden Osiem L|Jak zapomnieć
 es|2004|Bebe|Malo
 es|2004|Daddy Yankee|Gasolina
 es|2004|Daddy Yankee|Lo que pasó, pasó
-en|2004|Franz Ferdinand|Take Me Out
 en|2004|Green Day|American Idiot
 es|2004|Juanes|La camisa negra
 es|2004|María Isabel|Antes muerta que sencilla
@@ -312,11 +278,9 @@ pl|2007|Feel|A gdy jest już ciemno
 en|2008|Beyoncé|Single Ladies (Put a Ring on It)
 es|2008|Carlos Baute|Colgando en tus manos
 en|2008|Coldplay|Viva la Vida
-es|2008|El Canto del Loco|Eres tonto
 en|2008|Katy Perry|I Kissed a Girl
 en|2008|Kings of Leon|Sex on Fire
 en|2008|Lady Gaga|Poker Face
-es|2008|Luis Fonsi|No me doy por vencido
 en|2009|JAY-Z|Empire State of Mind
 en|2009|Ke$ha|TiK ToK
 en|2009|Lady Gaga|Bad Romance
@@ -393,7 +357,6 @@ es|2017|Maluma|Felices los 4
 pt|2017|Salvador Sobral|Amar pelos dois
 es|2018|Aitana|Lo malo
 en|2018|Ariana Grande|thank u, next
-pt|2018|Blaya|Faz gostoso
 en|2018|Calvin Harris|One Kiss
 es|2018|DJ Snake|Taki Taki
 en|2018|Lady Gaga|Shallow
@@ -401,7 +364,6 @@ es|2018|Pedro Capó|Calma
 es|2018|ROSALÍA|Malamente
 pl|2018|Dawid Podsiadło|Małomiasteczkowy
 pl|2018|Męskie Granie Orkiestra|Początek
-pl|2018|Taconafide|Tamagotchi
 es|2019|Bad Bunny|Callaíta
 en|2019|Billie Eilish|bad guy
 es|2019|Daddy Yankee|Con calma
@@ -419,7 +381,6 @@ en|2020|Dua Lipa|Levitating
 es|2020|KAROL G|Bichota
 es|2020|Maluma|Hawái
 pl|2020|sanah|Szampan
-pl|2020|Taco Hemingway|POLSKIE TANGO
 en|2021|Adele|Easy On Me
 en|2021|Elton John|Cold Heart (PNAU Remix)
 en|2021|Lil Nas X|INDUSTRY BABY
@@ -428,7 +389,6 @@ es|2021|Rauw Alejandro|Todo de ti
 es|2021|Sebastián Yatra|Tacones rojos
 en|2021|The Kid LAROI|STAY
 pl|2021|sanah|ale jazz!
-pl|2021|Young Leosia|Szklanki
 es|2022|Bad Bunny|Tití Me Preguntó
 es|2022|Bad Bunny|Ojitos lindos
 es|2022|Bizarrap|Quevedo: Bzrp Music Sessions, Vol. 52
@@ -437,10 +397,7 @@ es|2022|KAROL G|Provenza
 es|2022|ROSALÍA|DESPECHÁ
 en|2022|Sam Smith|Unholy
 en|2022|Taylor Swift|Anti-Hero
-pl|2022|Blanka|Solo
-pt|2023|Anitta|Funk Rave
 es|2023|Bizarrap|Shakira: Bzrp Music Sessions, Vol. 53
-pt|2023|DENNIS|Tá OK
 en|2023|Dua Lipa|Dance The Night
 es|2023|FEID|Classy 101
 es|2023|KAROL G|TQG

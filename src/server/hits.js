@@ -1,24 +1,39 @@
 // Sala de Uvahits (/hits): la tele pone la música y cada móvil escribe artista, canción y año, todos a la vez
 import { LISTA } from '../../public/hits/canciones.js'; import { esTitulo, esArtista } from './acierto.js';
-const MAX = 40, OYE = 60000, VISTA = 8000, TABLA = 9000;
+const MAX = 40, OYE = 45000, VISTA = 7000, TABLA = 8000, CUANTAS = 30;
 // Puntos: lo que más vale es el artista, luego la canción y luego el año. El año se paga menos si es casi. Enviar pronto suma hasta la mitad más
 const ART = 500, TIT = 300, ANO = [200, 120, 80, 40, 40, 40], PRISA = 0.5;
 const DOBLES = ['XQueipo Round', 'Mompart Way']; // Cada cinco canciones, una; se van turnando
-const PESO = { en: 0.4, es: 0.34, pl: 0.16, pt: 0.1 };
+// De cada partida, el 85 % en inglés (juega gente inglesa), el 10 % en español y el 5 % en polaco. De las medias canciones decide el azar
+const reparto = (n) => { const es = Math.round(n * 0.1), pl = Math.floor(n * 0.05 + Math.random()); return baraja([...Array(n)].map((_, i) => i < es ? 'es' : i < es + pl ? 'pl' : 'en')); };
+const baraja = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const azar = (a) => a[Math.random() * a.length | 0];
 const ano = (x) => { const n = parseInt(String(x).replace(/\D/g, ''), 10); return Number.isNaN(n) ? 0 : n < 100 ? n + (n > 40 ? 1900 : 2000) : n; };
 
 export class Hits {
   constructor(ctx, X) { this.ctx = ctx; this.X = X; this.conecta(); this.arma(); }
-  static nueva(code, token, oidas) { return { code, token, fase: 'sala', P: {}, set: { n: 15, ep: 0 }, oidas: oidas.filter((n) => Number.isInteger(n) && LISTA[n]).slice(-300), ronda: 0 }; }
+  static nueva(code, token, oidas) { return { code, token, fase: 'sala', P: {}, set: { n: CUANTAS, ep: 0 }, oidas: oidas.filter((n) => Number.isInteger(n) && LISTA[n]).slice(-300), ronda: 0 }; }
   salva() { return this.ctx.storage.put('X', this.X); }
   att(w) { try { return w.deserializeAttachment() || {}; } catch { return {}; } }
   conecta(menos) { const on = new Set(this.ctx.getWebSockets().filter((w) => w !== menos && w.readyState === 1).map((w) => this.att(w).id)); for (const p of Object.values(this.X.P)) p.on = on.has(p.id); }
   async fetch(req) {
+    const u = new URL(req.url); if (u.pathname.endsWith('/photo')) return this.foto(req, u);
     if (req.headers.get('Upgrade') !== 'websocket') return new Response('ws', { status: 426 });
     const [a, b] = Object.values(new WebSocketPair()); this.ctx.acceptWebSocket(b);
-    b.serializeAttachment(new URL(req.url).searchParams.get('host') === this.X.token ? { host: true } : {}); this.envia(b);
+    b.serializeAttachment(u.searchParams.get('host') === this.X.token ? { host: true } : {}); this.envia(b);
     return new Response(null, { status: 101, webSocket: a });
+  }
+
+  // La foto de cada uno se guarda en la sala y se borra con ella, al cabo de un día
+  async foto(req, u) {
+    const p = this.X.P[u.searchParams.get('id')]; if (!p) return new Response('', { status: 404 });
+    if (req.method === 'PUT') {
+      if (u.searchParams.get('k') !== p.token) return new Response('', { status: 403 });
+      const b = new Uint8Array(await req.arrayBuffer()); if (b.length > 90000 || b[0] !== 0xff || b[1] !== 0xd8) return new Response('', { status: 400 });
+      await this.ctx.storage.put('ph:' + p.id, b); p.ph = (p.ph || 0) + 1; this.todos(); return new Response('ok');
+    }
+    const b = await this.ctx.storage.get('ph:' + p.id);
+    return b ? new Response(b, { headers: { 'content-type': 'image/jpeg', 'cache-control': 'private, max-age=86400' } }) : new Response('', { status: 404 });
   }
 
   // ---------- Lo que ve cada uno ----------
@@ -26,10 +41,10 @@ export class Hits {
   envia(w) {
     const X = this.X, A = this.att(w), visto = ['vista', 'tabla', 'fin'].includes(X.fase), O = this.orden(), tot = { oye: OYE, vista: VISTA, tabla: TABLA }[X.fase];
     const R = { t: 'e', T: Date.now(), code: X.code, fase: X.fase, set: X.set, ronda: X.ronda, doble: X.doble || '', fin: X.fin || 0, tot, pausa: !!X.pausa };
-    if (A.host) { R.host = true; if (X.n != null) R.n = X.n; R.P = O.map((p, i) => ({ id: p.id, name: p.name, on: p.on, listo: p.listo, pts: p.pts, pos: i + 1, ...(visto ? { d: p.d, sube: p.antes ? p.antes - i - 1 : 0 } : {}) })); }
+    if (A.host) { R.host = true; if (X.n != null) R.n = X.n; R.P = O.map((p, i) => ({ id: p.id, name: p.name, ph: p.ph || 0, on: p.on, listo: p.listo, pts: p.pts, pos: i + 1, ...(visto ? { d: p.d, sube: p.antes ? p.antes - i - 1 : 0 } : {}) })); }
     else {
-      const p = X.P[A.id], i = O.indexOf(p); R.yo = p ? { name: p.name, pts: p.pts, listo: p.listo, ...(visto ? { d: p.d, pos: i + 1, sube: p.antes ? p.antes - i - 1 : 0 } : {}) } : null;
-      if (visto) { R.n = X.n; R.hay = O.length; R.podio = O.slice(0, 3).map((q) => [q.name, q.pts]); if (i > 0) R.delante = [O[i - 1].name, O[i - 1].pts - p.pts]; }
+      const p = X.P[A.id], i = O.indexOf(p); R.yo = p ? { id: p.id, name: p.name, ph: p.ph || 0, pts: p.pts, listo: p.listo, ...(visto ? { d: p.d, pos: i + 1, sube: p.antes ? p.antes - i - 1 : 0 } : {}) } : null;
+      if (visto) { R.n = X.n; R.hay = O.length; R.podio = O.slice(0, 3).map((q) => ({ id: q.id, name: q.name, ph: q.ph || 0, pts: q.pts })); if (i > 0) R.delante = [O[i - 1].name, O[i - 1].pts - p.pts]; }
     }
     try { w.send(JSON.stringify(R)); } catch {}
   }
@@ -61,12 +76,12 @@ export class Hits {
   }
   manda(m) {
     const X = this.X, quieta = X.fase === 'sala' || X.fase === 'fin';
-    if (m.t === 'set' && quieta) { if ([10, 15, 20].includes(m.n)) X.set.n = m.n; if ([0, 1, 2].includes(m.ep)) X.set.ep = m.ep; return this.todos(); }
-    if (m.t === 'fuera' && X.P[m.id]) { delete X.P[m.id]; for (const w of this.ctx.getWebSockets()) if (this.att(w).id === m.id) { w.serializeAttachment({}); w.send(JSON.stringify({ t: 'echado' })); } if (!this.mira()) this.todos(); return; }
+    if (m.t === 'set' && quieta) { if ([0, 1, 2].includes(m.ep)) X.set.ep = m.ep; return this.todos(); }
+    if (m.t === 'fuera' && X.P[m.id]) { delete X.P[m.id]; this.ctx.storage.delete('ph:' + m.id); for (const w of this.ctx.getWebSockets()) if (this.att(w).id === m.id) { w.serializeAttachment({}); w.send(JSON.stringify({ t: 'echado' })); } if (!this.mira()) this.todos(); return; }
     if (m.t === 'empieza' && quieta) {
       this.conecta(); for (const p of Object.values(X.P)) if (!p.on) delete X.P[p.id];
       if (!Object.keys(X.P).length) return this.todos();
-      X.anos = []; X.ronda = 0; for (const p of Object.values(X.P)) Object.assign(p, { pts: 0, plenos: 0, ms: 0, antes: 0 }); return this.otra();
+      X.anos = []; X.idiomas = reparto(X.set.n); X.ronda = 0; for (const p of Object.values(X.P)) Object.assign(p, { pts: 0, plenos: 0, ms: 0, antes: 0 }); return this.otra();
     }
     if (m.t === 'vuelta' && X.fase !== 'sala') { X.fase = 'sala'; X.n = null; X.fin = 0; X.doble = ''; clearTimeout(this.to); for (const p of Object.values(X.P)) Object.assign(p, { pts: 0, d: null, listo: false }); return this.todos(); }
     if (m.r !== X.ronda) return;
@@ -78,12 +93,12 @@ export class Hits {
   }
 
   // ---------- Canciones ----------
-  // La que va a sonar: de un año que no haya salido en la partida, con mezcla de idiomas y sin repetir las de otras partidas
+  // La que va a sonar: de un año que no haya salido en la partida, en el idioma que toca y sin repetir las de otras partidas
   saca() {
     const X = this.X, desde = [0, 1980, 2000][X.set.ep], o = new Set(X.oidas), an = new Set(X.anos); let L = LISTA.filter((c) => c.y >= desde);
     const filtra = (f) => { const q = L.filter(f); if (q.length) L = q; };
-    let r = Math.random(), i = 'en'; for (const k in PESO) { if (r < PESO[k]) { i = k; break; } r -= PESO[k]; }
-    filtra((c) => !an.has(c.y)); filtra((c) => c.i === i); filtra((c) => !o.has(c.n)); filtra((c) => c.n !== X.n);
+    const i = X.idiomas?.[Math.floor(X.ronda) - 1] || 'en'; let r;
+    filtra((c) => c.i === i); filtra((c) => !an.has(c.y)); filtra((c) => !o.has(c.n)); filtra((c) => c.n !== X.n);
     const años = [...new Set(L.map((c) => c.y))], peso = años.map((y) => y < 1975 ? 0.5 : 1); r = Math.random() * peso.reduce((a, b) => a + b, 0); let y = años[0]; for (let j = 0; j < años.length; j++) { if ((r -= peso[j]) <= 0) { y = años[j]; break; } }
     const c = azar(L.filter((x) => x.y === y)); X.anos.push(c.y); return c.n;
   }

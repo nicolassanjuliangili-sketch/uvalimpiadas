@@ -17,7 +17,9 @@ Juego de canciones en `/hits` (tele) y `/hits/j` (móvil). Lo lleva Claude. Va a
 - Solo hay que adivinar artista, canción y año. Vale más el artista, luego la canción y luego el año.
 - Hay rondas de puntos dobles que se llaman «XQueipo Round» y «Mompart Way».
 - Aquí sí se ve la clasificación: después de cada canción sale el podio de tres y cómo van todos.
-- Canciones en inglés, en español, en polaco y alguna en portugués. Solo temazos y de años distintos: en una partida no suena dos veces el mismo año.
+- 30 canciones por partida.
+- Cada jugador se hace una foto con la cámara para entrar, y sale en la sala, el podio y la clasificación. Se guarda solo en la sala y se borra al día siguiente.
+- En cada partida, 85 % de canciones en inglés, 10 % en español y 5 % en polaco, porque juega una chica inglesa. Las portuguesas siguen en la lista, pero no salen. Solo temazos muy famosos y de años distintos: en una partida no suena dos veces el mismo año.
 
 ## Puntos
 
