@@ -64,7 +64,6 @@ en|1977|Fleetwood Mac|Dreams
 es|1977|Julio Iglesias|Soy un truhán, soy un señor
 en|1977|Queen|We Will Rock You
 es|1977|Raffaella Carrà|Fiesta
-pl|1977|Maryla Rodowicz|Kolorowe jarmarki
 en|1978|Boney M.|Rasputin
 es|1978|Camilo Sesto|Vivir así es morir de amor
 en|1978|Earth, Wind & Fire|September
@@ -95,7 +94,6 @@ en|1982|Survivor|Eye of the Tiger
 en|1982|Toto|Africa
 pl|1982|Perfect|Autobiografia
 pl|1982|Lombard|Przeżyj to sam
-pl|1982|Budka Suflera|Jolka, Jolka pamiętasz
 en|1983|Bonnie Tyler|Total Eclipse of the Heart
 en|1983|Cyndi Lauper|Girls Just Want to Have Fun
 en|1983|Eurythmics|Sweet Dreams (Are Made of This)
@@ -227,7 +225,6 @@ en|1999|Ricky Martin|Livin' la Vida Loca
 en|1999|Santana|Smooth
 en|1999|TLC|No Scrubs
 en|1999|blink-182|All the Small Things
-pl|1999|Kayah|Prawy do lewego
 pl|1999|Myslovitz|Długość dźwięku samotności
 en|2000|*NSYNC|Bye Bye Bye
 en|2000|Bon Jovi|It's My Life

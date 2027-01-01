@@ -26,7 +26,7 @@ h1,h2{font-family:var(--disp);font-weight:400;line-height:1.05;text-wrap:balance
 .top{display:flex;align-items:center;gap:.8rem;justify-content:space-between}
 .top h2{font-size:1.7rem;color:var(--c)}
 .top p{font-weight:600}
-.fic{display:flex;gap:.25rem;flex:none}.fic i{width:1.3rem;height:1.3rem;border-radius:50%;border:2px dashed var(--leaf)}.fic i.si{background:var(--cava);border:2px solid #b0831c}
+
 .son{display:flex;align-items:center;gap:1.1rem;position:sticky;top:0;z-index:3;background:var(--bottle);padding:.6rem 0;box-shadow:0 1rem 1rem -1rem #0008}
 .disco{--p:0;width:7.5rem;aspect-ratio:1;border-radius:50%;flex:none;display:grid;place-items:center;background:conic-gradient(var(--cava) calc(var(--p)*1%),var(--leaf) 0);position:relative}
 .disco .v{position:absolute;inset:.35rem;border-radius:50%;background:radial-gradient(circle,var(--c) 0 32%,transparent 33%),repeating-radial-gradient(circle,#15100e 0 3px,#2a211d 3px 5px);background-size:cover}
@@ -54,7 +54,8 @@ h1,h2{font-family:var(--disp);font-weight:400;line-height:1.05;text-wrap:balance
 .vere{font-size:1.25rem;font-weight:800}
 /* Partida en el móvil */
 .mov .top h2{color:var(--uva)}.mov{--c:var(--uva)}.dicho{font-size:1.25rem;font-weight:800}.dicho:empty{display:none}
-.quien{grid-template-columns:1fr 1fr}.quien p,.quien .enl{grid-column:1/-1}.quien .btn{font-size:1rem;min-height:3.6rem;padding:.5em .7em;overflow-wrap:anywhere}.quien{border-top:2px solid var(--leaf)}
+.quien{grid-template-columns:1fr 1fr;position:static;margin:0;padding:0}.quien p,.quien label{grid-column:1/-1}.quien p b{display:block;font-size:1.2rem}.quien label{display:grid;gap:.2rem;font-weight:700}.quien input{background:var(--cream);color:var(--ink);border-radius:.7rem;padding:.7rem .8rem;font-size:1.1rem;font-weight:600;width:100%}
+.est{width:1.9rem;flex:none;display:block}.ests{display:flex;gap:.2rem;flex:none}.ce{display:inline-flex;align-items:center;gap:.4em}.ce .est{width:1.5em}.chapas li.ce{padding-left:.5em}.premio{display:flex;align-items:center;gap:.7rem;font-weight:800}.premio .est{width:5.5rem;animation:cae .6s .15s backwards}.premio span{font-size:1.4rem}
 .veo{border-radius:1.1rem;padding:1.1rem;background:var(--glass);display:grid;gap:.4rem;animation:cae .4s}.veo h1{font-size:2.3rem}.veo p{font-size:1.1rem}.veo.si{background:var(--uva);color:var(--ink)}.veo.no{background:#5b2a24}
 /* Final */
 .fin{text-align:center}.fin h1{font-size:3rem;color:var(--c)}.fin .linea{text-align:left}
@@ -65,7 +66,7 @@ h1,h2{font-family:var(--disp);font-weight:400;line-height:1.05;text-wrap:balance
 .qr{background:var(--cream);color:var(--bottle);border-radius:1.6rem;padding:1rem 1.2rem 1.4rem;text-align:center;align-self:center}.qr svg{width:100%;display:block}.qr h2{font-size:2rem;color:var(--redd);margin:.2rem 0 .6rem}.qr p{font-weight:600;overflow-wrap:anywhere}.qr strong{font:400 2.1rem/1.2 var(--disp);letter-spacing:.08em}
 .sala .der{display:flex;flex-direction:column;gap:1.4rem}.sala h1{font-size:3.4rem;color:var(--uva)}.sala .chapas{justify-content:flex-start}.sala .gente{flex:1;min-height:5rem}.ops{display:flex;flex-wrap:wrap;gap:1rem 2rem}
 .juego{--c:var(--red)}.juego .top{gap:2rem}.juego .top p{font-size:1.4rem;white-space:nowrap}.barra{flex:1;height:.8rem;border-radius:9rem;background:#081d17;overflow:hidden}.barra i{display:block;height:100%;background:var(--cava);transform-origin:left;transition:transform .2s linear}
-.disco em{position:relative;font:400 2.6rem/1 var(--disp);color:var(--ink)}.disco .v{--c:var(--uva)}.clavan{display:grid;gap:.8rem;justify-items:center;text-align:center}.cerca{color:var(--cava);font-weight:800;font-size:1.3rem}
+.disco em{position:relative;font:400 2.6rem/1 var(--disp);color:var(--ink)}.disco .v{--c:var(--uva)}.clavan{display:flex;flex-wrap:wrap;justify-content:center;gap:1rem 4rem;text-align:center}.clavan .vere{margin-bottom:.6rem}.cerca{flex-basis:100%;color:var(--cava);font-weight:800;font-size:1.3rem}
 .dice .btn{justify-self:start}
 @media (min-width:900px) and (min-aspect-ratio:1/1){
 html{font-size:clamp(11px,min(1.25vw,2.15vh),40px)}
@@ -74,9 +75,9 @@ html{font-size:clamp(11px,min(1.25vw,2.15vh),40px)}
 .chapas:has(li:nth-child(17)) li{font-size:1.15rem}.acc{flex:none}.juego .top p{font-size:1.7rem}.segu{font-size:1.2rem;font-weight:700}
 .son{position:static;box-shadow:none;justify-content:center;gap:4rem;padding:0;flex:1}.disco{width:24rem}.disco em{font-size:5.5rem}.dice b{font-size:3.8rem;line-height:1.1}.dice p{font-size:2rem}.dice{gap:1rem;max-width:36rem}.dice .btn{font-size:2rem}
 .acc{position:static;display:flex;justify-content:center;padding:0 0 .6rem;margin:0}.acc .btn{font-size:1.5rem}
-.juego .res{gap:3rem;padding:1.5rem 3.5rem 1.5rem 1.5rem;align-self:center;max-width:78rem;margin:auto 0}.res img{width:18rem;height:18rem}.res h2{font-size:8.5rem}.res p{font-size:2.2rem}.res p b{font-size:3rem;line-height:1.1}.vere{font-size:2rem}.cerca{font-size:1.7rem}
-.fin{align-items:center;justify-content:center}.fin h1{font-size:5.5rem;color:var(--uva)}
+.juego .res{gap:2.5rem;padding:1.2rem 3rem 1.2rem 1.2rem;align-self:center;max-width:78rem;flex:none}.res img{width:15rem;height:15rem}.res h2{font-size:7rem}.clavan{flex:1;flex-wrap:nowrap;align-items:flex-start;min-height:0}.clavan>div{flex:1;max-width:38rem}.clavan .chapas{gap:.5rem}.clavan .chapas li{font-size:1.25rem}.clavan .vere{font-size:1.7rem}.juego>.cerca{text-align:center}.res p{font-size:2.2rem}.res p b{font-size:3rem;line-height:1.1}.vere{font-size:2rem}.cerca{font-size:1.7rem}
+.fin{align-items:center;justify-content:center}.fin h1{font-size:4.4rem;color:var(--uva)}.fin .linea{min-height:10.5rem}.pues{gap:.4rem .6rem}.pues li{padding:.4rem 1rem;align-items:center}
 .linea{flex-direction:row;justify-content:center;align-items:stretch;min-height:13rem;width:100%}.linea>li{display:flex;min-width:0;flex:0 1 11rem}
 .carta{flex-direction:column;align-items:flex-start;justify-content:space-between;width:100%;padding:1rem .8rem;overflow:hidden}.carta b{font-size:2.3rem}.linea.muchas .carta b{font-size:1.85rem}.linea.muchas .carta span{font-size:.95rem}
-.pues{display:grid;grid-template-columns:repeat(3,20rem);font-size:1.3rem}}
+.pues{display:grid;grid-template-columns:repeat(3,23rem);font-size:1.2rem}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

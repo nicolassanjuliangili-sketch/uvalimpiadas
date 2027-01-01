@@ -18,6 +18,6 @@ Juego de canciones en `/hits` (tele) y `/hits/j` (móvil). Lo lleva Claude. Va a
 ## Reglas
 
 - Cada uno empieza con una carta y coloca la canción que suena en su línea del tiempo. Si acierta, se queda la carta.
-- Después elige quién canta entre cuatro. Cada tres aciertos, una carta extra.
-- Gana quien junta 5, 7 o 10 cartas. Si empatan: fichas y, luego, rapidez.
+- Después puede escribir título y artista, con faltas incluidas (`src/server/acierto.js`). Los dos bien, una estrella; solo uno, media. Cada tres estrellas, una carta extra.
+- Gana quien junta 5, 7 o 10 cartas. Si empatan: estrellas y, luego, rapidez.
 - Hasta el final no se ven puestos.

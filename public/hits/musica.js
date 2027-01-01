@@ -11,13 +11,13 @@ export function jsonp(url, ms = 8000) {
 }
 const llano = (s) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\$/g, 's').replace(/ł/g, 'l').replace(/&/g, 'and').replace(/[^a-z0-9]+/g, '');
 const raiz = (t) => llano(t.replace(/\(.*?\)/g, '').replace(/,? pt\..*/i, '')) || llano(t);
-const MALAS = /karaoke|cover|tribute|made famous|originally|in the style|live|en vivo|en directo|remix|\bmix\b|instrumental|acoustic|sped up|slowed|demo|rehearsal|re-?record|8d|nightcore|reloaded|lullaby|piano|edit\b.*\d{4}/i;
+const MALAS = /karaoke|cover|tribute|made famous|originally|in the style|live|en vivo|en directo|remix|\bmix\b|instrumental|acoustic|sped up|slowed|demo|rehearsal|re-?record|8d|nightcore|reloaded|alt\.|lullaby|piano|edit\b.*\d{4}/i;
 // Puntúa un resultado: 0 es que no vale
 export function nota(c, titulo, artista, album = '') {
   const a = llano(c.a), A = llano(artista), t = raiz(c.t), T = llano(titulo);
   if (!(A.includes(a) || a.includes(A)) || !A) return 0;
   if (!T.includes(t)) return 0;
-  const sinMio = titulo.replace(c.t, ''); let p = 10;
+  const sinMio = titulo.replace(c.t, '').replace(/7.{0,2} ?(inch )?mix/i, ''); let p = 10;
   if (MALAS.test(sinMio)) p -= 9; if (/live|karaoke|tribute|en vivo|remix/i.test(album) && !/live/i.test(c.t)) p -= 4;
   if (raiz(titulo) === t) p += 2;
   return Math.max(p, 0);

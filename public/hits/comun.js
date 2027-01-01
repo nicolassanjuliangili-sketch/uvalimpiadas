@@ -21,3 +21,7 @@ export class Red {
 export const despierta = async () => { try { await navigator.wakeLock?.request('screen'); } catch {} };
 document.addEventListener('visibilitychange', () => { if (!document.hidden) despierta(); });
 export const corte = (si, txt) => { const a = document.getElementById('aviso'); a.textContent = txt; a.hidden = !si; };
+// La estrella de Uvahits. m: mitades que tiene, 0, 1 o 2
+let nE = 0;
+const PUNTA = 'M50 5c3 0 5 2 6 5l9 20c1 2 2 3 5 3l22 3c6 1 8 7 4 11L79 63c-2 2-2 3-2 6l4 22c1 6-4 9-9 7L53 87c-2-1-4-1-6 0L28 98c-5 2-10-1-9-7l4-22c0-3 0-4-2-6L4 47c-4-4-2-10 4-11l22-3c3 0 4-1 5-3l9-20c1-3 3-5 6-5z';
+export const estrella = (m) => { const i = 'e' + ++nE; return `<svg class="est ${m ? 'si' : ''}" viewBox="0 0 100 104" aria-hidden="true"><clipPath id="${i}"><rect width="${m * 50}" height="104"/></clipPath><path d="${PUNTA}" fill="#17402f" stroke="#2c6b48" stroke-width="4"/>${m ? `<g clip-path="url(#${i})"><path d="${PUNTA}" fill="#f2c14e" stroke="#b0831c" stroke-width="4"/><path d="M25 45h22c1 9-3 15-11 15S25 54 25 45zM53 45h22c0 9-3 15-11 15s-12-6-11-15zM46 46h8v4h-8z" fill="#1b1512"/><path d="M30 48l6 0-5 7zM58 48l6 0-5 7z" fill="#fff4dc"/><path d="M36 69c8 8 20 8 28-1-1 12-7 16-14 16s-13-4-14-15z" fill="#a92619"/><path d="M36 69c8 7 20 7 28-1l-1 4c-8 6-18 6-26 1z" fill="#fff"/></g>` : ''}</svg>`; };
