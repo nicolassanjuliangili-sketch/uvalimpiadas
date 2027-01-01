@@ -5,7 +5,7 @@ Juego de canciones en `/hits` (tele) y `/hits/j` (móvil). Lo lleva Claude. Va a
 | Archivo | Qué es |
 |---|---|
 | `public/hits/canciones.js` | La lista: idioma, año, artista y título |
-| `public/hits/musica.js`, `ids.js` | De dónde salen los 30 segundos de cada canción (Deezer y, si falla, iTunes) |
+| `public/hits/musica.js` | De dónde salen los 30 segundos de cada canción (Deezer y, si falla, iTunes) |
 | `public/hits/tele.js`, `movil.js`, `comun.js`, `hits.css` | Las pantallas. Se sirven tal cual, sin `npm run montar` |
 | `public/hits/qr.js` | Copia de `qrcode-generator` |
 | `src/server/hits.js` | La sala. Usa el mismo Durable Object que las olimpiadas, con nombre `hits:CODIGO` |
@@ -13,7 +13,7 @@ Juego de canciones en `/hits` (tele) y `/hits/j` (móvil). Lo lleva Claude. Va a
 ## Lo que ha decidido Nico
 
 - La tele pone la música y todos juegan a la vez, cada uno con su móvil.
-- Canciones en inglés, en español y alguna en portugués. Solo temazos y de años distintos: en una partida no suena dos veces el mismo año.
+- Canciones en inglés, en español, en polaco y alguna en portugués. Solo temazos y de años distintos: en una partida no suena dos veces el mismo año.
 
 ## Reglas
 

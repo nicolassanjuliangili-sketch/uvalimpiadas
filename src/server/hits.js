@@ -1,7 +1,7 @@
 // Sala de Uvahits (/hits): la tele pone la música y cada móvil coloca la canción en su propia línea del tiempo, todos a la vez
 import { LISTA } from '../../public/hits/canciones.js';
 const DAY = 864e5, MAX = 40, OYE = 45000, VISTA = 11000;
-const PESO = { en: 0.45, es: 0.42, pt: 0.13 };
+const PESO = { en: 0.4, es: 0.34, pl: 0.16, pt: 0.1 };
 const baraja = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const azar = (a) => a[Math.random() * a.length | 0];
 const cabe = (l, g, y) => (!g || LISTA[l[g - 1]].y <= y) && (g === l.length || y <= LISTA[l[g]].y);
