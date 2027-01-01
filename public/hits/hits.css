@@ -18,7 +18,7 @@ h1,h2{font-family:var(--disp);font-weight:400;line-height:1.05;text-wrap:balance
 .enl{text-decoration:underline;text-underline-offset:.2em;padding:.6rem;font-weight:600}
 .cab{display:flex;justify-content:space-between;align-items:flex-start;gap:1rem}
 .op{display:grid;gap:.4rem}.seg{display:flex;background:#081d17;border-radius:.9rem;padding:.25rem;gap:.25rem}
-.seg button{flex:1;padding:.6rem .8rem;border-radius:.7rem;font-weight:700}.seg [aria-pressed=true]{background:var(--uva);color:var(--ink)}
+.seg button{white-space:nowrap;flex:1;padding:.6rem .8rem;border-radius:.7rem;font-weight:700}.seg [aria-pressed=true]{background:var(--uva);color:var(--ink)}
 /* Entrar desde el móvil */
 .entrar{justify-content:center}.entrar h1{font-size:3.2rem;color:var(--uva)}.entrar form{display:grid;gap:1rem}.entrar label{display:grid;gap:.35rem;font-weight:700}
 .entrar input{background:var(--cream);color:var(--ink);border-radius:.8rem;padding:.9rem 1rem;font-size:1.25rem;font-weight:700}.entrar .btn{font-size:1.3rem}.entrar .enl{align-self:flex-start;padding-left:0}.entrar [name=c]{text-transform:uppercase;letter-spacing:.2em}.err{color:#ffb3a6;font-weight:700}
@@ -43,7 +43,7 @@ h1,h2{font-family:var(--disp);font-weight:400;line-height:1.05;text-wrap:balance
 .carta.mal{animation:fuera .5s;background:#5b2a24;color:var(--cream);outline:4px solid var(--red)}
 @keyframes cae{from{transform:scale(.7) rotate(-4deg);opacity:0}}@keyframes fuera{25%{transform:translateX(-.5rem)}50%{transform:translateX(.5rem)}75%{transform:translateX(-.3rem)}}
 .hueco{width:100%;min-height:2.9rem;border:2px dashed var(--leaf);border-radius:.9rem;color:var(--uva);font-weight:800}
-.hueco:not(:disabled):hover{background:var(--glass)}
+@media (hover:hover){.hueco:not(:disabled,.yo):hover{background:var(--glass)}}
 .hueco:disabled{color:var(--leaf);cursor:default}
 .hueco.yo{background:var(--c);border:0;color:var(--ink);font-family:var(--disp);font-size:1.15rem;opacity:1;min-height:3.9rem}
 .acc{display:grid;gap:.7rem;position:sticky;bottom:0;background:var(--bottle);padding:.7rem 0 max(.5rem,env(safe-area-inset-bottom));margin-top:auto;z-index:3}
@@ -71,10 +71,10 @@ h1,h2{font-family:var(--disp);font-weight:400;line-height:1.05;text-wrap:balance
 html{font-size:clamp(11px,min(1.25vw,2.15vh),40px)}
 #app{max-width:none;padding:2.2rem 3.5rem;gap:1.8rem;height:100dvh;overflow:hidden}
 #app.sala{display:grid;grid-template-columns:27rem 1fr;gap:4rem}.sala h1{font-size:6rem}.lema{font-size:1.6rem;max-width:36em}.chapas li{font-size:1.6rem}.seg button{font-size:1.25rem;padding:.7rem 1.3rem}.op b{font-size:1.25rem}.sala .ya{font-size:2rem;align-self:flex-start}.sala .gente{overflow:hidden;font-size:1.4rem}.qr p{font-size:1.2rem}
-.juego .top p{font-size:1.7rem}.segu{font-size:1.2rem;font-weight:700}
+.chapas:has(li:nth-child(17)) li{font-size:1.15rem}.acc{flex:none}.juego .top p{font-size:1.7rem}.segu{font-size:1.2rem;font-weight:700}
 .son{position:static;box-shadow:none;justify-content:center;gap:4rem;padding:0;flex:1}.disco{width:24rem}.disco em{font-size:5.5rem}.dice b{font-size:3.8rem;line-height:1.1}.dice p{font-size:2rem}.dice{gap:1rem;max-width:36rem}.dice .btn{font-size:2rem}
 .acc{position:static;display:flex;justify-content:center;padding:0 0 .6rem;margin:0}.acc .btn{font-size:1.5rem}
-.juego .res{gap:3rem;padding:2rem 3.5rem 2rem 2rem;align-self:center;max-width:78rem;margin:auto 0}.res img{width:22rem;height:22rem}.res h2{font-size:10rem}.res p{font-size:2.2rem}.res p b{font-size:3rem;line-height:1.1}.vere{font-size:2rem}.cerca{font-size:1.7rem}
+.juego .res{gap:3rem;padding:1.5rem 3.5rem 1.5rem 1.5rem;align-self:center;max-width:78rem;margin:auto 0}.res img{width:18rem;height:18rem}.res h2{font-size:8.5rem}.res p{font-size:2.2rem}.res p b{font-size:3rem;line-height:1.1}.vere{font-size:2rem}.cerca{font-size:1.7rem}
 .fin{align-items:center;justify-content:center}.fin h1{font-size:5.5rem;color:var(--uva)}
 .linea{flex-direction:row;justify-content:center;align-items:stretch;min-height:13rem;width:100%}.linea>li{display:flex;min-width:0;flex:0 1 11rem}
 .carta{flex-direction:column;align-items:flex-start;justify-content:space-between;width:100%;padding:1rem .8rem;overflow:hidden}.carta b{font-size:2.3rem}.linea.muchas .carta b{font-size:1.85rem}.linea.muchas .carta span{font-size:.95rem}
