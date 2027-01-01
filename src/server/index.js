@@ -1,6 +1,6 @@
-import { Room } from './room.js';
+import { Room as Sala } from './room.js'; import { conGuasa } from './guasa.js';
 import { photoURL } from '../shared/geo.js'; import { thingURL } from '../shared/price.js';
-export { Room };
+export class Room extends conGuasa(Sala) {}
 const ABC = 'BCDFGHJKLMNPRSTVWXZ';
 const code = () => [...crypto.getRandomValues(new Uint8Array(4))].map(b => ABC[b % ABC.length]).join('');
 const json = (o, status = 200) => Response.json(o, { status, headers: { 'cache-control': 'no-store' } });
@@ -15,6 +15,7 @@ export default {
   async fetch(req, env) {
     const u = new URL(req.url), g = u.pathname.match(/^\/api\/geo\/([a-z0-9]+)\/(1920|3840|0)$/); if (g) return photo(photoURL(g[1], +g[2]));
     const f = u.pathname.match(/^\/api\/foto\/([a-z0-9]+)\/(500|960)$/); if (f) return photo(thingURL(f[1], +f[2]));
+    if (u.pathname === '/api/guasa') { if (req.method !== 'POST') return json({ error: 'método' }, 405); const token = crypto.randomUUID(); for (let i = 0; i < 6; i++) { const c = code(); if (await env.ROOM.get(env.ROOM.idFromName(c)).creaGuasa(c, token)) return json({ code: c, token }); } return json({ error: 'No se pudo crear la sala' }, 500); }
     const m = u.pathname.match(/^\/api\/(?:rooms|r\/([A-Z]{4})\/(ws|photo))$/);
     if (!m) return env.ASSETS.fetch(req);
     if (!m[1]) {
