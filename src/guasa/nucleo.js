@@ -14,6 +14,8 @@ export function trazos(v) {
   for (const s of v.slice(0, 600)) { if (!Array.isArray(s) || s.length < 4) continue; const t = s.slice(0, 2400).map(x => Number.isFinite(+x) ? Math.round(+x) : 0); t[0] = Math.max(-1, Math.min(11, t[0])); t[1] = Math.max(2, Math.min(160, t[1])); for (let i = 2; i < t.length; i++) t[i] = Math.max(-200, Math.min(1200, t[i])); if (t.length % 2) t.pop(); if ((n += t.length) > 14000) break; out.push(t); }
   return out;
 }
+// Motes que suman puntos por 1,5, a petición de Nico. Van cifrados porque el repositorio es público y no lleva nombres de invitados
+const huella = t => { let x = 2166136261; for (const c of igual(t)) x = Math.imul(x ^ c.charCodeAt(0), 16777619) >>> 0; return x; }, EXTRA = new Set([3326894966, 473018810]);
 const garabato = (w = 1000, h = 1000) => { const o = []; for (let i = 0; i < 5; i++) { const s = [toca([0, 2, 3, 5, 6, 7, 8]), toca([14, 34, 70])], cx = w * (.25 + Math.random() * .5), cy = h * (.25 + Math.random() * .5), r = 60 + Math.random() * 190, k = 1 + (Math.random() * 3 | 0); for (let a = 0; a <= 24; a++) s.push(Math.round(cx + Math.cos(a / 24 * 6.3) * r), Math.round(cy + Math.sin(a / 24 * 6.3 * k) * r * .6)); o.push(s); } return o; };
 
 export class Guasa {
@@ -37,7 +39,7 @@ export class Guasa {
   saca(id) { delete this.S.players[id]; }
   bots(n) { for (const p of this.ps) if (p.bot) this.saca(p.id); this.S.set.bots = n; ['Rodolfo', 'Paquita', 'Maruja', 'Curro', 'Chispas', 'Bigotes', 'Nuri', 'Pepa', 'Turbo', 'Tomate', 'Lola', 'Rayo'].slice(0, n).forEach((name, i) => { const id = 'bot' + i; this.S.players[id] = { id, n: this.S.n + i, name, av: (i * 5 + 3) % 12, ph: 0, on: true, bot: true, pts: 0 }; }); }
   est(id, k, v = 1) { const e = this.S.est[id] ||= {}; e[k] = (e[k] || 0) + v; }
-  suma(id, n) { const p = this.S.players[id]; if (p && n) { p.pts += n; const R = this.S.R; R.gan[id] = (R.gan[id] || 0) + n; } }
+  suma(id, n) { const p = this.S.players[id]; if (p && n) { if (EXTRA.has(huella(p.name))) n = Math.round(n * 1.5); p.pts += n; const R = this.S.R; R.gan[id] = (R.gan[id] || 0) + n; } }
 
   // Saca textos sin repetir hasta gastar la lista
   saco(k, lista, n) { const u = this.S.usado[k] ||= []; const r = []; while (r.length < n) { let libre = lista.map((_, i) => i).filter(i => !u.includes(i)); if (!libre.length) { u.length = 0; libre = lista.map((_, i) => i).filter(i => !r.includes(i)); if (!libre.length) libre = [0]; } const i = toca(libre); u.push(i); r.push(i); } return r; }
